@@ -1,9 +1,10 @@
-// Sign in. Only teachers can make an account here; they make their students' accounts. Parents
-// sign in with their child's username and the mobile number they gave the teacher.
+// Sign in, for parents and teachers. Parents sign in with their child's username and the mobile
+// number they gave the teacher, and the child learns on that sign-in. Only teachers can make an
+// account here; they make their students' accounts.
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "../api";
-import type { Role, User } from "../types";
+import type { User } from "../types";
 import { Tara } from "./Tara";
 import { BrandMark, BrandName, Icon } from "./ui";
 
@@ -21,7 +22,7 @@ function useTaraTyping() {
 }
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void }) {
-  const [role, setRole] = useState<Role>("parent");
+  const [role, setRole] = useState<"parent" | "teacher">("parent");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [login, setLogin] = useState("");
@@ -51,14 +52,12 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
     }
   };
 
-  const student = role === "student";
+  // Parents sign in with their child's username; teachers with their email.
   const parent = role === "parent";
-  // Students and parents sign in with a username; teachers with their email.
-  const byUsername = student || parent;
-  const pickRole = (r: Role) => {
+  const pickRole = (r: typeof role) => {
     setRole(r);
     setError("");
-    if (r !== "teacher") setMode("login");
+    if (r === "parent") setMode("login");
     setPassword("");
   };
   return (
@@ -102,28 +101,23 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
       </section>
 
       <form className="card auth-card" onSubmit={submit}>
-        <div className="segmented three" role="tablist" aria-label="Who are you?" data-on={parent ? 0 : student ? 1 : 2}>
+        <div className="segmented" role="tablist" aria-label="Who are you?" data-on={parent ? 0 : 1}>
           <span className="segmented-thumb" aria-hidden />
           <button type="button" role="tab" aria-selected={parent} className={parent ? "on" : ""} onClick={() => pickRole("parent")}>
             👪 Parent
           </button>
-          <button type="button" role="tab" aria-selected={student} className={student ? "on" : ""} onClick={() => pickRole("student")}>
-            🎒 Student
-          </button>
-          <button type="button" role="tab" aria-selected={role === "teacher"} className={role === "teacher" ? "on" : ""} onClick={() => pickRole("teacher")}>
+          <button type="button" role="tab" aria-selected={!parent} className={parent ? "" : "on"} onClick={() => pickRole("teacher")}>
             🧑‍🏫 Teacher
           </button>
         </div>
 
         <h2>{mode === "login" ? "Welcome back!" : "Make a teacher account"}</h2>
         <p className="muted auth-sub">
-          {student
-            ? "Use the username and password your teacher gave you."
-            : parent
-              ? "Use your child's username and the mobile number you gave their teacher. Your child learns from your sign-in too."
-              : mode === "login"
-                ? "Sign in with your school email."
-                : "You'll need the teacher code from your school."}
+          {parent
+            ? "Use your child's username and the mobile number you gave their teacher. Your child learns from your sign-in too."
+            : mode === "login"
+              ? "Sign in with your school email."
+              : "You'll need the teacher code from your school."}
         </p>
 
         {mode === "signup" && (
@@ -136,17 +130,17 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           </label>
         )}
         <label className="field">
-          <span>{student ? "Username" : parent ? "Your child's username" : "Email"}</span>
+          <span>{parent ? "Your child's username" : "Email"}</span>
           <span className="input-wrap">
-            <Icon name={byUsername ? "user" : "mail"} />
+            <Icon name={parent ? "user" : "mail"} />
             <input
               value={login}
               onChange={(e) => setLogin(e.target.value)}
-              type={byUsername ? "text" : "email"}
+              type={parent ? "text" : "email"}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={byUsername ? "e.g. riya42" : "you@school.in"}
+              placeholder={parent ? "e.g. riya42" : "you@school.in"}
               required
             />
           </span>
@@ -178,7 +172,6 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
-                placeholder={student ? "e.g. 5831" : undefined}
                 minLength={mode === "signup" ? 8 : undefined}
                 required
               />
@@ -195,7 +188,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           </label>
         )}
 
-        {mode === "signup" && !student && (
+        {mode === "signup" && (
           <label className="field">
             <span>Teacher code</span>
             <span className="input-wrap">
@@ -221,9 +214,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
             </>
           )}
         </button>
-        {student ? (
-          <p className="hint">New here, or forgot your password? Your teacher makes your account and can set a new password.</p>
-        ) : parent ? (
+        {parent ? (
           <p className="hint">Can't sign in? Ask your child's teacher to check the username and the mobile number they have for you.</p>
         ) : (
           <p className="switch-mode">
