@@ -1,8 +1,8 @@
-/* BrightClass: a bright, playful kids' look on plain white. Chunky rounded type, big colourful
-   tiles, Tara the elephant, cartoon avatars, and buttons that press down like toys. Always light:
-   the app stays white on every device. */
+/* BrightClass: a bright, playful kids' look in a sunny cartoon forest (Forest.tsx). Chunky
+   rounded type, big colourful tiles, Tara the elephant standing free, cartoon avatars, and
+   buttons that press down like toys. Always light, on every device. */
 :root {
-  --bg: #ffffff;
+  --bg: #e6fadc;
   --surface: #ffffff;
   --surface-solid: #ffffff;
   --glass-strong: rgb(255 255 255 / 0.94);
@@ -358,15 +358,8 @@ select {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 44px;
+  width: 48px;
   height: 44px;
-  border-radius: 50%;
-  background: #e3f6ff;
-  border: 2px solid #c6ecff;
-  overflow: hidden;
-}
-.brand-mark .tara {
-  margin-top: 4px;
 }
 .brand-lg {
   font-size: 1.8rem;
@@ -691,23 +684,18 @@ select {
   line-height: 1.25;
   color: var(--primary-strong);
 }
-/* Tara (or a game's emoji) on a sky-blue rounded tile. */
+/* Tara (or a game's emoji) standing free, with a soft shadow. */
 .tutor-face {
   display: grid;
   place-items: center;
-  width: 68px;
+  width: 72px;
   height: 68px;
   flex-shrink: 0;
-  border-radius: 22px;
-  background: #d9f3ff;
-  border: 2px solid #bfe9fc;
-  font-size: 2.3rem;
-  overflow: hidden;
-  animation: listening 2.6s ease-out infinite;
+  font-size: 2.8rem;
+  filter: drop-shadow(0 6px 6px rgb(42 34 84 / 0.18));
+  animation: float 3s ease-in-out infinite;
 }
-.tutor-face .tara:not(.tara-full) {
-  margin-top: 6px;
-}
+
 /* A soft ring pulses out from Tara, like she's listening. */
 @keyframes listening {
   0% {
@@ -2651,17 +2639,11 @@ input:focus {
   flex-shrink: 0;
   font-size: 1.8rem;
 }
-/* Tara's face on a sky-blue tile, like a friend's picture in a chat. */
+/* Tara's face beside her words, like a friend in a chat. */
 .who-tara {
-  width: 52px;
+  width: 56px;
   height: 52px;
-  border-radius: 18px;
-  background: #d9f3ff;
-  border: 2px solid #bfe9fc;
-  overflow: hidden;
-}
-.who-tara .tara {
-  margin-top: 6px;
+  filter: drop-shadow(0 4px 4px rgb(42 34 84 / 0.15));
 }
 /* Tara talks in lavender, the child answers in mint. */
 .chat-bubble {
@@ -5844,15 +5826,9 @@ kbd {
 .sidebar-logo {
   display: grid;
   place-items: center;
-  width: 86px;
-  height: 86px;
-  border-radius: 50%;
-  background: #fff;
-  overflow: hidden;
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.15);
-}
-.sidebar-logo .tara {
-  margin-top: 8px;
+  width: 96px;
+  height: 80px;
+  filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.15));
 }
 .sidebar-brand strong {
   margin-top: 6px;
@@ -6093,9 +6069,7 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 22px;
-  padding: 18px 26px;
-  background: linear-gradient(135deg, #fff8dc, #ffeef6 55%, #e8f7ff);
-  border-color: #fff0c2;
+  padding: 8px 6px 0;
 }
 .tara-talk {
   position: relative;
@@ -6361,9 +6335,12 @@ kbd {
 }
 
 /* ---- AI Studio, games and maths: coloured cards ---- */
-.studio-hero {
-  background: linear-gradient(135deg, #e6f6ff, #fff 70%);
-  border-color: #c6ecff;
+/* The studio and games heroes: Tara or the game standing in the forest, no box. */
+.studio-hero.card {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 8px 0;
 }
 .tool-card,
 .maths-game-card {
@@ -6432,4 +6409,126 @@ kbd {
   padding: 4px 8px 2px 4px;
   border-radius: 20px;
   background: rgb(255 255 255 / 0.85);
+}
+
+/* ---- The forest behind every page (Forest.tsx) ---- */
+.forest {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.forest-scene {
+  width: 100%;
+  height: 100%;
+}
+/* A sunny clearing in the middle, so words stay easy to read. */
+.forest-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 62% at 50% 38%, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.25) 60%, transparent 82%);
+}
+.forest-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 7s ease-in-out infinite;
+}
+@keyframes sway {
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+.forest-sun {
+  animation: sun-pulse 4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes sun-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.forest-clouds {
+  animation: clouds 60s linear infinite alternate;
+}
+@keyframes clouds {
+  to {
+    transform: translateX(120px);
+  }
+}
+.butterfly {
+  position: absolute;
+  left: 0;
+  width: 34px;
+  height: 28px;
+  animation: fly var(--fly) linear var(--delay) infinite;
+}
+.butterfly .wings {
+  transform-origin: center;
+  animation: flap 0.35s ease-in-out infinite alternate;
+}
+@keyframes flap {
+  to {
+    transform: scaleX(0.35);
+  }
+}
+@keyframes fly {
+  0% {
+    transform: translate(-60px, 0) rotate(8deg);
+  }
+  25% {
+    transform: translate(25vw, -40px) rotate(-6deg);
+  }
+  50% {
+    transform: translate(50vw, 30px) rotate(10deg);
+  }
+  75% {
+    transform: translate(75vw, -30px) rotate(-8deg);
+  }
+  100% {
+    transform: translate(calc(100vw + 60px), 10px) rotate(6deg);
+  }
+}
+@media print {
+  .forest {
+    display: none;
+  }
+}
+
+/* Words straight on the forest get a white glow so they stay clear over trees and grass. */
+.dash-head,
+.talk-head,
+.studio-hero,
+.kid-hero,
+.unit-head,
+.auth-hero,
+.back-link,
+.section-title,
+.page > h1,
+.page > p {
+  text-shadow:
+    0 0 3px #fff,
+    0 0 10px #fff,
+    0 0 18px rgb(255 255 255 / 0.9);
+}
+.shine {
+  text-shadow: none;
+  filter: drop-shadow(0 0 6px #fff);
+}
+/* Big "game title" headings: white letters with a purple outline. */
+.kid-title {
+  color: #fff;
+  letter-spacing: 0.02em;
+  word-spacing: 0.18em;
+  text-shadow:
+    0 3px 0 var(--primary-deep),
+    2px 2px 0 var(--primary-deep),
+    -2px 2px 0 var(--primary-deep),
+    2px -2px 0 var(--primary-deep),
+    -2px -2px 0 var(--primary-deep),
+    0 8px 14px rgb(91 33 182 / 0.35);
+}
+.topbar {
+  background: rgb(255 255 255 / 0.9);
 }

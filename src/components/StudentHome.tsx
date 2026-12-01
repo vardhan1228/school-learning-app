@@ -50,7 +50,7 @@ export function StudentHome() {
 
   return (
     <Page>
-      <section className="kid-hero card">
+      <section className="kid-hero">
         <button type="button" className={talking ? "tara-talk talking" : "tara-talk"} onClick={sayHello} aria-label="Hear Tara say hello">
           <Tara size={128} full />
           <span className="tara-talk-mic" aria-hidden>

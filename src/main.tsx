@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Forest } from "./components/Forest";
 import "./styles.css";
 
 // The app started, so a later missing file may reload the page again (see index.html).
@@ -32,6 +33,7 @@ if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <Forest />
     <ErrorBoundary fullPage>
       <App />
     </ErrorBoundary>
