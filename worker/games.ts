@@ -154,7 +154,7 @@ async function ask(
 }
 
 // An 8-page story about the theme, with what to paint on each page. The child and Tara the
-// elephant are the heroes, like the child's avatar beside Tara on the page. Tara tries twice.
+// teacher are the heroes, like the child's avatar beside Tara on the page. Tara tries twice.
 async function writeBook(env: Env, theme: string, child: string): Promise<Data | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await ask(
@@ -164,7 +164,7 @@ Reply with JSON only, in this shape: {"title":"...","hero":"...","pages":[{"text
 - title: two to five words.
 - hero: what the main character looks like, for the artist (under 15 words), like "a small grey elephant with a red scarf".
 - pages: exactly ${BOOK_PAGES}. "text" is two or three short sentences in very simple English (15 to 30 words in all), with easy words a young child knows and correct grammar (use a, an and the), saying clearly where the hero is and what they do. "emoji" is one emoji for the page.
-The two heroes are ${child ? `a child called ${child}` : "a child"} and Tara, a kind, friendly elephant who is their best friend. They go on the adventure together.
+The two heroes are ${child ? `a child called ${child}` : "a child"} and Tara, a kind, cheerful young teacher who is their best friend. They go on the adventure together.
 The story has a clear beginning, a small problem, and a happy ending on page ${BOOK_PAGES}. Nothing scary, sad or grown-up.`,
       [{ role: "user", content: `Write the story about ${theme}.` }],
       0.9,

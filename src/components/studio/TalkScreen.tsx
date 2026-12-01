@@ -1,4 +1,6 @@
-// Talk with Tara: a free chat. The child speaks (or types), Tara answers out loud.
+// Talk with Tara: a free chat. The child speaks (or types), Tara answers out loud. With her voice
+// on, it runs hands-free: Tara says hello by herself, and each time she finishes talking the mic
+// opens for the child's answer and closes when they go quiet.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../../api";
@@ -29,13 +31,25 @@ export function TalkScreen() {
   const [error, setError] = useState("");
   const [voice, setVoice] = useState(true);
   const [typed, setTyped] = useState("");
+  const [listen, setListen] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
+
+  // Tara says it, then the mic opens (unless she was stopped: the child tapped, or left).
+  const say = (text: string, once: boolean) => {
+    if (!voice) return;
+    void speak(text, { once }).then((finished) => finished && setListen((n) => n + 1));
+  };
 
   // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it.
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [turns, busy]);
-  useEffect(() => stopSpeaking, []);
+  useEffect(() => {
+    say(hello, false);
+    return stopSpeaking;
+    // Only when the page opens: her hello.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const send = async (message: string) => {
     const text = message.trim();
@@ -49,7 +63,7 @@ export function TalkScreen() {
       const { reply } = await api.talk(text, history);
       setTurns((t) => [...t, { role: "assistant", content: reply }]);
       bumpStudio("talks");
-      if (voice) void speak(reply, { once: true });
+      say(reply, true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tara didn't catch that. Try again!");
       setTurns(history);
@@ -68,6 +82,7 @@ export function TalkScreen() {
     stopSpeaking();
     setTurns([{ role: "assistant", content: hello }]);
     setError("");
+    say(hello, false);
   };
 
   return (
@@ -79,7 +94,7 @@ export function TalkScreen() {
         </span>
         <div>
           <h1>Talk with Tara</h1>
-          <p className="muted">Tap the microphone and say anything in English. Tara will answer you.</p>
+          <p className="muted">{voice ? "Just talk to Tara in English. She listens after she speaks." : "Tap the microphone and say anything in English. Tara will answer you."}</p>
         </div>
         <div className="talk-tools">
           <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
@@ -99,7 +114,7 @@ export function TalkScreen() {
                 {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
-                {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
+                {t.role === "assistant" && <span className="bubble-name">Teacher Tara</span>}
                 {t.content}
                 {t.role === "assistant" && (
                   <button type="button" className="replay" onClick={() => void speak(t.content, { once: i > 0 })} aria-label="Hear it again">
@@ -136,7 +151,7 @@ export function TalkScreen() {
 
         {error && <p className="feedback bad">{error}</p>}
 
-        <MicButton onResult={(text) => void send(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} />
+        <MicButton onResult={(text) => void send(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
         <form className="talk-type" onSubmit={submit}>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a message…" aria-label="Type a message to Tara" maxLength={600} />
           <button className="btn btn-primary" disabled={busy || !typed.trim()}>

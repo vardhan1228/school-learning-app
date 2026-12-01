@@ -32,7 +32,7 @@ It runs as one Cloudflare Worker:
 - Students can't make their own accounts. Their teacher makes them (see below) and gives each child a login slip. A student with no class, for example one removed by their teacher, only sees a "type your class code" screen until they join one. They can pick an animal avatar, and type instead when there's no microphone.
 
 **AI Studio** (for everyone, at `/studio`)
-- **Talk with Tara:** a free voice chat. The child speaks or types, and Tara answers out loud in simple English and asks a question back. It comes with topic ideas, and every chat turn is saved for the teacher.
+- **Talk with Tara:** a free voice chat. The child speaks or types, and Tara answers out loud in simple English and asks a question back. It runs hands-free: Tara says hello by herself, and each time she finishes talking the mic opens on its own, stops when the child goes quiet, and closes again if they say nothing for 8 s. It comes with topic ideas, and every chat turn is saved for the teacher.
 - **Sentence Typing:** three levels (words, short sentences, long sentences) and a "listen and type" mode. A wrong key isn't typed, so there's nothing to rub out. The on-screen keyboard lights up the next key, shows which finger to use, and can be tapped.
 - **Draw & Guess:** draw with the mouse or a finger, using colours, brush sizes, an eraser and undo. There are "draw this" ideas, or free drawing. Tara guesses the picture and says something kind. Pictures are kept in D1 as PNGs.
 - **AI Games** (`/studio/games`), with Tara talking back:
@@ -53,7 +53,7 @@ It runs as one Cloudflare Worker:
 - Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
 
 - **When Groq says no** (429: too many requests or the day's limit), Tara says "Tara is resting right now", and her voice falls back to the browser's best female voice.
-- **Tara's voice:** ElevenLabs "Laura", then Orpheus "hannah" (both female). The browser backup voice is always a female English one (Indian English first), never a male or novelty voice.
+- **Tara's voice:** ElevenLabs "Laura", then Orpheus "hannah" (both female). The app fetches each whole clip and plays it on one shared player that the first tap unlocks, so phones (iPhone Safari especially) let Tara talk after an AI reply arrives; if a clip fails or takes over 20 s, the browser voice says it. The browser backup voice is always a female English one (Indian English first), never a male or novelty voice.
 - **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.1 s after the child stops talking in chat and games.
 
 **Teachers**

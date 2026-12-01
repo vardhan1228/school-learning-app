@@ -7,6 +7,7 @@ export class Recorder {
   private recorder?: MediaRecorder;
   private chunks: Blob[] = [];
   private context?: AudioContext;
+  private source?: MediaStreamAudioSourceNode;
   private analyser?: AnalyserNode;
   private samples = new Float32Array(1024);
 
@@ -15,15 +16,10 @@ export class Recorder {
   }
 
   async start(): Promise<void> {
-    // The sound meter's AudioContext is made before the first await, while the tap still counts
-    // as a user gesture. Made later, iPhones and iPads leave it paused, the meter reads silence,
-    // and the mic never notices the child has finished.
-    try {
-      this.context = new AudioContext();
-      void this.context.resume();
-    } catch {
-      this.context = undefined;
-    }
+    // The sound meter uses the page's shared AudioContext, started by the first tap (see unlock).
+    // One made later, outside a tap, stays paused on iPhones and iPads: the meter would read
+    // silence and the mic would never notice the child has finished.
+    this.context = audioContext();
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
@@ -40,11 +36,17 @@ export class Recorder {
       if (this.context) {
         this.analyser = this.context.createAnalyser();
         this.analyser.fftSize = 1024;
-        this.context.createMediaStreamSource(this.stream).connect(this.analyser);
+        this.source = this.context.createMediaStreamSource(this.stream);
+        this.source.connect(this.analyser);
       }
     } catch {
       // The level meter is a nice-to-have; recording works without it.
     }
+  }
+
+  // Whether the meter can really hear: without it, level() always reads silence.
+  get metered(): boolean {
+    return !!this.analyser && this.context?.state === "running";
   }
 
   // How loud the child is right now, 0 to 1.
@@ -80,9 +82,10 @@ export class Recorder {
 
   private release(): void {
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.context?.close().catch(() => {});
+    this.source?.disconnect();
     this.stream = undefined;
     this.context = undefined;
+    this.source = undefined;
     this.analyser = undefined;
   }
 }
@@ -122,14 +125,84 @@ async function toWav(blob: Blob): Promise<Blob> {
   return new Blob([view], { type: "audio/wav" });
 }
 
+// ---- Sound on phones ------------------------------------------------------------------------
+
+// Phones only let a page make sound that a tap started. So the first tap anywhere starts one
+// shared AudioContext (for the mic's meter) and plays a moment of silence on Tara's one player;
+// from then on she can talk, and the mic can listen, whenever the app likes, such as right after
+// an AI reply arrives. A new player for each line would be blocked again.
+const player = typeof Audio !== "undefined" ? new Audio() : null;
+let shared: AudioContext | undefined;
+let unlocked = false;
+let quiet = "";
+
+function audioContext(): AudioContext | undefined {
+  try {
+    if (!shared || shared.state === "closed") shared = new AudioContext();
+    if (shared.state === "suspended") void shared.resume();
+    return shared;
+  } catch {
+    return undefined;
+  }
+}
+
+// A tenth of a second of silence, as a WAV file.
+function silence(): string {
+  if (!quiet) {
+    const v = new DataView(new ArrayBuffer(44 + 800));
+    const ascii = (at: number, t: string) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    ascii(0, "RIFF");
+    v.setUint32(4, 36 + 800, true);
+    ascii(8, "WAVEfmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true);
+    v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true);
+    v.setUint16(34, 8, true);
+    ascii(36, "data");
+    v.setUint32(40, 800, true);
+    new Uint8Array(v.buffer, 44).fill(128);
+    quiet = URL.createObjectURL(new Blob([v], { type: "audio/wav" }));
+  }
+  return quiet;
+}
+
+function unlock(): void {
+  audioContext();
+  if (!player || unlocked) return;
+  // Already talking: the player works.
+  if (!player.paused) {
+    unlocked = true;
+    return;
+  }
+  player.src = silence();
+  player.play().then(
+    () => {
+      unlocked = true;
+    },
+    () => {},
+  );
+}
+if (typeof document !== "undefined") {
+  for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, unlock, { capture: true, passive: true });
+}
+
 // ---- Tara's voice ---------------------------------------------------------------------------
 
-let playing: HTMLAudioElement | null = null;
+// Each speak() is a new line; a newer line, or stopSpeaking(), ends the one before.
+let line = 0;
+let endLine: ((finished: boolean) => void) | null = null;
+let loading: AbortController | null = null;
 
 export function stopSpeaking(): void {
-  playing?.pause();
-  playing = null;
+  line++;
+  loading?.abort();
+  loading = null;
+  player?.pause();
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  endLine?.(false);
 }
 
 // Tara is a woman with a smooth, warm voice. The browser's voices, best first: the natural-sounding
@@ -209,40 +282,67 @@ function browserSpeak(text: string, slow: boolean, onProgress?: (fraction: numbe
   });
 }
 
-// Says a line in Tara's voice; resolves when she has finished. `once` is for lines that won't
-// come up again, so the Worker streams their audio and doesn't keep it. onProgress gets how far
-// through the line she is (0 to 1), for highlighting words as she reads.
-export function speak(text: string, { slow = false, once = false, onProgress }: { slow?: boolean; once?: boolean; onProgress?: (fraction: number) => void } = {}): Promise<void> {
+// Says a line in Tara's voice. Resolves when she stops: true if she said it all, false if she was
+// stopped. `once` is for lines that won't come up again, so the Worker doesn't keep their audio.
+// onProgress gets how far through the line she is (0 to 1), for highlighting words as she reads.
+// The whole clip is fetched before it plays, so every browser knows its length (Safari won't
+// play a stream of unknown length, and gives no error either).
+export function speak(text: string, { slow = false, once = false, onProgress }: { slow?: boolean; once?: boolean; onProgress?: (fraction: number) => void } = {}): Promise<boolean> {
   stopSpeaking();
+  const me = line;
   return new Promise((resolve) => {
-    const audio = new Audio(api.speakUrl(text, once));
-    playing = audio;
-    audio.playbackRate = slow ? 0.7 : 1;
-    let fellBack = false;
+    let settled = false;
+    let clip = "";
+    const finish = (finished: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (endLine === finish) endLine = null;
+      if (player) player.onended = player.onerror = player.onplaying = null;
+      if (clip) URL.revokeObjectURL(clip);
+      resolve(finished);
+    };
+    endLine = finish;
+    // The browser's own voice, when Tara's can't be fetched or played.
     const fallback = () => {
-      if (fellBack || playing !== audio) return resolve();
-      fellBack = true;
-      browserSpeak(text, slow, onProgress).then(resolve);
+      if (settled || me !== line) return finish(false);
+      if (player) player.onended = player.onerror = player.onplaying = null;
+      void browserSpeak(text, slow, onProgress).then(() => finish(me === line));
     };
-    if (onProgress) {
-      // A streamed line's real length isn't known (it reads as endless or hours long), so guess
-      // from the words.
-      const guess = text.split(/\s+/).length * 0.42;
-      const tick = () => {
-        if (playing !== audio || audio.ended) return;
-        onProgress(Math.min(1, audio.currentTime / (Number.isFinite(audio.duration) && audio.duration < 600 ? audio.duration : guess)));
-        requestAnimationFrame(tick);
-      };
-      audio.onplaying = () => requestAnimationFrame(tick);
-    }
-    audio.onended = () => {
-      onProgress?.(1);
-      resolve();
-    };
-    audio.onerror = fallback;
-    audio.onpause = () => {
-      if (playing !== audio) resolve();
-    };
-    audio.play().catch(fallback);
+    if (!player) return fallback();
+
+    const abort = new AbortController();
+    loading = abort;
+    const timer = setTimeout(() => abort.abort(), 20000);
+    fetch(api.speakUrl(text, once), { signal: abort.signal })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak ${res.status}`))))
+      .then((blob) => {
+        if (settled || me !== line) return finish(false);
+        if (!blob.size) throw new Error("no sound");
+        clip = URL.createObjectURL(blob);
+        player.onended = () => {
+          onProgress?.(1);
+          finish(true);
+        };
+        player.onerror = fallback;
+        let ticking = false;
+        player.onplaying = () => {
+          if (!onProgress || ticking) return;
+          ticking = true;
+          const tick = () => {
+            if (settled) return;
+            if (Number.isFinite(player.duration) && player.duration > 0) onProgress(Math.min(1, player.currentTime / player.duration));
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        };
+        player.src = clip;
+        player.defaultPlaybackRate = player.playbackRate = slow ? 0.7 : 1;
+        return player.play();
+      })
+      .catch(fallback)
+      .finally(() => {
+        clearTimeout(timer);
+        if (loading === abort) loading = null;
+      });
   });
 }

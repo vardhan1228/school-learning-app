@@ -1,5 +1,7 @@
 // The big microphone button. Tap to talk; it stops by itself when the child goes quiet (or tap
 // again). What was heard comes back through onResult. Without a mic, the child can type.
+// Hands-free: each time `listen` goes up, the mic opens by itself (Tara has just finished
+// talking), and closes again quietly if the child says nothing.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../api";
@@ -14,11 +16,15 @@ type Props = {
   disabled?: boolean;
   // Offer "type instead" (off when the screen has its own text box).
   allowTyping?: boolean;
+  listen?: number;
 };
+
+// How long the mic waits, when it opened by itself, for the child to start talking.
+const WAIT_MS = 8000;
 
 type Phase = "idle" | "recording" | "working";
 
-export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "Tap and speak", disabled, allowTyping = true }: Props) {
+export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "Tap and speak", disabled, allowTyping = true, listen = 0 }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [level, setLevel] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -57,7 +63,8 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
     }
   };
 
-  const start = async () => {
+  const start = async (auto = false) => {
+    if (recorder.current) return;
     stopSpeaking();
     setMessage("");
     const rec = new Recorder();
@@ -85,6 +92,14 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
       } else if (spoke) {
         quietSince ||= now;
       }
+      // Opened by itself and nobody spoke: close again without a fuss.
+      if (auto && !spoke && now - began > WAIT_MS && rec.metered) {
+        recorder.current = null;
+        rec.cancel();
+        setPhase("idle");
+        setLevel(0);
+        return;
+      }
       if (now - began > maxSeconds * 1000 || (spoke && quietSince && now - quietSince > quietMs)) {
         void finish();
         return;
@@ -93,6 +108,14 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
     };
     frame.current = requestAnimationFrame(tick);
   };
+
+  // The latest start and state, for the hands-free effect below.
+  const auto = useRef({ start, phase, disabled });
+  auto.current = { start, phase, disabled };
+  useEffect(() => {
+    const { start, phase, disabled } = auto.current;
+    if (listen && phase === "idle" && !disabled) void start(true);
+  }, [listen]);
 
   const submitTyped = (e: FormEvent) => {
     e.preventDefault();

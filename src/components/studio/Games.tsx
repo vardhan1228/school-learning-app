@@ -415,7 +415,7 @@ function TalkGame({ game }: { game: GameKind }) {
                 {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
-                {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
+                {t.role === "assistant" && <span className="bubble-name">Teacher Tara</span>}
                 {t.content}
                 {t.role === "assistant" && (
                   <button type="button" className="replay" onClick={() => void speak(t.content, { once: true })} aria-label="Hear it again">
