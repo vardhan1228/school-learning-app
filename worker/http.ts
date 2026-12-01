@@ -7,6 +7,10 @@ export interface Env {
   ASSETS: Fetcher;
   // Teachers enter this to create a teacher account (a Worker secret).
   TEACHER_CODE?: string;
+  // ElevenLabs key for Tara's voice (a secret). Without it she speaks through Groq instead.
+  ELEVENLABS_API_KEY?: string;
+  // Another ElevenLabs voice than the default (a var).
+  ELEVENLABS_VOICE_ID?: string;
 }
 
 export class HttpError extends Error {

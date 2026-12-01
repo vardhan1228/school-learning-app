@@ -1,8 +1,9 @@
-// What the student said (Whisper), Tara's voice (Orpheus) and Tara's feedback on a presentation,
-// all through Groq.
+// What the student said (Whisper, through Groq), Tara's voice (ElevenLabs, or Groq's Orpheus
+// without an ElevenLabs key) and Tara's feedback on a presentation (Groq).
 // Spoken lines are cached in D1, so each sentence is only turned into speech once for every
 // student.
 import type { User } from "./auth";
+import { ELEVEN_MODEL, elevenStream, elevenVoice } from "./eleven";
 import { chat, finishWav, hear, TTS_MODEL, TTS_VOICE, voiceStream } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -37,28 +38,49 @@ export async function transcribe(request: Request, env: Env, user: User): Promis
   return json({ text: PHANTOM.has(plain) ? "" : text });
 }
 
-// GET /api/speak?text=... -> WAV of Tara saying it. The browser keeps it too, so repeat plays
-// don't reach the Worker.
+type Voice = { name: string; type: string; make: () => Promise<ReadableStream<Uint8Array>>; finish: (all: Uint8Array) => Uint8Array };
+
+// GET /api/speak?text=... -> MP3 (ElevenLabs) or WAV (Groq) of Tara saying it. The browser keeps
+// it too, so repeat plays don't reach the Worker.
 export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContext): Promise<Response> {
   const text = str(url.searchParams.get("text"), 400);
   if (!text) throw new HttpError(400, "Nothing to say.");
   // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1.
   const once = url.searchParams.get("once") === "1";
-  const key = await sha256Hex(`${TTS_MODEL}|${TTS_VOICE}|${text}`);
-  const headers = { "Content-Type": "audio/wav", "Cache-Control": "private, max-age=2592000, immutable" };
+  // ElevenLabs first when there's a key; Groq's voice if it fails (out of credits, say).
+  const voices: Voice[] = [
+    ...(env.ELEVENLABS_API_KEY
+      ? [{ name: `${ELEVEN_MODEL}|${elevenVoice(env)}`, type: "audio/mpeg", make: () => elevenStream(env, text), finish: (all: Uint8Array) => all }]
+      : []),
+    { name: `${TTS_MODEL}|${TTS_VOICE}`, type: "audio/wav", make: () => voiceStream(env, text), finish: finishWav },
+  ];
+  const cache = { "Cache-Control": "private, max-age=2592000, immutable" };
 
-  const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1").bind(key).first<{ audio: number[] | ArrayBuffer }>();
-  if (hit) return new Response(new Uint8Array(hit.audio as ArrayBuffer), { headers });
+  const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1")
+    .bind(await sha256Hex(`${voices[0].name}|${text}`))
+    .first<{ audio: number[] | ArrayBuffer }>();
+  if (hit) {
+    const audio = new Uint8Array(hit.audio as ArrayBuffer);
+    const wav = String.fromCharCode(...audio.subarray(0, 4)) === "RIFF";
+    return new Response(audio, { headers: { ...cache, "Content-Type": wav ? "audio/wav" : "audio/mpeg" } });
+  }
 
   if (!(await allow(env.DB, `tts:${user.id}`, 600))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
-  let sound: ReadableStream<Uint8Array>;
-  try {
-    // Every line streams, so Tara starts talking about a second later.
-    sound = await voiceStream(env, text);
-  } catch (e) {
-    console.error("voice", e);
-    throw new HttpError(502, "Tara lost her voice. Try again.");
+  let sound: ReadableStream<Uint8Array> | null = null;
+  let voice = voices[0];
+  for (const v of voices) {
+    try {
+      // Every line streams, so Tara starts talking a moment later.
+      sound = await v.make();
+      voice = v;
+      break;
+    } catch (e) {
+      console.error("voice", v.name, e);
+    }
   }
+  if (!sound) throw new HttpError(502, "Tara lost her voice. Try again.");
+  const headers = { ...cache, "Content-Type": voice.type };
+  const key = await sha256Hex(`${voice.name}|${text}`);
   if (once) return new Response(sound, { headers });
   // A line that comes up again (a lesson line, a storybook page) is also saved once it has all
   // arrived, so next time it costs nothing.
@@ -67,7 +89,7 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
     new Response(keep)
       .arrayBuffer()
       .then(async (all) => {
-        if (all.byteLength > 44) await env.DB.prepare("INSERT OR IGNORE INTO speech_cache (key, audio, created_at) VALUES (?1, ?2, ?3)").bind(key, finishWav(new Uint8Array(all)), nowIso()).run();
+        if (all.byteLength > 44) await env.DB.prepare("INSERT OR IGNORE INTO speech_cache (key, audio, created_at) VALUES (?1, ?2, ?3)").bind(key, voice.finish(new Uint8Array(all)), nowIso()).run();
       })
       .catch((e) => console.error("keep voice", e)),
   );
