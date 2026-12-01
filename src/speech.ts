@@ -207,15 +207,16 @@ function ringSwitch(on: boolean): void {
 }
 
 // Each speak() is a new line; a newer line, or stopSpeaking(), ends the one before.
+// Each new line (or run of lines) takes a new number; anything older that's still loading or
+// playing sees the number moved on and stops.
 let line = 0;
-let endLine: ((finished: boolean) => void) | null = null;
-let loading: AbortController | null = null;
+const loads = new Set<AbortController>();
 let source: AudioBufferSourceNode | null = null;
 
 export function stopSpeaking(): void {
   line++;
-  loading?.abort();
-  loading = null;
+  for (const load of loads) load.abort();
+  loads.clear();
   const node = source;
   source = null;
   try {
@@ -224,7 +225,6 @@ export function stopSpeaking(): void {
     // never started
   }
   player?.pause();
-  endLine?.(false);
 }
 
 // Tells the Worker's logs why a line couldn't be played, so it can be fixed.
@@ -317,45 +317,62 @@ function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boole
   });
 }
 
+// Who's talking: Tara, or the family member in Talking with Parents (each has their own voice).
+export type Speaker = "tara" | "mother" | "father" | "grandmother" | "grandfather";
+export type Line = { text: string; who?: Speaker; slow?: boolean; once?: boolean; onProgress?: Progress };
+type Played = "done" | "stopped" | "failed";
+
+// Fetches a line's clip whole (Safari won't play a stream of unknown length), giving up after 20s.
+function load({ text, who, slow, once }: Line): Promise<Blob> {
+  const abort = new AbortController();
+  loads.add(abort);
+  const timer = setTimeout(() => abort.abort(), 20000);
+  return fetch(api.speakUrl(text, { once, slow, who }), { signal: abort.signal })
+    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))))
+    .finally(() => {
+      clearTimeout(timer);
+      loads.delete(abort);
+    });
+}
+
+// Plays a loading clip: through Web Audio, or the <audio> player if that fails.
+async function play(clip: Promise<Blob>, me: number, onProgress: Progress): Promise<Played> {
+  const ended = (finished: boolean): Played => (finished ? "done" : me === line ? "failed" : "stopped");
+  try {
+    const blob = await clip;
+    if (me !== line) return "stopped";
+    try {
+      return ended(await playWeb(blob, me, onProgress));
+    } catch (e) {
+      if (me !== line) return "stopped";
+      report(`Web Audio failed, trying the player. ${e instanceof Error ? `${e.name}: ${e.message}` : e}`);
+      return ended(await playPlayer(blob, me, onProgress));
+    }
+  } catch (e) {
+    if (me !== line) return "stopped";
+    report(e);
+    return "failed";
+  }
+}
+
 // Says a line in Tara's voice. Resolves when she stops: true if she said it all, false if she was
 // stopped (or couldn't speak). `slow` asks ElevenLabs for a slower reading; `once` is for lines
 // that won't come up again, so the Worker doesn't keep them. onProgress gets how far through the
 // line she is (0 to 1), for highlighting words as she reads.
-export function speak(text: string, { slow = false, once = false, onProgress }: { slow?: boolean; once?: boolean; onProgress?: (fraction: number) => void } = {}): Promise<boolean> {
+export function speak(text: string, { slow = false, once = false, onProgress }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {
+  stopSpeaking();
+  return play(load({ text, slow, once }), line, onProgress).then((played) => played === "done");
+}
+
+// Says lines one after another, each in its speaker's voice, loading them all at once so there's
+// no wait between them. Resolves true when it's the child's turn: every line was said, or one
+// couldn't be (so a game never sits waiting for a voice that won't come); false if stopped.
+export async function speakAll(lines: Line[]): Promise<boolean> {
   stopSpeaking();
   const me = line;
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (finished: boolean) => {
-      if (settled) return;
-      settled = true;
-      if (endLine === finish) endLine = null;
-      resolve(finished);
-    };
-    endLine = finish;
-    const abort = new AbortController();
-    loading = abort;
-    const timer = setTimeout(() => abort.abort(), 20000);
-    fetch(api.speakUrl(text, { once, slow }), { signal: abort.signal })
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))))
-      .then(async (clip) => {
-        clearTimeout(timer);
-        if (me !== line) return false;
-        try {
-          return await playWeb(clip, me, onProgress);
-        } catch (e) {
-          if (me !== line) return false;
-          report(`Web Audio failed, trying the player. ${e instanceof Error ? `${e.name}: ${e.message}` : e}`);
-          return await playPlayer(clip, me, onProgress);
-        }
-      })
-      .then(finish, (e) => {
-        if (me === line) report(e);
-        finish(false);
-      })
-      .finally(() => {
-        clearTimeout(timer);
-        if (loading === abort) loading = null;
-      });
-  });
+  const clips = lines.map(load);
+  // A clip that's never played (they were stopped first) fails quietly.
+  for (const clip of clips) clip.catch(() => {});
+  for (const [i, { onProgress }] of lines.entries()) if ((await play(clips[i], me, onProgress)) === "stopped") return false;
+  return true;
 }

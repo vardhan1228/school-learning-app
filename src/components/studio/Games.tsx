@@ -7,9 +7,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api";
 import { Link } from "../../router";
 import { sounds } from "../../sounds";
-import { speak, stopSpeaking } from "../../speech";
+import { speak, speakAll, stopSpeaking, type Line } from "../../speech";
 import { useApp } from "../../state";
-import type { ChatTurn, GameKind, GameRecord, GameState, StoryLine, Talked } from "../../types";
+import type { ChatTurn, GameKind, GameRecord, GameState, Relative, StoryLine, Talked } from "../../types";
 import { Avatar } from "../Avatar";
 import { MicButton } from "../MicButton";
 import { Tara } from "../Tara";
@@ -46,8 +46,8 @@ export const GAMES: { id: GameKind; emoji: string; name: string; blurb: string; 
     id: "polite",
     emoji: "👪",
     name: "Talking with Parents",
-    blurb: "Tara plays your mum, dad or grandparent. Learn the good way to talk, and the not-good way.",
-    how: "Listen to what is happening and say what you would say to your family. Tara tells you if it's a good way to talk.",
+    blurb: "Pick Mummy, Papa, Grandma or Grandpa and talk to them. Learn the good way to talk, and the not-good way.",
+    how: "Listen to your family and answer them. Tara tells you if it's a good way to talk.",
     idea: "Thank you, Mummy!",
   },
 ];
@@ -240,14 +240,28 @@ export function GameScreen({ game }: { game: GameKind }) {
   return <TalkGame game={game} />;
 }
 
+// Who the child can talk to in Talking with Parents. Each speaks in their own voice.
+const FAMILY: { who: Relative; emoji: string; name: string }[] = [
+  { who: "mother", emoji: "👩", name: "Mummy" },
+  { who: "father", emoji: "👨", name: "Papa" },
+  { who: "grandmother", emoji: "👵", name: "Grandma" },
+  { who: "grandfather", emoji: "👴", name: "Grandpa" },
+];
+const PICK_LINE = "Who do you want to talk to? Mummy, Papa, Grandma or Grandpa?";
+// A line in the chat; `who` marks the family member's lines in Talking with Parents.
+type Turn = ChatTurn & { who?: Relative };
+
 // Guess My Secret and Talking with Parents: a chat with Tara, by voice or typing. With her voice
 // on it runs hands-free, like Talk with Tara: each time she finishes talking, the mic opens for
-// the child's answer.
+// the child's answer. In Talking with Parents the child first picks who to talk to; that family
+// member says each moment's line in their own voice, and Tara says how the child did.
 function TalkGame({ game }: { game: GameKind }) {
   const { user, bumpStudio } = useApp();
   const info = GAMES.find((x) => x.id === game)!;
+  const polite = game === "polite";
+  const [who, setWho] = useState<Relative | null>(null);
   const [g, setG] = useState<GameState | null>(null);
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [voice, setVoice] = useState(true);
@@ -262,31 +276,52 @@ function TalkGame({ game }: { game: GameKind }) {
   }, [turns, busy]);
   useEffect(() => stopSpeaking, []);
 
-  // Tara says it, then the mic opens, unless she was stopped or the game is over.
-  const say = (text: string, over = false) => {
+  // Tara's words, then the family member's line for the moment to answer now.
+  const linesOf = (next: GameState): Turn[] =>
+    next.moment && !next.done
+      ? [{ role: "assistant", content: next.say }, { role: "assistant", content: next.moment.line, who: next.moment.who }]
+      : [{ role: "assistant", content: next.say }];
+  // Says them, each in its own voice, then the mic opens, unless they were stopped or the game is
+  // over. `once` is for Tara's replies, which don't come up again.
+  const say = (next: GameState, once: boolean) => {
     if (!voiceRef.current) return;
-    void speak(text, { once: true }).then((finished) => finished && !over && setListen((n) => n + 1));
+    const lines: Line[] = linesOf(next).map((t) => ({ text: t.content, who: t.who, once: once && !t.who }));
+    void speakAll(lines).then((turn) => turn && !next.done && setListen((n) => n + 1));
   };
 
-  const start = async () => {
+  const start = async (pick = who) => {
     stopSpeaking();
     setBusy(true);
     setError("");
     setTurns([]);
     setG(null);
     try {
-      const next = await api.startGame(game);
+      const next = await api.startGame(game, { who: pick ?? undefined });
       setG(next);
-      setTurns([{ role: "assistant", content: next.say }]);
-      say(next.say);
+      setTurns(linesOf(next));
+      say(next, false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tara couldn't start the game. Try again!");
     } finally {
       setBusy(false);
     }
   };
+  // Talking with Parents: back to picking who to talk to, and Tara asks.
+  const choose = () => {
+    stopSpeaking();
+    setWho(null);
+    setG(null);
+    setTurns([]);
+    setError("");
+    if (voiceRef.current) void speak(PICK_LINE);
+  };
+  const pick = (w: Relative) => {
+    setWho(w);
+    void start(w);
+  };
   useEffect(() => {
-    void start();
+    if (polite) choose();
+    else void start();
     // A new game only when the page opens or the child asks for one.
   }, [game]);
 
@@ -301,8 +336,8 @@ function TalkGame({ game }: { game: GameKind }) {
     try {
       const next = await api.playGame(g.id, { message: text, giveUp });
       setG(next);
-      setTurns((t) => [...t, { role: "assistant", content: next.say }]);
-      say(next.say, next.done);
+      setTurns((t) => [...t, ...linesOf(next)]);
+      say(next, true);
       if (next.won) {
         bumpStudio("games");
         sounds.finish();
@@ -337,7 +372,7 @@ function TalkGame({ game }: { game: GameKind }) {
           <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
             {voice ? "🔊 Voice on" : "🔇 Voice off"}
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void start()} disabled={busy}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => (polite ? choose() : void start())} disabled={busy}>
             New game
           </button>
         </div>
@@ -360,7 +395,7 @@ function TalkGame({ game }: { game: GameKind }) {
               </span>
               <div>
                 <p className="eyebrow">
-                  Talking to your {g.moment.who} · {g.turn + 1} of {g.maxTurns}
+                  Talking to {g.moment.name} · {g.turn + 1} of {g.maxTurns}
                 </p>
                 <p className="moment-text">{g.moment.text}</p>
                 <p className="small muted">What do you say?</p>
@@ -398,6 +433,11 @@ function TalkGame({ game }: { game: GameKind }) {
             <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={busy}>
               Play again
             </button>
+            {polite && (
+              <button type="button" className="btn btn-soft" onClick={choose} disabled={busy}>
+                Talk to someone else
+              </button>
+            )}
             <Link to="/studio/games" className="btn btn-ghost">
               Other games
             </Link>
@@ -411,68 +451,87 @@ function TalkGame({ game }: { game: GameKind }) {
         </section>
       )}
 
-      <section className="card talk-card">
-        {!g && !error && <Spinner label="Tara is getting the game ready…" />}
-        <div className="chat talk-chat">
-          {turns.map((t, i) => (
-            <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
-              <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
-                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
-              </span>
-              <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
-                {t.role === "assistant" && <span className="bubble-name">Teacher Tara</span>}
-                {t.content}
-                {t.role === "assistant" && (
-                  <button type="button" className="replay" onClick={() => void speak(t.content, { once: true })} aria-label="Hear it again">
-                    🔊
-                  </button>
-                )}
-              </p>
-            </div>
-          ))}
-          {busy && g && (
-            <div className="bubble-row">
-              <span className="who who-tara" aria-hidden>
-                <Tara size={52} />
-              </span>
-              <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
-                <span />
-                <span />
-                <span />
-              </p>
-            </div>
-          )}
-          <div ref={bottom} />
-        </div>
-
-        {error && (
-          <p className="feedback bad">
-            {error}{" "}
-            {!g && (
-              <button type="button" className="link-btn" onClick={() => void start()}>
-                Try again
+      {polite && !who ? (
+        <section className="card family-pick">
+          <h2>Who do you want to talk to?</h2>
+          <div className="family-grid">
+            {FAMILY.map((f) => (
+              <button key={f.who} type="button" className={`family-btn family-${f.who}`} onClick={() => pick(f.who)}>
+                <span className="family-emoji" aria-hidden>
+                  {f.emoji}
+                </span>
+                {f.name}
               </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="card talk-card">
+          {!g && !error && <Spinner label="Tara is getting the game ready…" />}
+          <div className="chat talk-chat">
+            {turns.map((t, i) => {
+              const family = FAMILY.find((f) => f.who === t.who);
+              return (
+                <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
+                  <span className={t.role === "user" ? "who" : family ? "who who-family" : "who who-tara"} aria-hidden>
+                    {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : family ? family.emoji : <Tara size={52} />}
+                  </span>
+                  <p className={t.role === "user" ? "chat-bubble me" : family ? "chat-bubble family" : "chat-bubble"}>
+                    {t.role === "assistant" && <span className="bubble-name">{family ? family.name : "Teacher Tara"}</span>}
+                    {t.content}
+                    {t.role === "assistant" && (
+                      <button type="button" className="replay" onClick={() => void speakAll([{ text: t.content, who: t.who, once: !t.who }])} aria-label="Hear it again">
+                        🔊
+                      </button>
+                    )}
+                  </p>
+                </div>
+              );
+            })}
+            {busy && g && (
+              <div className="bubble-row">
+                <span className="who who-tara" aria-hidden>
+                  <Tara size={52} />
+                </span>
+                <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
+                  <span />
+                  <span />
+                  <span />
+                </p>
+              </div>
             )}
-          </p>
-        )}
+            <div ref={bottom} />
+          </div>
 
-        {g && !g.done && (
-          <>
-            <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
-            <form className="talk-type" onSubmit={submit}>
-              <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
-              <button className="btn btn-primary" disabled={busy || !typed.trim()}>
-                Send
-              </button>
-            </form>
-            <p className="game-giveup">
-              <button type="button" className="link-btn small" onClick={() => void play("", true)} disabled={busy}>
-                {game === "polite" ? "Stop for now" : "I give up, tell me!"}
-              </button>
+          {error && (
+            <p className="feedback bad">
+              {error}{" "}
+              {!g && (
+                <button type="button" className="link-btn" onClick={() => void start()}>
+                  Try again
+                </button>
+              )}
             </p>
-          </>
-        )}
-      </section>
+          )}
+
+          {g && !g.done && (
+            <>
+              <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
+              <form className="talk-type" onSubmit={submit}>
+                <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
+                <button className="btn btn-primary" disabled={busy || !typed.trim()}>
+                  Send
+                </button>
+              </form>
+              <p className="game-giveup">
+                <button type="button" className="link-btn small" onClick={() => void play("", true)} disabled={busy}>
+                  {game === "polite" ? "Stop for now" : "I give up, tell me!"}
+                </button>
+              </p>
+            </>
+          )}
+        </section>
+      )}
     </Page>
   );
 }

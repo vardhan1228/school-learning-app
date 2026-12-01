@@ -53,7 +53,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
     setError("");
     setWriting(true);
     try {
-      const next = await api.startGame("book", theme);
+      const next = await api.startGame("book", { theme });
       setG(next);
       setPage(0);
       setPainted({});

@@ -3,7 +3,7 @@
 // Spoken lines are cached in D1, so each sentence is only turned into speech once for every
 // student.
 import type { User } from "./auth";
-import { elevenStream, voiceKey } from "./eleven";
+import { elevenStream, isSpeaker, voiceKey } from "./eleven";
 import { chat, hear } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -47,7 +47,10 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1.
   const once = url.searchParams.get("once") === "1";
   const slow = url.searchParams.get("slow") === "1";
-  const key = await sha256Hex(`${voiceKey(env, slow)}|${text}`);
+  // Tara, or the family member talking in Talking with Parents.
+  const who = url.searchParams.get("who");
+  const speaker = isSpeaker(who) ? who : "tara";
+  const key = await sha256Hex(`${voiceKey(env, slow, speaker)}|${text}`);
   const headers = { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=2592000, immutable" };
 
   const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1").bind(key).first<{ audio: number[] | ArrayBuffer }>();
@@ -56,7 +59,7 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   if (!(await allow(env.DB, `tts:${user.id}`, 600))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
   let sound: ReadableStream<Uint8Array>;
   try {
-    sound = await elevenStream(env, text, slow);
+    sound = await elevenStream(env, text, slow, speaker);
   } catch (e) {
     console.error("voice", e);
     throw new HttpError(502, "Tara lost her voice. Try again.");

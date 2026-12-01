@@ -6869,3 +6869,78 @@ a.card:active {
     width: 100%;
   }
 }
+
+/* Talking with Parents: pick who to talk to, then their lines in the chat. */
+.family-pick h2 {
+  margin: 0 0 14px;
+  text-align: center;
+}
+.family-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.family-btn {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 8px 16px;
+  border: 0;
+  border-radius: 22px;
+  font: 800 1.2rem var(--heading);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.16);
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+}
+.family-mother {
+  background: #ff6fa8;
+}
+.family-father {
+  background: #3d8bfd;
+}
+.family-grandmother {
+  background: #a26bf5;
+}
+.family-grandfather {
+  background: #f08c2e;
+}
+.family-emoji {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  font-size: 3.2rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .family-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 0 rgb(0 0 0 / 0.16);
+  }
+}
+.family-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.16);
+  transition-duration: 0.08s;
+}
+@media (max-width: 640px) {
+  .family-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.who-family {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--line);
+  font-size: 1.9rem;
+}
+.chat-bubble.family {
+  background: #fff4e5;
+}
+.chat-bubble.family .bubble-name {
+  color: #c2570c;
+}

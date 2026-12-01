@@ -1,5 +1,5 @@
 // Talks to the Worker's /api. Errors carry the server's friendly message.
-import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, StudentDetail, Studio, User } from "./types";
+import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, Relative, StudentDetail, Studio, User } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -62,7 +62,8 @@ export const api = {
     form.append("audio", audio, "speech.wav");
     return (await call<{ text: string }>("transcribe", { method: "POST", body: form })).text;
   },
-  speakUrl: (text: string, { once = false, slow = false } = {}) => `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}`,
+  speakUrl: (text: string, { once = false, slow = false, who = "tara" }: { once?: boolean; slow?: boolean; who?: string } = {}) =>
+    `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}${who !== "tara" ? `&who=${who}` : ""}`,
   tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
 
   talk: (message: string, history: ChatTurn[]) => post<{ reply: string }>("talk", { message, history }),
@@ -74,7 +75,7 @@ export const api = {
   maths: () => call<{ best: MathsBest[]; recent: MathsRecord[] }>("maths"),
   saveMaths: (round: { grade: string; topic: string; game: string; correct: number; total: number; seconds: number; won: boolean }) => post<{ ok: true }>("maths", round),
   games: () => call<{ games: GameRecord[]; played: number; won: number }>("games"),
-  startGame: (game: GameKind, theme?: string) => post<GameState>("games", { game, theme }),
+  startGame: (game: GameKind, { theme, who }: { theme?: string; who?: Relative } = {}) => post<GameState>("games", { game, theme, who }),
   game: (id: string) => call<GameState>(`games/${encodeURIComponent(id)}`),
   playGame: (id: string, move: { message?: string; giveUp?: boolean; solved?: boolean; moves?: number; page?: number }) =>
     post<GameState>(`games/${encodeURIComponent(id)}/play`, move),

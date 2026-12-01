@@ -20,7 +20,7 @@ type Props = {
 };
 
 // How long the mic waits, when it opened by itself, for the child to start talking.
-const WAIT_MS = 8000;
+const WAIT_MS = 12000;
 
 type Phase = "idle" | "recording" | "working";
 

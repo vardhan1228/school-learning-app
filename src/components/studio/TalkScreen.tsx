@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../../api";
-import { speak, stopSpeaking } from "../../speech";
+import { speak, speakAll, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { ChatTurn } from "../../types";
 import { Avatar } from "../Avatar";
@@ -34,10 +34,11 @@ export function TalkScreen() {
   const [listen, setListen] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
 
-  // Tara says it, then the mic opens (unless she was stopped: the child tapped, or left).
+  // Tara says it, then the mic opens (unless she was stopped: the child tapped, or left). It opens
+  // even if her voice couldn't play, so the chat never gets stuck.
   const say = (text: string, once: boolean) => {
     if (!voice) return;
-    void speak(text, { once }).then((finished) => finished && setListen((n) => n + 1));
+    void speakAll([{ text, once }]).then((turn) => turn && setListen((n) => n + 1));
   };
 
   // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it.

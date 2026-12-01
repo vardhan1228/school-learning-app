@@ -101,6 +101,8 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 // riddle (Riddle Time) and story (Story Together) were replaced by puzzle and book; old games of
 // theirs still show in lists.
 export type GameKind = "puzzle" | "secret" | "book" | "polite" | "riddle" | "story";
+// Who the child can pick to talk to in Talking with Parents.
+export type Relative = "mother" | "father" | "grandmother" | "grandfather";
 export type StoryLine = { by: "tara" | "child"; text: string };
 // One answer in Talking with Parents: the moment, what the child said, Tara's verdict, and a good
 // way and a not-good way to say it.
@@ -126,8 +128,9 @@ export type GameState = {
   // Storybook: the title and the 8 pages (each page's picture is at api.bookPageUrl).
   title: string;
   pages: { text: string; emoji: string }[];
-  // Talking with Parents: the moment to answer now, and the answers so far.
-  moment: { who: string; emoji: string; text: string } | null;
+  // Talking with Parents: the moment to answer now (with what the family member says to the child),
+  // and the answers so far.
+  moment: { who: Relative; name: string; emoji: string; text: string; line: string } | null;
   talked: Talked[];
   // Picture Puzzle only, when Tara couldn't paint: the browser draws this scene instead.
   scene?: { animal: string; doing: string; where: string };

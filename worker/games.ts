@@ -60,21 +60,42 @@ const THINGS: Thing[] = [
 ];
 
 
-// Everyday moments with the family, with a good way to talk and a not-good way.
-type Moment = { who: string; emoji: string; text: string; good: string; bad: string };
+// The family the child can pick to talk to in Talking with Parents, and what the child calls them.
+type Relative = "mother" | "father" | "grandmother" | "grandfather";
+const FAMILY: Record<Relative, string> = { mother: "Mummy", father: "Papa", grandmother: "Grandma", grandfather: "Grandpa" };
+// Everyday moments with the family: what's happening, what the family member says to the child (in
+// their own voice), and a good way to answer and a not-good way.
+type Moment = { who: Relative; emoji: string; text: string; line: string; good: string; bad: string };
 const MOMENTS: Moment[] = [
-  { who: "mother", emoji: "👩", text: "You want some more rice at dinner.", good: "Mummy, may I have some more rice, please?", bad: "Give me rice now!" },
-  { who: "father", emoji: "👨", text: "Your father gives you a new pencil box.", good: "Thank you, Papa! I love it.", bad: "I wanted a different one." },
-  { who: "mother", emoji: "👩", text: "You broke your mother's cup by mistake.", good: "Sorry, Mummy. I broke the cup by mistake.", bad: "It's not my fault!" },
-  { who: "grandmother", emoji: "👵", text: "Your grandmother asks how school was today.", good: "It was fun, Grandma! I read a new story.", bad: "Don't ask me. I'm busy." },
-  { who: "father", emoji: "👨", text: "You want to play outside, but your father says to finish your homework first.", good: "Okay, Papa. I will finish my homework first.", bad: "No! I want to play now!" },
-  { who: "mother", emoji: "👩", text: "Your mother is on the phone and you need her help.", good: "Excuse me, Mummy. Can you help me when you are free?", bad: "Mummy! Mummy! Listen to me now!" },
-  { who: "grandfather", emoji: "👴", text: "Your grandfather is tired and asks for a glass of water.", good: "Yes, Grandpa. Here is your water.", bad: "Get it yourself." },
-  { who: "mother", emoji: "👩", text: "You need help to tie your shoelaces.", good: "Mummy, can you please help me tie my shoes?", bad: "Tie my shoes!" },
-  { who: "father", emoji: "👨", text: "Your father made breakfast for you.", good: "Thank you, Papa. It is very tasty!", bad: "I don't like this. Make something else." },
-  { who: "mother", emoji: "👩", text: "It is time for bed.", good: "Good night, Mummy. I love you.", bad: "Go away. I'm not sleeping." },
-  { who: "grandmother", emoji: "👵", text: "Your grandmother tells you a story.", good: "Thank you, Grandma! Please tell me one more.", bad: "That story is boring." },
-  { who: "father", emoji: "👨", text: "You want to watch TV.", good: "Papa, may I watch TV for a little while, please?", bad: "Switch on the TV now!" },
+  { who: "mother", emoji: "👩", text: "You want some more rice at dinner.", line: "Here is your dinner, beta. Eat well!", good: "Mummy, may I have some more rice, please?", bad: "Give me rice now!" },
+  { who: "father", emoji: "👨", text: "Your father gives you a new pencil box.", line: "Look, beta! I bought a new pencil box for you.", good: "Thank you, Papa! I love it.", bad: "I wanted a different one." },
+  { who: "mother", emoji: "👩", text: "You broke your mother's cup by mistake.", line: "Oh! What was that sound? Is my cup broken?", good: "Sorry, Mummy. I broke the cup by mistake.", bad: "It's not my fault!" },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother asks how school was today.", line: "Come here, my dear. How was school today?", good: "It was fun, Grandma! I read a new story.", bad: "Don't ask me. I'm busy." },
+  { who: "father", emoji: "👨", text: "You want to play outside, but your father says to finish your homework first.", line: "Beta, finish your homework first. Then you can play.", good: "Okay, Papa. I will finish my homework first.", bad: "No! I want to play now!" },
+  { who: "mother", emoji: "👩", text: "Your mother is on the phone and you need her help.", line: "Hello? Yes, yes, I can hear you. Tell me.", good: "Excuse me, Mummy. Can you help me when you are free?", bad: "Mummy! Mummy! Listen to me now!" },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather is tired and asks for a glass of water.", line: "I am so tired, beta. Can you bring me a glass of water?", good: "Yes, Grandpa. Here is your water.", bad: "Get it yourself." },
+  { who: "mother", emoji: "👩", text: "You need help to tie your shoelaces.", line: "Hurry up, beta, we are getting late! Are your shoes on?", good: "Mummy, can you please help me tie my shoes?", bad: "Tie my shoes!" },
+  { who: "father", emoji: "👨", text: "Your father made breakfast for you.", line: "Good morning! I made hot dosa for your breakfast.", good: "Thank you, Papa. It is very tasty!", bad: "I don't like this. Make something else." },
+  { who: "mother", emoji: "👩", text: "It is time for bed.", line: "It is nine o'clock, beta. Time for bed.", good: "Good night, Mummy. I love you.", bad: "Go away. I'm not sleeping." },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother tells you a story.", line: "And the clever crow drank the water and flew away. The end!", good: "Thank you, Grandma! Please tell me one more.", bad: "That story is boring." },
+  { who: "father", emoji: "👨", text: "You want to watch TV.", line: "Beta, what do you want to do now?", good: "Papa, may I watch TV for a little while, please?", bad: "Switch on the TV now!" },
+  // Added later: new moments go at the end, as finished games point at moments by number.
+  { who: "mother", emoji: "👩", text: "Your mother cooked your favourite food.", line: "I made your favourite paneer today, beta!", good: "Thank you, Mummy! It smells so yummy.", bad: "Why did it take so long?" },
+  { who: "mother", emoji: "👩", text: "You want to go to your friend's house to play.", line: "Beta, where are you going with your ball?", good: "Mummy, may I go to my friend's house to play, please?", bad: "I'm going out. Bye!" },
+  { who: "father", emoji: "👨", text: "Your father fixed your bicycle.", line: "There! Your bicycle is working again.", good: "Thank you, Papa! You are the best.", bad: "You took so long." },
+  { who: "father", emoji: "👨", text: "You spilled water on your father's papers.", line: "Hey! Why are my papers all wet?", good: "Sorry, Papa. I spilled the water by mistake. I will help you dry them.", bad: "I didn't do anything!" },
+  { who: "father", emoji: "👨", text: "Your father comes home from work.", line: "Hello, beta! I am home.", good: "Welcome home, Papa! How was your day?", bad: "Go away, I'm watching TV." },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother made laddoos for you.", line: "I made fresh laddoos for you, my dear.", good: "Thank you, Grandma! They are so sweet.", bad: "I don't want laddoos. Give me chocolate." },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother can't find her glasses.", line: "Where are my glasses? I can't find them anywhere.", good: "Don't worry, Grandma. I will help you find them.", bad: "I don't know. Find them yourself." },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother wants to learn to make a video call.", line: "Beta, can you show me how to make a video call?", good: "Yes, Grandma! Let me show you. It's easy.", bad: "Ugh, you don't know anything!" },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother is not feeling well.", line: "I am not feeling well today, beta.", good: "Oh no, Grandma. Please rest. Can I bring you some water?", bad: "Okay. Can I play now?" },
+  { who: "grandmother", emoji: "👵", text: "Your grandmother asks you to sit with her.", line: "Come and sit with me for a while, my dear.", good: "Yes, Grandma! I love sitting with you.", bad: "No, I'm busy. Leave me alone." },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather wants to take you to the park.", line: "Shall we go to the park, beta?", good: "Yes, please, Grandpa! Thank you for taking me.", bad: "The park is boring." },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather is reading the newspaper, and you want to ask him something.", line: "Hmm, let me see what is in the news today.", good: "Excuse me, Grandpa. Can I ask you something?", bad: "Grandpa! Stop reading and listen to me!" },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather gives you some pocket money.", line: "Here is some money for you. Buy something nice.", good: "Thank you so much, Grandpa!", bad: "Only this much? I want more." },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather tells you about when he was young.", line: "When I was your age, I walked to school every day!", good: "Wow, Grandpa! Please tell me more.", bad: "That's so old and boring." },
+  { who: "grandfather", emoji: "👴", text: "Your grandfather asks you to help water the plants.", line: "Beta, will you help me water the plants?", good: "Yes, Grandpa! I'll get the watering can.", bad: "No. I don't want to." },
+  { who: "grandfather", emoji: "👴", text: "You stepped on your grandfather's foot by mistake.", line: "Ouch! My foot!", good: "Sorry, Grandpa! Are you okay?", bad: "It's not my fault. Your foot was in the way." },
 ];
 const KIND_WORDS = /\b(please|thank|thanks|sorry|excuse|may i|can you|love you|good night|okay|ok|yes)\b/i;
 
@@ -128,7 +149,7 @@ const BOOK_SCHEMA = {
 const VERDICT_SCHEMA = { type: "object", properties: { good: { type: "boolean" }, why: { type: "string" } }, required: ["good", "why"] };
 // The Picture Puzzle's scene, so the browser can draw it itself if Tara can't paint.
 type Scene = { animal: string; doing: string; where: string };
-type Data = { caption?: string; scene?: Scene; log?: { q: string; a: string }[]; story?: Line[]; title?: string; hero?: string; pages?: Page[]; order?: number[]; talked?: Talked[] };
+type Data = { caption?: string; scene?: Scene; log?: { q: string; a: string }[]; story?: Line[]; title?: string; hero?: string; pages?: Page[]; order?: number[]; talked?: Talked[]; who?: Relative };
 export type GameRow = { id: string; user_id: string; game: Game; secret: string; data: string; turns: number; won: number; finished: number; created_at: string; has_image?: number };
 // Every column but the picture, which only GET /api/games/:id/image sends.
 const GAME_COLUMNS = "id, user_id, game, secret, data, turns, won, finished, created_at, image IS NOT NULL AS has_image";
@@ -208,7 +229,7 @@ function view(row: GameRow, say: string) {
 
 const momentView = (i: number | undefined) => {
   const m = i === undefined ? undefined : MOMENTS[i];
-  return m ? { who: m.who, emoji: m.emoji, text: m.text } : null;
+  return m ? { who: m.who, name: FAMILY[m.who], emoji: m.emoji, text: m.text, line: m.line } : null;
 };
 // Each answer in Talking with Parents, with the good way and the not-good way to say it.
 const talkedView = (data: Data) =>
@@ -248,10 +269,12 @@ export async function listGames(env: Env, user: User): Promise<Response> {
   return json({ games: (recent.results as GameRow[]).map(gameRecord), played: c.played, won: c.won });
 }
 
-// POST /api/games {game}: starts a game, and Tara says the first line.
+// POST /api/games {game, theme, who}: starts a game, and Tara says the first line. Talking with
+// Parents needs `who`: the family member the child picked to talk to.
 export async function startGame(request: Request, env: Env, user: User): Promise<Response> {
-  const { game, theme } = await readJson<{ game: Game; theme: string }>(request);
+  const { game, theme, who } = await readJson<{ game: Game; theme: string; who: string }>(request);
   if (!game || !PLAYABLE.includes(game)) throw new HttpError(422, "Pick a game.");
+  if (game === "polite" && !Object.hasOwn(FAMILY, who ?? "")) throw new HttpError(422, "Pick who to talk to.");
   if (!(await allow(env.DB, `game:${user.id}`, 300))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
 
   const thing = game === "secret" ? pick(THINGS) : null;
@@ -273,10 +296,14 @@ export async function startGame(request: Request, env: Env, user: User): Promise
     data = { log: [] };
     say = `I'm thinking of ${KIND_LABEL[thing!.kind]}. Ask me yes or no questions to find it, like “Is it big?” When you know, say “Is it a …?”`;
   } else if (game === "polite") {
-    const order = MOMENTS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, MAX_TURNS.polite);
-    data = { order, talked: [] };
-    const m = MOMENTS[order[0]];
-    say = `Let's practise talking to our family in a good way! I'll pretend to be your family. ${m.text} I'm your ${m.who}. What do you say to me?`;
+    // Five of the picked family member's moments, in a new order each game.
+    const relative = who as Relative;
+    const order = MOMENTS.flatMap((m, i) => (m.who === relative ? [i] : []))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, MAX_TURNS.polite);
+    data = { order, talked: [], who: relative };
+    // Tara says this; then the family member says the moment's line in their own voice.
+    say = `Let's talk to ${FAMILY[relative]}! Listen to ${FAMILY[relative]}, then answer in a kind way.`;
   } else {
     const about = BOOK_THEMES[String(theme)] ?? pick(Object.values(BOOK_THEMES));
     // Only the first name, and only letters, goes into the prompt.
@@ -375,7 +402,7 @@ ${SAFETY}`,
       const reply = await ask(
         env,
         `You are Tara, helping a young child (6 to 9 years old) in India learn to talk to their family in a kind, polite way in English.
-The moment: ${m.text} The child is talking to their ${m.who}.
+The moment: ${m.text} The child is talking to their ${m.who}, who just said: "${m.line}"
 Decide if what the child said is a good way to talk: kind, polite and respectful, like using please, thank you, sorry, excuse me, may I, or a calm and caring answer. It is not a good way if it is rude, shouting, bossy, unkind, or doesn't answer the moment. Small English mistakes are fine: judge the manners, not the grammar.
 Reply with JSON only, like {"good": true, "why": "..."}. "why" is one short, friendly sentence to the child (under 15 words) saying what was good, or what to change.
 ${SAFETY}`,
@@ -398,8 +425,8 @@ ${SAFETY}`,
         row.won = score >= POLITE_TO_WIN ? 1 : 0;
         say = `${verdictLine} You talked in a good way ${score} out of ${talked.length} times. ${row.won ? "Well done!" : "Let's practise again!"}`;
       } else {
-        const n = MOMENTS[next];
-        say = `${verdictLine} Next one! ${n.text} I'm your ${n.who}. What do you say?`;
+        // The family member says the next moment's line after this.
+        say = `${verdictLine} Next one!`;
       }
     }
   }
