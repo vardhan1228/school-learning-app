@@ -69,7 +69,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           <BrandName />
         </div>
         <div className="tutor-hello">
-          <Tara size={150} full className="tara-hero" />
+          <Tara size={190} full className="tara-hero" />
           {taraTyping ? (
             <p className="bubble" aria-label={TARA_HELLO}>
               <span className="typing-dots" aria-hidden>
