@@ -3,8 +3,9 @@
 import { type Env } from "./http";
 
 const API = "https://api.elevenlabs.io/v1";
-// Jessica: young, warm and playful. Set the ELEVENLABS_VOICE_ID var to use another voice.
-const DEFAULT_VOICE = "cgSgspJ2msm6clMCkdW9";
+// Laura: young, bright and full of fun (the user picked her from seven voices). Set the
+// ELEVENLABS_VOICE_ID var to use another voice.
+const DEFAULT_VOICE = "FGY2WhTYpPnrIDTdsKH5";
 // Flash is the fastest model (she starts talking in a moment) and uses half the credits.
 export const ELEVEN_MODEL = "eleven_flash_v2_5";
 
