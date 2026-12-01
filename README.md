@@ -1,0 +1,116 @@
+# BrightClass: school learning app
+
+An English speaking app for school students. Kids listen, repeat, speak and present to Tara, a friendly AI tutor. They earn stars, badges and streaks. Teachers make classes, follow every student's progress and read the lesson plans.
+
+It runs as one Cloudflare Worker:
+
+- **React app** (`src/`, built into `dist/`): the student and teacher screens.
+- **API** (`worker/`, at `/api/*`): accounts, lessons, progress, voice, tutor.
+- **Cloudflare D1** (`school-learning-db`): all the data. That covers accounts, sessions, classes, the lesson plans, the activities, every attempt, the best stars per activity, chats with Tara, typing results, drawings, rate limits, and the cached tutor voice.
+- **Groq** (the `GROQ_API_KEY` secret, `worker/groq.ts`) does all the AI:
+  - `openai/gpt-oss-120b` (reasoning "low") chats, writes stories and game replies and gives Tara's feedback: about 0.5 to 1 s a reply (a story in about 1.3 s).
+  - `qwen/qwen3.8-27b` looks at drawings (about 0.7 s).
+  - `whisper-large-v3-turbo` turns what the child said into text (about 0.3 s).
+  - `canopylabs/orpheus-v1-english` gives Tara her voice ("hannah", female), said in pieces of up to 190 characters and streamed as WAV. It works only after the Groq org admin accepts its terms at https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english; until then it answers 400 and the browser's female voice speaks.
+  - Groq can't make pictures: the Picture Puzzle draws its scene in the browser, and storybook pages show their emoji (books painted earlier keep their pictures).
+- **Cost saving:** lines that come up again (lesson lines, storybook pages, the puzzle's opening and captions) are saved in D1 once they've all arrived, so they're only made once for every student; chat and game replies, which never repeat, aren't saved. Each student has daily limits.
+
+## What's inside
+
+**Students**
+- For LKG, UKG and classes 1 to 4 (the sign-in page says so). Unit 1 "A Day at School" (Weeks 1–4) has 12 periods and 31 activities; Unit 2 "My Family and Me" (Weeks 5–7: my family, helping at home, how I feel) has 9 periods and 26 activities. There are eight activity types:
+  - picture quiz
+  - listening game
+  - new words, where they say each word
+  - listen & repeat, where each word is marked green as it's heard
+  - speak ("At school, I ___.")
+  - role-play with Tara
+  - presentation with AI feedback
+  - a skills checklist
+- Stars (0–3) per activity, with the best result kept. Also points and levels, a daily streak, a 7-day practice strip and 13 badges.
+- Students can't make their own accounts. Their teacher makes them (see below) and gives each child a login slip. A student with no class, for example one removed by their teacher, only sees a "type your class code" screen until they join one. They can pick an animal avatar, and type instead when there's no microphone.
+
+**AI Studio** (for everyone, at `/studio`)
+- **Talk with Tara:** a free voice chat. The child speaks or types, and Tara answers out loud in simple English and asks a question back. It comes with topic ideas, and every chat turn is saved for the teacher.
+- **Sentence Typing:** three levels (words, short sentences, long sentences) and a "listen and type" mode. A wrong key isn't typed, so there's nothing to rub out. The on-screen keyboard lights up the next key, shows which finger to use, and can be tapped.
+- **Draw & Guess:** draw with the mouse or a finger, using colours, brush sizes, an eraser and undo. There are "draw this" ideas, or free drawing. Tara guesses the picture and says something kind. Pictures are kept in D1 as PNGs.
+- **AI Games** (`/studio/games`), with Tara talking back:
+  - **Picture Puzzle:** a new scene for each game (an animal, doing something, somewhere: 22 × 12 × 8 of them, avoiding the child's last 12 animals), drawn by the browser from emoji and cut into 6 pieces; tap two pieces to swap them. When it's whole, two party poppers go off across the whole screen with confetti and a "You did it!" card, then Tara says what it is and the child says it back.
+  - **Guess My Secret:** the child asks up to 10 yes/no questions; the first letter comes after 5.
+  - **Storybook:** pick a theme; Tara writes an 8-page story (strict JSON mode), each page with its own emoji. Pages turn with an animation, Tara reads each page aloud with the words lighting up, and turns the page by herself unless "I turn pages" is on. Finished books can be read again from the games page.
+  - **Talking with Parents:** Tara plays mum, dad or a grandparent in 5 everyday moments and says whether the child's answer was a good way to talk, showing a good way and a not-good way for each.
+  - The puzzle's drawn picture (about 50 KB) is sent back and kept (`ai_games.image`), so teachers and parents see it; `story_pages` holds pictures from books painted earlier.
+  - Secrets stay on the server (`ai_games` table). Wins (a finished storybook counts) go towards the "Game Champ" badge, and teachers and parents see the games, stories and answers.
+
+**Maths & Typing Games** (the "Games" tab, at `/maths`; also linked from the home page and the AI games page). Each one is labelled "✨ AI game", and Tara reads every sum and word aloud. Sums and words fit the child's class (LKG, UKG, Class 1–4, read from the class name, e.g. "Class 2 A" or "Std IV"; Class 1 if it doesn't say), but the grade is never shown.
+- **Maths topics** by class: LKG counting pictures, adding pictures to 5, one more; UKG counting to 20, adding and taking away pictures to 10, before & after; Class 1 adding and subtracting to 20, missing number; Class 2 2-digit sums, tables of 2, 3, 4, 5 and 10; Class 3 3-digit sums, tables to 10, dividing; Class 4 4-digit sums, 2-digit × 1-digit, dividing, tables to 12. Every class also has "Mixed". New sums every time, made in the browser (`src/maths.ts`), with no AI cost.
+- **🎈 Balloon Pop:** 10 sums; pop the balloon with the right answer. First tries count, with up to 3 stars.
+- **⏱️ Beat the Clock:** as many sums as you can in 60 seconds.
+- **🏎️ Maths Race:** each right answer moves your car; get 10 right before Tara's car finishes.
+- From Class 1 the timed games use a number pad (or the keyboard); LKG and UKG tap the answer.
+- **🌧️ Word Rain** (typing): 20 words fall from the sky, a little faster each time; type each one before it lands, and 3 on the ground ends the round. LKG types letters, UKG 3-letter words, and the words get longer up to Class 4.
+- Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
+
+- **When Groq says no** (429: too many requests or the day's limit), Tara says "Tara is resting right now", and her voice falls back to the browser's best female voice.
+- **Tara's voice:** Orpheus "hannah" (female). The browser backup voice is always a female English one (Indian English first), never a male or novelty voice.
+- **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.1 s after the child stops talking in chat and games.
+
+**Teachers**
+- Lesson plans from D1: the unit overview, the period allocation table, and each period's sections, resources, plan steps, lab notes and homework. They print cleanly.
+- Teachers sign up with the teacher code (the `TEACHER_CODE` secret). Only teachers can make accounts.
+- **Add students:** type each child's name and their parent's mobile number (both required; a 10-digit Indian mobile, with or without +91 or 0), or paste a "name, number" list. Each child gets a short username made from their first name and 2 digits (like `riya42`), and a 4-digit password (like `5831`), inside that class. The passwords are shown once, as printable login slips. The parent's number shows in the roster and on the student's page, where it can be changed.
+- Classes with join codes (for moving a student between classes), a roster with stars, points, attendance and last practice, and a progress grid by period.
+- **Attendance** (`/class/:id/attendance`): pick a day and mark each student Present or Absent (each tap saves; "Mark everyone present" fills the rest), or mark the day a **Holiday** (with an optional name, like Diwali; it clears that day's marks, shows as H and doesn't count towards attendance). Below it is the month's register: dates across, P/A per student, each student's present/absent/% and each day's count. It prints. Each student's page lists their attendance and the days they were absent.
+- **Marks** (`/class/:id/marks`, `/exam/:id`): make an exam (like "Unit Test 1") with its subjects and maximum marks; a new exam starts with the last exam's subjects. The marks sheet saves as you type (AB = absent; Enter moves down) and works out each student's total, %, grade (CBSE A1–E), rank and pass/fail (33% in every subject), plus each subject's class average and highest mark. Exams can be renamed, re-dated, have subjects added or removed, printed and deleted. Each student's page shows their marks in every exam.
+- Per-student history: every try, with what they said or chose, plus their chats with Tara, typing results and drawings. Teachers can also set a new password, remove a student from a class, or delete a student for good (the account and all their work).
+- Student view: teachers can try every activity (their tries aren't saved).
+
+**Parents**
+- Parents sign in on the **Parent** tab with their child's username and the mobile number they gave the teacher. Their session is look-only: it can read the child's progress but can't do lessons, chat, draw or change anything (the Worker refuses every other route).
+- A parent can change one thing: their child's picture ("Change picture" on the report).
+- The parent's page is a progress report: school attendance (%, a month calendar with present, absent and holiday days, and the days absent), the **progress card** (subjects down, exams across, with total, %, grade and result), app lessons and practice, skills, badges, progress per unit, and the same history the teacher sees: every try, chats with Tara, typing and drawings.
+- If the teacher changes the number, anyone signed in with the old one is signed out. A new student password doesn't sign the parent out.
+
+The teacher plans for periods 1–3 come from the "Level B Week 1" lesson plan PDF. The student activities were written for this app.
+
+## Commands
+
+```sh
+npm install
+npm run db:migrate:local   # local D1 for development
+npm run dev                # build + wrangler dev on http://localhost:8787
+npm run typecheck
+
+npm run db:migrate         # apply migrations to the real D1
+npm run deploy             # build + deploy the Worker
+npx wrangler secret put TEACHER_CODE   # the code teachers type to make an account
+npx wrangler secret put GROQ_API_KEY   # the Groq key for all of Tara's AI
+```
+
+For local development, put `TEACHER_CODE="something"` and `GROQ_API_KEY="..."` in `.dev.vars`.
+
+## Adding or changing lessons
+
+Lessons live in D1. `scripts/seed-level-b-unit-1.mjs` generates `migrations/0002_level_b_unit_1.sql`, and `scripts/seed-level-b-unit-2.mjs` generates `migrations/0009_level_b_unit_2.sql` (its ids start after Unit 1's: weeks 5–7, periods 13–21, activities from 201). D1 never re-runs a migration it has applied, so make each change as a new migration, `migrations/0003_….sql`, then `npm run db:migrate`.
+
+An activity's `kind` and `data` shapes are listed in `src/types.ts` (`ActivityData`).
+
+## Files
+
+```
+worker/index.ts     API router + daily clean-up cron
+worker/auth.ts      sign-up, sign-in, sessions (PBKDF2 passwords, httpOnly cookie)
+worker/learn.ts     course, progress, attempts
+worker/teacher.ts   classes, class progress, student history
+worker/groq.ts      every Groq call: chat, drawings, hearing, voice (WAV)
+worker/voice.ts     what the child said, Tara's voice (cached in D1), Tara's feedback
+worker/studio.ts    AI Studio: chat, typing results, drawings + vision guess
+worker/games.ts     AI games: picture puzzle, guess my secret, storybook, talking with parents
+worker/maths.ts     maths & typing game results and best scores
+src/maths.ts        the sums for each class and topic, and the Word Rain words
+src/App.tsx         sign-in, loading, routes
+src/components/     screens; activities/ has one file per activity type, studio/ the AI Studio, maths/ the maths & typing games
+src/score.ts        how spoken answers are scored
+src/stats.ts        stars, streaks, "up next", badges
+migrations/         D1 schema + Unit 1 content
+```

@@ -1,0 +1,108 @@
+// Talks to the Worker's /api. Errors carry the server's friendly message.
+import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, StudentDetail, Studio, User } from "./types";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// Called when the session has run out, so the app can show the sign-in screen.
+let onSignedOut: () => void = () => {};
+export const setSignedOutHandler = (fn: () => void) => {
+  onSignedOut = fn;
+};
+
+// Called when a student turns out to have no class (their teacher removed them).
+let onNoClass: () => void = () => {};
+export const setNoClassHandler = (fn: () => void) => {
+  onNoClass = fn;
+};
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/${path}`, { credentials: "same-origin", ...init });
+  } catch {
+    throw new ApiError(0, "No internet connection. Check it and try again.");
+  }
+  const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith("auth/")) onSignedOut();
+    if (body.code === "no_class") onNoClass();
+    throw new ApiError(res.status, body.error ?? "Something went wrong. Please try again.");
+  }
+  return body as T;
+}
+
+const post = <T>(path: string, data: unknown) =>
+  call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+export const api = {
+  me: () => call<{ user: User | null }>("auth/me"),
+  login: (login: string, password: string) => post<{ user: User }>("auth/login", { login, password }),
+  parentLogin: (login: string, phone: string) => post<{ user: User }>("auth/parent", { login, phone }),
+  parent: () => call<ParentView>("parent"),
+  signup: (data: { role: "teacher"; name: string; login: string; password: string; teacherCode: string }) =>
+    post<{ user: User }>("auth/signup", data),
+  logout: () => post<{ ok: true }>("auth/logout", {}),
+  joinClass: (code: string) => post<{ user: User }>("me/class", { code }),
+  setAvatar: (avatar: string) => post<{ user: User }>("me/avatar", { avatar }),
+
+  course: () => call<Course>("course"),
+  progress: () => call<Progress>(`progress?tz=${new Date().getTimezoneOffset()}`),
+  saveAttempt: (activityId: number, score: number, detail: string) =>
+    post<{ score: number; stars: number; best: ProgressRow }>("attempts", { activityId, score, detail }),
+
+  transcribe: async (audio: Blob): Promise<string> => {
+    const form = new FormData();
+    form.append("audio", audio, "speech.wav");
+    return (await call<{ text: string }>("transcribe", { method: "POST", body: form })).text;
+  },
+  speakUrl: (text: string, once = false) => `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}`,
+  tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
+
+  talk: (message: string, history: ChatTurn[]) => post<{ reply: string }>("talk", { message, history }),
+  saveTyping: (result: { text: string; wpm: number; accuracy: number; seconds: number }) => post<{ ok: true }>("typing", result),
+  studio: () => call<Studio>("studio"),
+  saveDrawing: (prompt: string, image: string) => post<{ drawing: Drawing }>("drawings", { prompt, image }),
+  drawingUrl: (id: string) => `/api/drawings/${encodeURIComponent(id)}`,
+  deleteDrawing: (id: string) => post<{ ok: true }>(`drawings/${encodeURIComponent(id)}/delete`, {}),
+  maths: () => call<{ best: MathsBest[]; recent: MathsRecord[] }>("maths"),
+  saveMaths: (round: { grade: string; topic: string; game: string; correct: number; total: number; seconds: number; won: boolean }) => post<{ ok: true }>("maths", round),
+  games: () => call<{ games: GameRecord[]; played: number; won: number }>("games"),
+  startGame: (game: GameKind, theme?: string) => post<GameState>("games", { game, theme }),
+  game: (id: string) => call<GameState>(`games/${encodeURIComponent(id)}`),
+  playGame: (id: string, move: { message?: string; giveUp?: boolean; solved?: boolean; moves?: number; page?: number }) =>
+    post<GameState>(`games/${encodeURIComponent(id)}/play`, move),
+  bookPageUrl: (id: string, page: number) => `/api/games/${encodeURIComponent(id)}/page?n=${page}`,
+  // The shrunk copy of a freshly painted puzzle picture or storybook page, to keep.
+  keepPuzzlePicture: (id: string, image: string) => post<{ ok: true }>(`games/${encodeURIComponent(id)}/image`, { image }),
+  keepBookPage: (id: string, page: number, image: string) => post<{ ok: true }>(`games/${encodeURIComponent(id)}/page?n=${page}`, { image }),
+
+  // With the teacher's date, so "today" in attendance is their today.
+  classes: () => call<{ classes: ClassSummary[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}`),
+  createClass: (name: string) => post<{ class: ClassSummary }>("classes", { name }),
+  classDetail: (id: string) => call<ClassDetail>(`classes/${encodeURIComponent(id)}?day=${new Date().toLocaleDateString("en-CA")}`),
+  attendance: (classId: string, month: string) => call<AttendanceMonth>(`classes/${encodeURIComponent(classId)}/attendance?month=${month}`),
+  setHoliday: (classId: string, day: string, name: string, holiday: boolean) =>
+    post<{ ok: true }>(`classes/${encodeURIComponent(classId)}/holiday`, { day, name, holiday }),
+  exams: (classId: string) => call<ExamList>(`classes/${encodeURIComponent(classId)}/exams`),
+  createExam: (classId: string, exam: ExamInput) => post<{ id: string }>(`classes/${encodeURIComponent(classId)}/exams`, exam),
+  exam: (id: string) => call<ExamDetail>(`exams/${encodeURIComponent(id)}`),
+  updateExam: (id: string, exam: ExamInput) => post<{ ok: true }>(`exams/${encodeURIComponent(id)}`, exam),
+  deleteExam: (id: string) => post<{ ok: true }>(`exams/${encodeURIComponent(id)}/delete`, {}),
+  saveMarks: (id: string, marks: MarkEntry[]) => post<{ ok: true; saved: number }>(`exams/${encodeURIComponent(id)}/marks`, { marks }),
+  saveAttendance: (classId: string, day: string, marks: { studentId: string; status: AttendanceStatus | null }[]) =>
+    post<{ ok: true; saved: number }>(`classes/${encodeURIComponent(classId)}/attendance`, { day, marks }),
+  addStudents: (classId: string, students: { name: string; parentPhone: string }[]) =>
+    post<{ created: NewAccount[]; failed: { name: string; error: string }[] }>(`classes/${encodeURIComponent(classId)}/students`, { students }),
+  setParentPhone: (id: string, phone: string) => post<{ parentPhone: string }>(`students/${encodeURIComponent(id)}/parent`, { phone }),
+  student: (id: string) => call<StudentDetail>(`students/${encodeURIComponent(id)}`),
+  resetPassword: (id: string, password: string) => post<{ ok: true }>(`students/${encodeURIComponent(id)}/password`, { password }),
+  removeStudent: (id: string) => post<{ ok: true }>(`students/${encodeURIComponent(id)}/remove`, {}),
+  deleteStudent: (id: string) => post<{ ok: true }>(`students/${encodeURIComponent(id)}/delete`, {}),
+};

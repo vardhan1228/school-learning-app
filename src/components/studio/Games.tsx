@@ -1,0 +1,470 @@
+// AI games with Tara: Picture Puzzle, Guess My Secret, Storybook and Talking with Parents. This file
+// has the games page (with the child's wins, storybooks and recent games) and the two talking
+// games, where the child speaks or types and Tara answers out loud; Puzzle.tsx and StoryBook.tsx
+// have the other two.
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { api } from "../../api";
+import { Link } from "../../router";
+import { sounds } from "../../sounds";
+import { speak, stopSpeaking } from "../../speech";
+import { useApp } from "../../state";
+import type { ChatTurn, GameKind, GameRecord, GameState, StoryLine, Talked } from "../../types";
+import { MicButton } from "../MicButton";
+import { BackLink, Bar, Confetti, ErrorBox, Page, Spinner, timeAgo } from "../ui";
+import { PuzzleGame } from "./Puzzle";
+import { StoryBook } from "./StoryBook";
+
+export const GAMES: { id: GameKind; emoji: string; name: string; blurb: string; how: string; idea: string }[] = [
+  {
+    id: "puzzle",
+    emoji: "🧩",
+    name: "Picture Puzzle",
+    blurb: "Tara makes a new picture just for you and cuts it into 6 pieces. Put it back together!",
+    how: "Tap a piece, then tap another piece to swap them. Make the whole picture!",
+    idea: "",
+  },
+  {
+    id: "secret",
+    emoji: "🔍",
+    name: "Guess My Secret",
+    blurb: "Tara thinks of something. Ask yes or no questions to find it.",
+    how: "Ask questions like “Can it fly?” or “Is it big?”. When you know, say “Is it a …?”.",
+    idea: "Can it fly?",
+  },
+  {
+    id: "book",
+    emoji: "📚",
+    name: "Storybook",
+    blurb: "Tara writes an 8-page story just for you, then reads it aloud.",
+    how: "Pick what the story is about. Turn the pages, and Tara reads each one to you.",
+    idea: "",
+  },
+  {
+    id: "polite",
+    emoji: "👪",
+    name: "Talking with Parents",
+    blurb: "Tara plays your mum, dad or grandparent. Learn the good way to talk, and the not-good way.",
+    how: "Listen to what is happening and say what you would say to your family. Tara tells you if it's a good way to talk.",
+    idea: "Thank you, Mummy!",
+  },
+];
+// Games that were replaced; their old games still show in lists.
+const RETIRED: { id: GameKind; emoji: string; name: string }[] = [
+  { id: "riddle", emoji: "❓", name: "Riddle Time" },
+  { id: "story", emoji: "✍️", name: "Story Together" },
+];
+const gameInfo = (id: GameKind) => GAMES.find((g) => g.id === id) ?? RETIRED.find((g) => g.id === id) ?? { emoji: "🎲", name: "Game" };
+
+// The games page: the four games, then the child's storybooks and recent games.
+export function GamesHome() {
+  const [data, setData] = useState<{ games: GameRecord[]; played: number; won: number } | null>(null);
+  const [error, setError] = useState("");
+  const load = () => {
+    setError("");
+    api.games().then(setData, (e: Error) => setError(e.message));
+  };
+  useEffect(load, []);
+  const stories = data?.games.filter((g) => g.story.length > 0) ?? [];
+  const others = data?.games.filter((g) => g.story.length === 0) ?? [];
+
+  return (
+    <Page>
+      <BackLink to="/studio" label="AI Studio" />
+      <section className="studio-hero card">
+        <span className="tutor-face big" aria-hidden>
+          🎲
+        </span>
+        <div>
+          <p className="eyebrow">AI Games</p>
+          <h1>Play English games with Tara</h1>
+          <p className="muted">{data && data.played ? `You've played ${data.played} ${data.played === 1 ? "game" : "games"} and won ${data.won}. ` : ""}Speak or type your answers. Tara talks back!</p>
+        </div>
+      </section>
+
+      <section className="tool-grid tool-grid-2">
+        {GAMES.map((g) => {
+          const mine = data?.games.filter((x) => x.game === g.id) ?? [];
+          return (
+            <Link key={g.id} to={`/studio/games/${g.id}`} className={`tool-card card game-card game-${g.id}`}>
+              <span className="tool-emoji" aria-hidden>
+                {g.emoji}
+              </span>
+              <h2>{g.name}</h2>
+              <p className="muted">{g.blurb}</p>
+              <span className="tool-stat">{data ? (mine.length ? `${mine.filter((x) => x.won).length} won · Play again` : "Play now") : " "}</span>
+            </Link>
+          );
+        })}
+      </section>
+
+      <Link to="/maths" className="card maths-banner">
+        <span className="maths-banner-emoji" aria-hidden>
+          🔢
+        </span>
+        <span className="maths-banner-text">
+          <span className="ai-tag">✨ AI games</span>
+          <strong>Maths & Typing Games</strong>
+          <span className="muted small">Balloon Pop, Beat the Clock, Maths Race and Word Rain</span>
+        </span>
+        <span className="maths-banner-icons" aria-hidden>
+          🎈⏱️🏎️🌧️
+        </span>
+      </Link>
+
+      {error && <ErrorBox message={error} onRetry={load} />}
+      {!data && !error && <Spinner />}
+
+      {stories.length > 0 && (
+        <>
+          <h2 className="section-title">My storybooks</h2>
+          <div className="story-shelf">
+            {stories.slice(0, 6).map((s) => (
+              <StoryCard key={s.id} title={s.title} story={s.story} at={s.at} href={s.game === "book" ? `/studio/books/${s.id}` : undefined} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {others.length > 0 && (
+        <>
+          <h2 className="section-title">Recent games</h2>
+          <section className="card">
+            <GameList games={others} />
+          </section>
+        </>
+      )}
+    </Page>
+  );
+}
+
+// Finished games: which game, the answer or how it went, and whether the child won. Talking with
+// Parents also shows each answer, good way or not.
+export function GameList({ games }: { games: GameRecord[] }) {
+  return (
+    <ul className="game-log">
+      {games.map((g) => (
+        <li key={g.id}>
+          {g.image ? <img className="game-thumb" src={g.image} alt="" loading="lazy" /> : <span aria-hidden>{gameInfo(g.game).emoji}</span>}
+          <span>
+            <strong>{g.game === "story" || g.game === "book" ? g.title || "A story" : gameInfo(g.game).name}</strong>
+            <span className="small muted">
+              {g.game === "story"
+                ? `Story with Tara · ${g.turns} ${g.turns === 1 ? "turn" : "turns"}`
+                : g.game === "book"
+                  ? `Storybook · read ${g.turns} of 8 pages`
+                  : g.game === "puzzle"
+                    ? g.won
+                      ? `Solved in ${g.turns} ${g.turns === 1 ? "move" : "moves"} · ${g.answer}`
+                      : `Not finished · ${g.answer}`
+                    : g.game === "polite"
+                  ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} said in a good way`
+                  : `${g.won ? "Guessed" : "It was"} ${g.answer} · ${g.turns} ${g.game === "secret" ? (g.turns === 1 ? "question" : "questions") : g.turns === 1 ? "guess" : "guesses"}`}
+            </span>
+            {g.talked.length > 0 && (
+              <details className="talked-details">
+                <summary className="small">See what was said</summary>
+                <TalkedList talked={g.talked} />
+              </details>
+            )}
+          </span>
+          <span className="small muted nowrap">
+            {g.game === "story" || g.game === "book" ? "" : g.won ? "✅ " : ""}
+            {timeAgo(g.at)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Each answer in Talking with Parents: the moment, what the child said and Tara's verdict, then
+// the good way and the not-good way side by side.
+export function TalkedList({ talked }: { talked: Talked[] }) {
+  return (
+    <ol className="talked-list">
+      {talked.map((t, i) => (
+        <li key={i} className={t.good ? "talked good" : "talked bad"}>
+          <p className="talked-moment">
+            <span aria-hidden>{t.emoji}</span> {t.situation}
+          </p>
+          <p className="talked-said">
+            <span className={t.good ? "tag good" : "tag bad"}>{t.good ? "✓ Good way to talk" : "✕ Not a good way"}</span> “{t.said}”
+          </p>
+          <p className="small muted">{t.why}</p>
+          <div className="ways">
+            <p className="way good">
+              <span>👍 Good way</span>“{t.goodWay}”
+            </p>
+            <p className="way bad">
+              <span>👎 Not a good way</span>“{t.badWay}”
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// A finished story: Tara's lines and the child's (from Story Together), with the child's in colour.
+// A storybook links to reading it again.
+export function StoryCard({ title, story, at, by = "you", href }: { title: string; story: StoryLine[]; at?: string; by?: string; href?: string }) {
+  return (
+    <article className="card story-card">
+      <h3>📖 {title || "Our Story"}</h3>
+      <p className="small muted">
+        {story.some((l) => l.by === "child") ? `By ${by} and Tara` : "By Tara"}
+        {at ? ` · ${timeAgo(at)}` : ""}
+      </p>
+      {href && (
+        <Link to={href} className="btn btn-soft btn-sm story-again">
+          📖 Read it again
+        </Link>
+      )}
+      <p className="story-text">
+        {story.map((l, i) => (
+          <span key={i} className={l.by === "child" ? "story-child" : undefined}>
+            {l.text}{" "}
+          </span>
+        ))}
+      </p>
+    </article>
+  );
+}
+
+export function GameScreen({ game }: { game: GameKind }) {
+  if (game === "puzzle") return <PuzzleGame />;
+  if (game === "book") return <StoryBook />;
+  return <TalkGame game={game} />;
+}
+
+// Guess My Secret and Talking with Parents: a chat with Tara, by voice or typing.
+function TalkGame({ game }: { game: GameKind }) {
+  const { user, bumpStudio } = useApp();
+  const info = GAMES.find((x) => x.id === game)!;
+  const [g, setG] = useState<GameState | null>(null);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [voice, setVoice] = useState(true);
+  const [typed, setTyped] = useState("");
+  const bottom = useRef<HTMLDivElement>(null);
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [turns, busy]);
+  useEffect(() => stopSpeaking, []);
+
+  const say = (text: string) => {
+    if (voiceRef.current) void speak(text, { once: true });
+  };
+
+  const start = async () => {
+    stopSpeaking();
+    setBusy(true);
+    setError("");
+    setTurns([]);
+    setG(null);
+    try {
+      const next = await api.startGame(game);
+      setG(next);
+      setTurns([{ role: "assistant", content: next.say }]);
+      say(next.say);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tara couldn't start the game. Try again!");
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    void start();
+    // A new game only when the page opens or the child asks for one.
+  }, [game]);
+
+  const play = async (message: string, giveUp = false) => {
+    const text = message.trim();
+    if (!g || g.done || busy || (!text && !giveUp)) return;
+    stopSpeaking();
+    setError("");
+    const before = turns;
+    if (text) setTurns([...before, { role: "user", content: text }]);
+    setBusy(true);
+    try {
+      const next = await api.playGame(g.id, { message: text, giveUp });
+      setG(next);
+      setTurns((t) => [...t, { role: "assistant", content: next.say }]);
+      say(next.say);
+      if (next.won) {
+        bumpStudio("games");
+        sounds.finish();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tara didn't catch that. Try again!");
+      setTurns(before);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void play(typed);
+    setTyped("");
+  };
+
+  const left = g ? g.maxTurns - g.turn : 0;
+  return (
+    <Page>
+      <BackLink to="/studio/games" label="AI Games" />
+      <header className="talk-head">
+        <span className="tutor-face" aria-hidden>
+          {info.emoji}
+        </span>
+        <div>
+          <h1>{info.name}</h1>
+          <p className="muted">{info.how}</p>
+        </div>
+        <div className="talk-tools">
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
+            {voice ? "🔊 Voice on" : "🔇 Voice off"}
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void start()} disabled={busy}>
+            New game
+          </button>
+        </div>
+      </header>
+
+      {g && (
+        <section className="card game-board" aria-live="polite">
+          <div className="game-board-top">
+            {g.category && <span className="tag">It's {g.category}</span>}
+            {g.hint && <span className="tag warn">💡 {g.hint}</span>}
+            <span className="small muted">
+              {g.done ? "Game over" : g.game === "secret" ? `${left} ${left === 1 ? "question" : "questions"} left` : `${g.talked.filter((t) => t.good).length} good so far`}
+            </span>
+          </div>
+          <Bar value={g.turn / g.maxTurns} tone="sun" label={`${g.turn} of ${g.maxTurns}`} />
+          {g.moment && (
+            <div className="moment">
+              <span className="moment-face" aria-hidden>
+                {g.moment.emoji}
+              </span>
+              <div>
+                <p className="eyebrow">
+                  Talking to your {g.moment.who} · {g.turn + 1} of {g.maxTurns}
+                </p>
+                <p className="moment-text">{g.moment.text}</p>
+                <p className="small muted">What do you say?</p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {g?.done && (
+        <section className={g.won ? "card game-end won" : "card game-end"}>
+          {g.won && <Confetti />}
+          <span className="game-end-emoji" aria-hidden>
+            {g.won ? "🏆" : "🙂"}
+          </span>
+          <div>
+            <h2>
+              {g.game === "polite"
+                  ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} good ways to talk`
+                  : g.won
+                    ? "You got it!"
+                    : "Good try!"}
+            </h2>
+            <p className="muted">
+              {g.game === "polite"
+                  ? g.won
+                    ? "Lovely manners! Please, thank you and sorry are magic words."
+                    : "Practise again. Try please, thank you, sorry and excuse me."
+                  : g.won
+                  ? `It was ${g.answer}. You won in ${g.turn} ${g.turn === 1 ? "try" : "tries"}!`
+                  : `It was ${g.answer}. Play again and you'll get the next one!`}
+            </p>
+          </div>
+          <div className="row-tools">
+            <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={busy}>
+              Play again
+            </button>
+            <Link to="/studio/games" className="btn btn-ghost">
+              Other games
+            </Link>
+          </div>
+        </section>
+      )}
+      {g && g.talked.length > 0 && (
+        <section className="card">
+          <h2>{g.done ? "How you talked" : "So far"}</h2>
+          <TalkedList talked={[...g.talked].reverse()} />
+        </section>
+      )}
+
+      <section className="card talk-card">
+        {!g && !error && <Spinner label="Tara is getting the game ready…" />}
+        <div className="chat talk-chat">
+          {turns.map((t, i) => (
+            <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
+              <span className="who" aria-hidden>
+                {t.role === "user" ? user.avatar : "👩‍🏫"}
+              </span>
+              <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
+                {t.content}
+                {t.role === "assistant" && (
+                  <button type="button" className="replay" onClick={() => void speak(t.content, { once: true })} aria-label="Hear it again">
+                    🔊
+                  </button>
+                )}
+              </p>
+            </div>
+          ))}
+          {busy && g && (
+            <div className="bubble-row">
+              <span className="who" aria-hidden>
+                👩‍🏫
+              </span>
+              <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
+                <span />
+                <span />
+                <span />
+              </p>
+            </div>
+          )}
+          <div ref={bottom} />
+        </div>
+
+        {error && (
+          <p className="feedback bad">
+            {error}{" "}
+            {!g && (
+              <button type="button" className="link-btn" onClick={() => void start()}>
+                Try again
+              </button>
+            )}
+          </p>
+        )}
+
+        {g && !g.done && (
+          <>
+            <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} />
+            <form className="talk-type" onSubmit={submit}>
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
+              <button className="btn btn-primary" disabled={busy || !typed.trim()}>
+                Send
+              </button>
+            </form>
+            <p className="game-giveup">
+              <button type="button" className="link-btn small" onClick={() => void play("", true)} disabled={busy}>
+                {game === "polite" ? "Stop for now" : "I give up, tell me!"}
+              </button>
+            </p>
+          </>
+        )}
+      </section>
+    </Page>
+  );
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // One Worker: /api/* runs worker/index.ts, everything else is the React app in dist/.
+  "name": "school-learning-app",
+  "main": "worker/index.ts",
+  "account_id": "e0668d76e3b5c6013773f28a7cd47d7c",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/assets/*"]
+  },
+  // All app data: accounts, sessions, classes, lesson plans, activities, progress, voice cache.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "school-learning-db",
+      "database_id": "96978edf-d3f3-457b-9da6-3a216b4d123f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Daily tidy-up of expired sessions (03:00 India time).
+  "triggers": { "crons": ["30 21 * * *"] },
+  "observability": { "enabled": true }
+  // Secrets: TEACHER_CODE (teachers enter it to create a teacher account) and GROQ_API_KEY (the
+  // Groq key for all of Tara's AI: worker/groq.ts).
+}

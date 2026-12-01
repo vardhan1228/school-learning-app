@@ -1,0 +1,138 @@
+// Plays one activity, saves the result to D1, and celebrates.
+import { useEffect, useState } from "react";
+
+import { api } from "../api";
+import { navigate } from "../router";
+import { starsFor } from "../score";
+import { sounds } from "../sounds";
+import { stopSpeaking } from "../speech";
+import { useApp } from "../state";
+import { allActivities, KINDS } from "../stats";
+import type { Activity, Finish } from "../types";
+import { Checklist } from "./activities/Checklist";
+import { Present } from "./activities/Present";
+import { Quiz } from "./activities/Quiz";
+import { Repeat } from "./activities/Repeat";
+import { Roleplay } from "./activities/Roleplay";
+import { Speak } from "./activities/Speak";
+import { Words } from "./activities/Words";
+import { BackLink, Confetti, ErrorBox, Page, Stars } from "./ui";
+
+function Runner({ activity, onFinish }: { activity: Activity; onFinish: Finish }) {
+  switch (activity.kind) {
+    case "quiz":
+    case "listen":
+      return <Quiz activity={activity as Activity<"quiz">} onFinish={onFinish} />;
+    case "words":
+      return <Words activity={activity as Activity<"words">} onFinish={onFinish} />;
+    case "repeat":
+      return <Repeat activity={activity as Activity<"repeat">} onFinish={onFinish} />;
+    case "roleplay":
+      return <Roleplay activity={activity as Activity<"roleplay">} onFinish={onFinish} />;
+    case "speak":
+      return <Speak activity={activity as Activity<"speak">} onFinish={onFinish} />;
+    case "present":
+      return <Present activity={activity as Activity<"present">} onFinish={onFinish} />;
+    case "checklist":
+      return <Checklist activity={activity as Activity<"checklist">} onFinish={onFinish} />;
+  }
+}
+
+const CHEERS = ["Let's try again! You can do it 💪", "Good try! Keep practising 🙂", "Great job! 🎉", "Superstar! 🌟"];
+
+type Result = { score: number; stars: number; best: number; saving: boolean; error: string };
+
+export function ActivityPage({ activityId }: { activityId: number }) {
+  const { course, user, saveBest, progress } = useApp();
+  const list = allActivities(course);
+  const at = list.findIndex((l) => l.activity.id === activityId);
+  const here = list[at];
+  const next = list[at + 1];
+  const [round, setRound] = useState(0);
+  const [result, setResult] = useState<Result | null>(null);
+
+  useEffect(() => {
+    setResult(null);
+    setRound(0);
+    return () => stopSpeaking();
+  }, [activityId]);
+
+  if (!here) return <Page><ErrorBox message="That activity doesn't exist." /></Page>;
+  const { activity, period, week, unit } = here;
+
+  const onFinish: Finish = async (score, detail) => {
+    stopSpeaking();
+    const stars = starsFor(score);
+    const before = progress.get(activity.id)?.stars ?? 0;
+    setResult({ score, stars, best: Math.max(before, stars), saving: user.role === "student", error: "" });
+    if (stars >= 2) sounds.finish();
+    if (user.role !== "student") return;
+    try {
+      const saved = await api.saveAttempt(activity.id, score, detail);
+      saveBest(saved.best);
+      setResult((r) => r && { ...r, saving: false, best: saved.best.stars });
+    } catch (e) {
+      setResult((r) => r && { ...r, saving: false, error: e instanceof Error ? e.message : "Couldn't save your stars." });
+    }
+  };
+
+  return (
+    <Page>
+      <BackLink to={`/unit/${unit.id}`} label={`${unit.title}`} />
+      <header className="activity-head">
+        <span className="kind-badge">
+          {KINDS[activity.kind].emoji} {KINDS[activity.kind].label}
+        </span>
+        <h1>{activity.title}</h1>
+        <p className="muted">
+          Week {week.weekNo} · Period {period.periodNo}
+          {period.lab && " · 🎧 Put on your headphones"}
+        </p>
+        <p className="instructions">{activity.instructions}</p>
+      </header>
+
+      <div className="activity-body card">
+        <Runner key={`${activity.id}-${round}`} activity={activity} onFinish={onFinish} />
+      </div>
+
+      {result && (
+        <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+          {result.stars >= 2 && <Confetti />}
+          <div className="result-card card">
+            <Stars count={result.stars} size="lg" />
+            <h2 id="result-title">{CHEERS[result.stars]}</h2>
+            <p className="score">{result.score}%</p>
+            {user.role === "student" && (
+              <p className="muted">
+                {result.saving ? "Saving your stars…" : result.error ? result.error : result.best > result.stars ? `Your best is still ${result.best} stars.` : "Your stars are saved!"}
+              </p>
+            )}
+            <div className="result-actions">
+              <button
+                className="btn btn-soft"
+                onClick={() => {
+                  setResult(null);
+                  setRound(round + 1);
+                }}
+              >
+                🔁 Try again
+              </button>
+              {next ? (
+                <button className="btn btn-primary" onClick={() => navigate(`/activity/${next.activity.id}`)}>
+                  Next: {next.activity.title} →
+                </button>
+              ) : (
+                <button className="btn btn-primary" onClick={() => navigate("/")}>
+                  Back home 🏠
+                </button>
+              )}
+            </div>
+            <button className="link-btn" onClick={() => navigate(`/unit/${unit.id}`)}>
+              Back to the unit
+            </button>
+          </div>
+        </div>
+      )}
+    </Page>
+  );
+}

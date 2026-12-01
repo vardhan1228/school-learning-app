@@ -1,0 +1,594 @@
+// The parent's page, laid out as a progress report: headline figures, the progress card (exam
+// marks), school attendance, app practice, skills, achievements and course units, then everything
+// the child did. Parents can look; only the child can do the lessons.
+import { useEffect, useState } from "react";
+
+import { api } from "../api";
+import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
+import { useApp } from "../state";
+import { allActivities, localDay, studentStats } from "../stats";
+import type { Kind, ParentView, StudentExam } from "../types";
+import { AVATARS } from "./Profile";
+import { StudentActivityView } from "./StudentActivity";
+import { Bar, ErrorBox, Page, Spinner, timeAgo } from "./ui";
+
+// Activity kinds grouped the way a parent thinks about English.
+const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
+  { name: "Speaking", about: "Speaking, repeating, role-play and presenting", kinds: ["speak", "repeat", "roleplay", "present"] },
+  { name: "Listening", about: "Listening games", kinds: ["listen"] },
+  { name: "Vocabulary", about: "New words", kinds: ["words"] },
+  { name: "Understanding", about: "Quizzes and skills checks", kinds: ["quiz", "checklist"] },
+];
+const CALENDAR_WEEKS = 4;
+
+const pct = (n: number) => `${Math.round(n)}%`;
+const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const dateLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+export function ParentHome() {
+  const { user, setUser, course, progress, days, studio } = useApp();
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pickError, setPickError] = useState("");
+  const [data, setData] = useState<ParentView | null>(null);
+  const [error, setError] = useState("");
+  const load = () => {
+    setError("");
+    api.parent().then(setData, (e: Error) => setError(e.message));
+  };
+  useEffect(load, []);
+
+  const pickAvatar = async (avatar: string) => {
+    setSaving(true);
+    setPickError("");
+    try {
+      setUser((await api.setAvatar(avatar)).user);
+    } catch (e) {
+      setPickError(e instanceof Error ? e.message : "Couldn't change the picture.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const s = studentStats(course, progress, days, studio);
+  const first = user.name.split(" ")[0];
+  const list = allActivities(course);
+  const practised = new Set(days);
+  const today = localDay(new Date());
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    return localDay(d);
+  }).filter((d) => practised.has(d)).length;
+
+  // When the child last did anything: a lesson try or anything in AI Studio.
+  const lastActive = [
+    ...[...progress.values()].map((r) => r.updatedAt),
+    data?.talks[0]?.at,
+    data?.typing[0]?.at,
+    data?.drawings[0]?.createdAt,
+    data?.games[0]?.at,
+  ]
+    .filter((t): t is string => !!t)
+    .sort()
+    .at(-1);
+
+  const skills = SKILLS.map((sk) => {
+    const acts = list.filter((l) => sk.kinds.includes(l.activity.kind));
+    const rows = acts.map((l) => progress.get(l.activity.id)).filter((r) => r && r.attempts > 0);
+    return { ...sk, total: acts.length, done: rows.filter((r) => r!.stars > 0).length, score: average(rows.map((r) => r!.bestScore)) };
+  }).filter((sk) => sk.total > 0);
+
+  // Four whole weeks, Monday to Sunday, ending with this one.
+  const monday = new Date();
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7 * (CALENDAR_WEEKS - 1));
+  const calendar = Array.from({ length: CALENDAR_WEEKS * 7 }, (_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const key = localDay(d);
+    return { key, date: d, on: practised.has(key), today: key === today, future: key > today };
+  });
+  const calendarDays = calendar.filter((c) => c.on).length;
+
+  const earned = s.badges.filter((b) => b.earned);
+  const upcoming = s.badges.filter((b) => !b.earned).slice(0, 3);
+  const teacher = data?.child.teacherName;
+  const presentDays = data?.attendance.filter((a) => a.status === "present").length ?? 0;
+  const latestExam = data?.marks.find((e) => e.subjects.some((x) => x.marks !== null || x.absent));
+  const latestResult = latestExam && resultFor(latestExam.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => latestExam.subjects[i]);
+
+  return (
+    <Page wide>
+      <header className="card report-head">
+        <div className="report-avatar">
+          <span className="avatar avatar-lg" aria-hidden>
+            {user.avatar}
+          </span>
+          <button type="button" className="link-btn small no-print" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>
+            {picking ? "Done" : "Change picture"}
+          </button>
+        </div>
+        <div className="report-title">
+          <p className="eyebrow">Progress report</p>
+          <h1>{user.name}</h1>
+          <dl className="report-meta">
+            <div>
+              <dt>Class</dt>
+              <dd>{user.className ?? "Not in a class"}</dd>
+            </div>
+            <div>
+              <dt>Teacher</dt>
+              <dd>{teacher ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Username</dt>
+              <dd>{user.login}</dd>
+            </div>
+            <div>
+              <dt>Last active</dt>
+              <dd>{lastActive ? timeAgo(lastActive) : "Not yet"}</dd>
+            </div>
+          </dl>
+        </div>
+        <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
+          Print report
+        </button>
+      </header>
+
+      {picking && (
+        <section className="card no-print avatar-picker">
+          <h2>Pick {first}'s picture</h2>
+          <p className="muted small">This is the only thing parents can change. {first} sees the new picture next time they open the app.</p>
+          <div className="avatar-grid">
+            {AVATARS.map((a) => (
+              <button key={a} type="button" className={a === user.avatar ? "avatar-pick on" : "avatar-pick"} onClick={() => void pickAvatar(a)} aria-pressed={a === user.avatar} aria-label={`Animal ${a}`} disabled={saving}>
+                {a}
+              </button>
+            ))}
+          </div>
+          {pickError && <p className="form-error">{pickError}</p>}
+        </section>
+      )}
+
+      <section className="kpi-row" aria-label="Summary">
+        <div className="card kpi">
+          <span className="kpi-label">School attendance</span>
+          <strong className="kpi-value">{!data ? "…" : data.attendance.length ? pct((presentDays / data.attendance.length) * 100) : "—"}</strong>
+          <span className="kpi-sub">
+            {!data ? " " : data.attendance.length ? `${presentDays} present · ${data.attendance.length - presentDays} absent` : "Not marked yet"}
+          </span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">App lessons completed</span>
+          <strong className="kpi-value">{pct(s.total ? (s.done / s.total) * 100 : 0)}</strong>
+          <Bar value={s.total ? s.done / s.total : 0} label={`${s.done} of ${s.total} activities completed`} />
+          <span className="kpi-sub">
+            {s.done} of {s.total} activities
+          </span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">{latestExam ? latestExam.name : "Latest exam"}</span>
+          <strong className="kpi-value">
+            {latestResult?.pct != null ? (
+              <>
+                {fmt(Math.round(latestResult.pct * 10) / 10)}% <span className={`grade g-${latestResult.grade![0]}`}>{latestResult.grade}</span>
+              </>
+            ) : (
+              "—"
+            )}
+          </strong>
+          <span className="kpi-sub">{latestResult ? `${fmt(latestResult.total)} of ${latestResult.max} marks` : !data ? " " : "No exam marks yet"}</span>
+        </div>
+        <div className="card kpi">
+          <span className="kpi-label">App practice, last 7 days</span>
+          <strong className="kpi-value">
+            {last7} <small>of 7 days</small>
+          </strong>
+          <span className="kpi-sub">
+            Current streak: {s.streak} {s.streak === 1 ? "day" : "days"}
+          </span>
+        </div>
+      </section>
+
+      {data ? <ProgressCard exams={data.marks} first={first} teacher={teacher} /> : <Spinner />}
+
+      <div className="report-grid">
+        <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
+
+        <section className="card">
+          <h2>App practice</h2>
+          <p className="muted small">
+            {calendarDays} {calendarDays === 1 ? "day" : "days"} of practice in the last {CALENDAR_WEEKS} weeks.
+          </p>
+          <div className="cal" role="img" aria-label={`Practised on ${calendarDays} of the last ${CALENDAR_WEEKS * 7} days`}>
+            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+              <span key={i} className="cal-head" aria-hidden>
+                {d}
+              </span>
+            ))}
+            {calendar.map((c) => (
+              <span
+                key={c.key}
+                className={`cal-day${c.on ? " on" : ""}${c.today ? " today" : ""}${c.future ? " future" : ""}`}
+                title={c.future ? undefined : `${dateLabel(c.date)}: ${c.on ? "practised" : "no practice"}`}
+              >
+                {c.date.getDate()}
+              </span>
+            ))}
+          </div>
+          <div className="cal-legend small muted">
+            <span>
+              <i className="cal-swatch on" /> Practised
+            </span>
+            <span>
+              <i className="cal-swatch" /> No practice
+            </span>
+          </div>
+          <h3 className="report-sub">AI Studio</h3>
+          <dl className="studio-counts">
+            <div>
+              <dt>Chats with Tara</dt>
+              <dd>{studio.talks}</dd>
+            </div>
+            <div>
+              <dt>Sentences typed</dt>
+              <dd>{studio.typed}</dd>
+            </div>
+            <div>
+              <dt>Drawings</dt>
+              <dd>{studio.drawings}</dd>
+            </div>
+            <div>
+              <dt>Games won</dt>
+              <dd>{studio.games}</dd>
+            </div>
+            <div>
+              <dt>Maths & typing games</dt>
+              <dd>{studio.maths ?? 0}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="card">
+          <h2>Skills</h2>
+          <p className="muted small">Average best score in each kind of activity.</p>
+          <ul className="skill-list">
+            {skills.map((sk) => (
+              <li key={sk.name}>
+                <div className="skill-top">
+                  <strong>{sk.name}</strong>
+                  <span className={sk.score === null ? "muted" : "skill-score"}>{sk.score === null ? "Not started" : pct(sk.score)}</span>
+                </div>
+                <Bar value={(sk.score ?? 0) / 100} label={`${sk.name}: ${sk.score === null ? "not started" : pct(sk.score)}`} />
+                <span className="small muted">
+                  {sk.about} · {sk.done} of {sk.total} completed
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="card">
+          <h2>Achievements</h2>
+          <p className="muted small">
+            {earned.length} of {s.badges.length} badges earned.
+          </p>
+          {earned.length > 0 && (
+            <ul className="achievements">
+              {earned.map((b) => (
+                <li key={b.id}>
+                  <span className="ach-mark" aria-hidden>
+                    {b.emoji}
+                  </span>
+                  <div>
+                    <strong>{b.name}</strong>
+                    <span className="small muted">{b.how}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {upcoming.length > 0 && (
+            <>
+              <h3 className="report-sub">Working towards</h3>
+              <ul className="achievements upcoming">
+                {upcoming.map((b) => (
+                  <li key={b.id}>
+                    <span className="ach-mark" aria-hidden>
+                      {b.emoji}
+                    </span>
+                    <div>
+                      <strong>{b.name}</strong>
+                      <span className="small muted">{b.how}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        <section className="card span-2">
+          <h2>Course units</h2>
+          <div className="table-wrap">
+            <table className="table unit-table">
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Completed</th>
+                  <th className="unit-bar-col">Progress</th>
+                  <th>Stars</th>
+                </tr>
+              </thead>
+              <tbody>
+                {course.units.map((unit) => {
+                  const acts = unit.weeks.flatMap((w) => w.periods.flatMap((p) => p.activities));
+                  const finished = acts.filter((a) => (progress.get(a.id)?.stars ?? 0) > 0).length;
+                  const stars = acts.reduce((n, a) => n + (progress.get(a.id)?.stars ?? 0), 0);
+                  return (
+                    <tr key={unit.id}>
+                      <td>
+                        <strong className="unit-name">{unit.title}</strong>
+                        <span className="small muted">
+                          Unit {unit.unitNo}
+                        </span>
+                      </td>
+                      <td className="nowrap num">
+                        {finished} / {acts.length}
+                      </td>
+                      <td className="unit-bar-col">
+                        <Bar value={acts.length ? finished / acts.length : 0} label={`${unit.title}: ${finished} of ${acts.length} completed`} />
+                      </td>
+                      <td className="nowrap num">
+                        {stars} / {acts.length * 3}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} /> : <Spinner />}
+
+      <footer className="report-foot small muted">
+        This report is view-only. {first} does the lessons with their own username and password
+        {teacher ? `. For questions about ${first}'s learning, please speak to ${teacher}.` : "."}
+      </footer>
+    </Page>
+  );
+}
+
+// The attendance the teacher marked in class, a month at a time, and the days away.
+function SchoolAttendance({
+  records,
+  holidays,
+  first,
+  teacher,
+}: {
+  records: ParentView["attendance"] | null;
+  holidays: ParentView["holidays"];
+  first: string;
+  teacher: string | null | undefined;
+}) {
+  const today = localDay(new Date());
+  const [month, setMonth] = useState(today.slice(0, 7));
+  if (!records)
+    return (
+      <section className="card">
+        <h2>School attendance</h2>
+        <Spinner />
+      </section>
+    );
+
+  const byDay = new Map(records.map((r) => [r.day, r.status]));
+  const offDays = new Map(holidays.map((h) => [h.day, h.name]));
+  const present = records.filter((r) => r.status === "present").length;
+  const away = records.filter((r) => r.status === "absent");
+  const earliest = records.at(-1)?.day.slice(0, 7) ?? month;
+  const [y, m] = month.split("-").map(Number);
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+    const key = `${month}-${String(i + 1).padStart(2, "0")}`;
+    return { key, n: i + 1, status: offDays.has(key) ? ("holiday" as const) : byDay.get(key), future: key > today };
+  });
+  const monthPresent = days.filter((d) => d.status === "present").length;
+  const monthAbsent = days.filter((d) => d.status === "absent").length;
+  const monthHolidays = days.filter((d) => d.status === "holiday");
+  const name = new Date(y, m - 1, 15).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const shift = (by: number) => {
+    const d = new Date(y, m - 1 + by, 1);
+    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
+  const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+  return (
+    <section className="card">
+      <h2>School attendance</h2>
+      <p className="muted small">Marked in class{teacher ? ` by ${teacher}` : ""}.</p>
+      {records.length === 0 ? (
+        <p className="muted">No attendance has been marked for {first} yet.</p>
+      ) : (
+        <>
+          <p className="att-counts">
+            <span className="att-pill present">{present} present</span>
+            <span className="att-pill absent">{away.length} absent</span>
+            <span className="small muted">
+              {Math.round((present / records.length) * 100)}% of {records.length} school days marked
+            </span>
+          </p>
+          <div className="month-nav">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => shift(-1)} disabled={month <= earliest} aria-label="Previous month">
+              ‹
+            </button>
+            <strong>{name}</strong>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => shift(1)} disabled={month >= today.slice(0, 7)} aria-label="Next month">
+              ›
+            </button>
+          </div>
+          <div className="cal" role="img" aria-label={`${name}: ${monthPresent} days present, ${monthAbsent} absent`}>
+            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+              <span key={i} className="cal-head" aria-hidden>
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: lead }, (_, i) => (
+              <span key={`blank${i}`} aria-hidden />
+            ))}
+            {days.map((d) => (
+              <span
+                key={d.key}
+                className={`cal-day${d.status ? ` att-${d.status}` : ""}${d.key === today ? " today" : ""}${d.future ? " future" : ""}`}
+                title={d.status === "holiday" ? `${longDate(d.key)}: holiday${offDays.get(d.key) ? ` (${offDays.get(d.key)})` : ""}` : d.future ? undefined : `${longDate(d.key)}: ${d.status ?? "not marked"}`}
+              >
+                {d.n}
+              </span>
+            ))}
+          </div>
+          <div className="cal-legend small muted">
+            <span>
+              <i className="cal-swatch att-present" /> Present
+            </span>
+            <span>
+              <i className="cal-swatch att-absent" /> Absent
+            </span>
+            <span>
+              <i className="cal-swatch att-holiday" /> Holiday
+            </span>
+            <span>
+              <i className="cal-swatch" /> Not marked
+            </span>
+          </div>
+          <p className="small muted">
+            {name}: {monthPresent} present, {monthAbsent} absent
+            {monthHolidays.length > 0 &&
+              `, ${monthHolidays.length} ${monthHolidays.length === 1 ? "holiday" : "holidays"} (${monthHolidays.map((h) => offDays.get(h.key) || `${h.n}th`).join(", ")})`}
+            .
+          </p>
+          {away.length > 0 && (
+            <>
+              <h3 className="report-sub">Days absent</h3>
+              <ul className="att-dates">
+                {away.slice(0, 15).map((a) => (
+                  <li key={a.day}>{shortDate(a.day)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+// The progress card: subjects down the side and each exam across, oldest first like a school
+// report, with every exam's total, percentage, grade and result.
+function ProgressCard({ exams, first, teacher }: { exams: StudentExam[]; first: string; teacher: string | null | undefined }) {
+  const ordered = [...exams].reverse();
+  const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
+  const results = ordered.map((e) => resultFor(e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => e.subjects[i]));
+  const date = (day: string | null) => (day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
+  return (
+    <section className="card progress-card">
+      <div className="att-day-head">
+        <div>
+          <h2>Progress card</h2>
+          <p className="muted small">Marks in {first}'s class tests and exams{teacher ? `, entered by ${teacher}` : ""}.</p>
+        </div>
+      </div>
+      {exams.length === 0 ? (
+        <p className="muted">No exams yet. Marks show here as soon as the teacher enters them.</p>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="table report-card">
+              <thead>
+                <tr>
+                  <th className="rc-subject">Subject</th>
+                  {ordered.map((e) => (
+                    <th key={e.id}>
+                      {e.name}
+                      {e.heldOn && <small>{date(e.heldOn)}</small>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {subjects.map((name) => (
+                  <tr key={name}>
+                    <th className="rc-subject" scope="row">
+                      {name}
+                    </th>
+                    {ordered.map((e) => {
+                      const x = e.subjects.find((y) => y.name === name);
+                      if (!x) return <td key={e.id} className="muted">—</td>;
+                      const low = x.absent || (x.marks !== null && (x.marks / x.maxMarks) * 100 < PASS_PERCENT);
+                      return (
+                        <td key={e.id} className={low ? "rc-low" : ""}>
+                          {x.absent ? "AB" : x.marks === null ? <span className="muted">—</span> : fmt(x.marks)}
+                          <span className="rc-max">/{x.maxMarks}</span>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th className="rc-subject" scope="row">
+                    Total
+                  </th>
+                  {ordered.map((e, i) => (
+                    <td key={e.id}>
+                      {results[i].filled ? fmt(results[i].total) : "—"}
+                      <span className="rc-max">/{e.subjects.reduce((n, x) => n + x.maxMarks, 0)}</span>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th className="rc-subject" scope="row">
+                    Percentage
+                  </th>
+                  {ordered.map((e, i) => (
+                    <td key={e.id}>{results[i].pct === null ? "—" : `${fmt(Math.round(results[i].pct! * 10) / 10)}%`}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th className="rc-subject" scope="row">
+                    Grade
+                  </th>
+                  {ordered.map((e, i) => (
+                    <td key={e.id}>{results[i].grade ? <span className={`grade g-${results[i].grade![0]}`}>{results[i].grade}</span> : "—"}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <th className="rc-subject" scope="row">
+                    Result
+                  </th>
+                  {ordered.map((e, i) => (
+                    <td key={e.id}>
+                      {results[i].pass === null ? (
+                        <span className="muted small">{results[i].filled ? "Marks coming" : "—"}</span>
+                      ) : results[i].pass ? (
+                        <span className="result pass">Pass</span>
+                      ) : (
+                        <span className="result fail">Needs support</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="small muted">
+            AB means absent for that paper. Pass mark: {PASS_PERCENT}% in each subject. Grades: {GRADE_SCALE}.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
