@@ -4,9 +4,10 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "../api";
 import type { Role, User } from "../types";
-import { BrandName, Icon, ThemeMenu } from "./ui";
+import { Tara } from "./Tara";
+import { BrandMark, BrandName, Icon } from "./ui";
 
-const TARA_HELLO = "Hi! I'm Tara, your speaking tutor. Let's learn together!";
+const TARA_HELLO = "Hi, I'm Tara! Let's explore and learn together!";
 
 // Tara "types" for a moment before her hello appears (straight away with reduced motion).
 function useTaraTyping() {
@@ -62,28 +63,13 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
   };
   return (
     <div className="auth">
-      <div className="auth-corner">
-        <ThemeMenu />
-      </div>
-
       <section className="auth-hero">
         <div className="brand brand-lg">
-          <span className="brand-mark" aria-hidden>
-            ✦
-          </span>
+          <BrandMark />
           <BrandName />
         </div>
-        <p className="grade-note">
-          <span aria-hidden>🎒</span> For LKG, UKG and classes 1 to 4 only
-        </p>
-        <h1>
-          Learn, speak and <span className="shine">shine</span> — one lesson at a time.
-        </h1>
-        <p className="lead">Fun speaking lessons with a friendly tutor who listens, cheers you on and helps you grow.</p>
         <div className="tutor-hello">
-          <span className="tutor-face" aria-hidden>
-            👩‍🏫
-          </span>
+          <Tara size={150} full className="tara-hero" />
           {taraTyping ? (
             <p className="bubble" aria-label={TARA_HELLO}>
               <span className="typing-dots" aria-hidden>
@@ -96,22 +82,23 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
             <p className="bubble bubble-in">{TARA_HELLO}</p>
           )}
         </div>
+        <h1>
+          Learn, speak and <span className="shine">shine!</span>
+        </h1>
+        <p className="grade-note">
+          <span aria-hidden>🎒</span> For LKG, UKG and classes 1 to 4
+        </p>
         <ul className="auth-points">
           <li>
-            <span aria-hidden>🎧</span> Listen, repeat and speak with your voice
+            <span aria-hidden>🎧</span> Listen, repeat and speak
           </li>
           <li>
-            <span aria-hidden>⭐</span> Earn stars, badges and streaks
+            <span aria-hidden>⭐</span> Win stars and badges
           </li>
           <li>
-            <span aria-hidden>🧑‍🏫</span> Teachers see every student's progress
+            <span aria-hidden>🎮</span> Play fun games with Tara
           </li>
         </ul>
-        {/* What kids earn, floating beside the text. */}
-        <div className="auth-floats" aria-hidden>
-          <span className="float-chip one">⭐⭐⭐ Great speaking!</span>
-          <span className="float-chip two">🔥 5-day streak</span>
-        </div>
       </section>
 
       <form className="card auth-card" onSubmit={submit}>

@@ -7,6 +7,7 @@ import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { Drawing } from "../../types";
+import { Tara } from "../Tara";
 import { BackLink, Page } from "../ui";
 
 const IDEAS = [
@@ -272,7 +273,7 @@ export function DrawScreen() {
         {result && (
           <div className={result.matched ? "draw-result good" : "draw-result"} aria-live="polite">
             <span className="tutor-face" aria-hidden>
-              👩‍🏫
+              <Tara size={52} />
             </span>
             <div>
               <strong>{result.guess ? verdict(result) : "I saved your picture!"}</strong>

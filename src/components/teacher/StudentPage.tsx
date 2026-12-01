@@ -7,6 +7,7 @@ import { fmt, resultFor } from "../../marks";
 import { Link, navigate } from "../../router";
 import { useApp } from "../../state";
 import type { StudentDetail } from "../../types";
+import { Avatar } from "../Avatar";
 import { StudentActivityView } from "../StudentActivity";
 import { BackLink, Bar, ErrorBox, Page, Spinner, timeAgo } from "../ui";
 import { showMobile } from "./AddStudents";
@@ -89,9 +90,7 @@ export function StudentPage({ studentId }: { studentId: string }) {
     <Page wide>
       <BackLink to={`/class/${student.classId}`} label={student.className} />
       <header className="card report-head">
-        <span className="avatar avatar-lg" aria-hidden>
-          {student.avatar}
-        </span>
+        <Avatar value={student.avatar} size="lg" />
         <div className="report-title">
           <p className="eyebrow">Student</p>
           <h1>{student.name}</h1>

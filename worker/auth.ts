@@ -9,7 +9,11 @@ const SESSION_DAYS = 30;
 // The most PBKDF2 iterations Workers allows.
 const PBKDF2_ITERATIONS = 100_000;
 
-export const AVATARS = ["🦁", "🐼", "🐯", "🦊", "🐨", "🐸", "🐵", "🦄", "🐰", "🐧", "🐙", "🦖"];
+// Cartoon kids (drawn by src/components/Avatar.tsx) and animal emoji.
+export const AVATARS = [
+  ...Array.from({ length: 10 }, (_, i) => `kid-${i + 1}`),
+  ...["🦁", "🐼", "🐯", "🦊", "🐨", "🐸", "🐵", "🦄", "🐰", "🐧", "🐙", "🦖"],
+];
 export const USERNAME_RE = /^[a-z0-9][a-z0-9_.-]{2,29}$/i;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -133,7 +137,8 @@ export async function signup(request: Request, env: Env): Promise<Response> {
   const name = str(input.name, 40);
   const login = str(input.login, 120).toLowerCase();
   const password = typeof input.password === "string" ? input.password : "";
-  const avatar = AVATARS.includes(String(input.avatar)) ? String(input.avatar) : AVATARS[0];
+  // Teachers start as the lion; the cartoon kids are for students.
+  const avatar = AVATARS.includes(String(input.avatar)) ? String(input.avatar) : "🦁";
 
   // Only teachers sign up. Their students' accounts are made by them, inside a class.
   if (role === "student") throw new HttpError(403, "Your teacher makes your account. Ask them for your username and password.");
@@ -224,7 +229,7 @@ export async function joinClass(request: Request, env: Env, user: User): Promise
 // change). A parent gets their own view of the account back, not the child's.
 export async function updateAvatar(request: Request, env: Env, user: User): Promise<Response> {
   const input = await readJson<{ avatar: string }>(request);
-  if (!AVATARS.includes(String(input.avatar))) throw new HttpError(422, "Pick one of the animals.");
+  if (!AVATARS.includes(String(input.avatar))) throw new HttpError(422, "Pick one of the pictures.");
   await env.DB.prepare("UPDATE users SET avatar = ?1 WHERE id = ?2").bind(String(input.avatar), user.id).run();
   return json({ user: user.role === "parent" ? { ...user, avatar: String(input.avatar) } : await userById(env, user.id) });
 }

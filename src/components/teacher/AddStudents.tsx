@@ -6,6 +6,7 @@ import { useState, type ClipboardEvent, type FormEvent } from "react";
 import { api } from "../../api";
 import { APP_NAME } from "../../state";
 import type { NewAccount } from "../../types";
+import { Avatar } from "../Avatar";
 
 // Each request hashes its passwords, so names go in small batches.
 const BATCH = 5;
@@ -135,7 +136,7 @@ export function AddStudents({
                 ✦ {APP_NAME} · {className}
               </p>
               <p className="slip-name">
-                <span aria-hidden>{a.avatar}</span> {a.name}
+                <Avatar value={a.avatar} size="xs" /> {a.name}
               </p>
               <dl>
                 <dt>Website</dt>

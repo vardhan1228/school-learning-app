@@ -8,7 +8,7 @@ import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
 import { useApp } from "../state";
 import { allActivities, localDay, studentStats } from "../stats";
 import type { Kind, ParentView, StudentExam } from "../types";
-import { AVATARS } from "./Profile";
+import { Avatar, AvatarPicker } from "./Avatar";
 import { StudentActivityView } from "./StudentActivity";
 import { Bar, ErrorBox, Page, Spinner, timeAgo } from "./ui";
 
@@ -102,9 +102,7 @@ export function ParentHome() {
     <Page wide>
       <header className="card report-head">
         <div className="report-avatar">
-          <span className="avatar avatar-lg" aria-hidden>
-            {user.avatar}
-          </span>
+          <Avatar value={user.avatar} size="lg" />
           <button type="button" className="link-btn small no-print" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>
             {picking ? "Done" : "Change picture"}
           </button>
@@ -140,13 +138,7 @@ export function ParentHome() {
         <section className="card no-print avatar-picker">
           <h2>Pick {first}'s picture</h2>
           <p className="muted small">This is the only thing parents can change. {first} sees the new picture next time they open the app.</p>
-          <div className="avatar-grid">
-            {AVATARS.map((a) => (
-              <button key={a} type="button" className={a === user.avatar ? "avatar-pick on" : "avatar-pick"} onClick={() => void pickAvatar(a)} aria-pressed={a === user.avatar} aria-label={`Animal ${a}`} disabled={saving}>
-                {a}
-              </button>
-            ))}
-          </div>
+          <AvatarPicker value={user.avatar} onPick={(a) => void pickAvatar(a)} disabled={saving} />
           {pickError && <p className="form-error">{pickError}</p>}
         </section>
       )}

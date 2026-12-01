@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { Link, usePath } from "../router";
 import { APP_NAME, useApp } from "../state";
+import { Avatar } from "./Avatar";
+import { Tara } from "./Tara";
 
 export function Stars({ count, size = "md", label }: { count: number; size?: "sm" | "md" | "lg"; label?: string }) {
   return (
@@ -16,7 +18,7 @@ export function Stars({ count, size = "md", label }: { count: number; size?: "sm
   );
 }
 
-export function Bar({ value, tone = "primary", label }: { value: number; tone?: "primary" | "sun" | "accent"; label?: string }) {
+export function Bar({ value, tone = "primary", label }: { value: number; tone?: "primary" | "sun" | "accent" | "good"; label?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
     <div className={`bar bar-${tone}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
@@ -103,6 +105,15 @@ export function PartyPop({ emoji = "🏆", title, message, onDone, ms = 4500 }: 
         <span className="party-tap">Tap anywhere to keep going</span>
       </div>
     </div>
+  );
+}
+
+// Tara's face in a round tile, beside the app's name.
+export function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden>
+      <Tara size={34} />
+    </span>
   );
 }
 
@@ -209,19 +220,6 @@ const ICONS = {
     <>
       <path d="M2.5 9.5 12 5l9.5 4.5L12 14z" />
       <path d="M6.5 11.5v4.5c3 2.3 8 2.3 11 0v-4.5" />
-    </>
-  ),
-  sun: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
-    </>
-  ),
-  moon: <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" />,
-  auto: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" />
     </>
   ),
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
@@ -333,7 +331,7 @@ export function Rings({ rings, size = 116 }: { rings: { value: number; color: st
 
 type NavItem = { to: string; also?: string[]; label: string; short?: string; icon: IconName };
 const TEACHER_NAV: NavItem[] = [
-  { to: "/", also: ["/class/", "/student/", "/exam/"], label: "Classes", icon: "classes" },
+  { to: "/", also: ["/class/", "/student/", "/exam/"], label: "Home", icon: "home" },
   { to: "/plans", label: "Lesson plans", short: "Plans", icon: "book" },
   { to: "/unit/1", also: ["/unit/", "/activity/"], label: "Student view", short: "Student", icon: "cap" },
   { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
@@ -399,99 +397,11 @@ function NavBar({ items, tabbar }: { items: NavItem[]; tabbar?: boolean }) {
   );
 }
 
-// Appearance: Auto follows the device; Light or Dark is remembered in this browser (index.html
-// applies it before the first paint). The switch cross-fades the page where the browser can.
-type Theme = "auto" | "light" | "dark";
-const THEME_KEY = "brightclass-theme";
-const THEMES: { id: Theme; label: string; icon: IconName }[] = [
-  { id: "auto", label: "Auto", icon: "auto" },
-  { id: "light", label: "Light", icon: "sun" },
-  { id: "dark", label: "Dark", icon: "moon" },
-];
-
-function savedTheme(): Theme {
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    return t === "light" || t === "dark" ? t : "auto";
-  } catch {
-    return "auto";
-  }
-}
-
-function applyTheme(theme: Theme) {
-  const set = () => {
-    if (theme === "auto") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = theme;
-  };
-  if (document.startViewTransition && !reducedMotion()) document.startViewTransition(set);
-  else set();
-  try {
-    if (theme === "auto") localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Storage blocked (private mode): the choice lasts for this visit only.
-  }
-}
-
-export function ThemeMenu() {
-  const [theme, setTheme] = useState<Theme>(savedTheme);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-  const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
-  return (
-    <div className="theme-menu" ref={box}>
-      <button
-        className="btn btn-ghost btn-icon"
-        aria-label={`Appearance: ${current.label}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name={current.icon} />
-      </button>
-      {open && (
-        <div className="menu" role="menu" aria-label="Appearance">
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              role="menuitemradio"
-              aria-checked={theme === t.id}
-              onClick={() => {
-                setTheme(t.id);
-                applyTheme(t.id);
-                setOpen(false);
-              }}
-            >
-              <Icon name={t.icon} />
-              <span>{t.label}</span>
-              {theme === t.id && <Icon name="check" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function TopBar() {
   const { user, signOut } = useApp();
   // Parents have one page, so no menu.
   const items = user.role === "teacher" ? TEACHER_NAV : user.role === "parent" ? null : STUDENT_NAV;
+  const teacher = user.role === "teacher";
   // Once the page scrolls under the bar, the bar's shadow deepens to separate it.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -502,30 +412,56 @@ export function TopBar() {
   }, []);
   return (
     <>
+      {teacher && <SideBar items={TEACHER_NAV} />}
       <header className={scrolled ? "topbar scrolled" : "topbar"}>
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label={`${APP_NAME} home`}>
-            <span className="brand-mark" aria-hidden>
-              ✦
-            </span>
+            <BrandMark />
             <BrandName />
           </Link>
+          {/* Teachers on wide screens use the sidebar instead (CSS hides this). */}
           {items && <NavBar items={items} />}
           <div className="topbar-user">
-            <span className="avatar avatar-sm" aria-hidden>
-              {user.avatar}
-            </span>
+            <Avatar value={user.avatar} size="sm" />
             <span className="topbar-name">{user.role === "parent" ? `${user.name.split(" ")[0]}'s parent` : user.name}</span>
-            <ThemeMenu />
             <button className="btn btn-ghost btn-sm" onClick={signOut}>
               Sign out
             </button>
           </div>
         </div>
       </header>
-      {/* Outside the header: the header's backdrop blur would trap a fixed-position child. */}
       {items && <NavBar items={items} tabbar />}
     </>
+  );
+}
+
+// The teacher's menu down the left on wide screens: the brand, the links, and Tara reading.
+function SideBar({ items }: { items: NavItem[] }) {
+  const path = usePath();
+  return (
+    <aside className="sidebar">
+      <Link to="/" className="sidebar-brand" aria-label={`${APP_NAME} home`}>
+        <span className="sidebar-logo" aria-hidden>
+          <Tara size={58} />
+        </span>
+        <strong>{APP_NAME}</strong>
+        <span className="sidebar-role">Teacher Dashboard</span>
+      </Link>
+      <nav aria-label="Main">
+        {items.map((item) => {
+          const here = path === item.to || (item.also ?? []).some((p) => path.startsWith(p));
+          return (
+            <Link key={item.to} to={item.to} aria-current={here ? "page" : undefined}>
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="sidebar-tara" aria-hidden>
+        <Tara size={110} full />
+      </div>
+    </aside>
   );
 }
 

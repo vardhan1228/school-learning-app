@@ -1,133 +1,58 @@
-/* BrightClass: Apple-style glass over a soft colour wash. Big for small hands, with a dark mode.
-   Cards are translucent with a bright edge; the top bar and pop-ups also blur what scrolls behind
-   them. Plain cards skip the blur: they sit on a smooth gradient, where a blur looks the same but
-   costs a lot on school tablets. */
+/* BrightClass: a bright, playful kids' look on plain white. Chunky rounded type, big colourful
+   tiles, Tara the elephant, cartoon avatars, and buttons that press down like toys. Always light:
+   the app stays white on every device. */
 :root {
-  --bg: #eef2f9;
-  /* The colour wash behind everything. */
-  --glow-1: rgb(15 157 138 / 0.4);
-  --glow-2: rgb(255 122 89 / 0.34);
-  --glow-3: rgb(124 92 255 / 0.34);
-  --glow-4: rgb(255 184 0 / 0.32);
-  /* Glass: a translucent fill, a bright edge where light catches it, and a soft shadow. */
-  --surface: rgb(255 255 255 / 0.6);
+  --bg: #ffffff;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
-  --glass-strong: rgb(255 255 255 / 0.78);
-  --glass-edge: rgb(255 255 255 / 0.8);
-  --glass-blur: blur(24px) saturate(180%);
-  /* Neutral fills inside glass (tracks, hovers, chips), like iOS's system fills. */
-  --surface-2: rgb(110 122 150 / 0.1);
-  --surface-3: rgb(110 122 150 / 0.22);
-  --field: rgb(255 255 255 / 0.55);
-  --text: #1f2a44;
-  --muted: #56607a;
-  --border: rgb(31 42 68 / 0.12);
-  --primary: #0f9d8a;
-  --primary-strong: #0b7f70;
-  --primary-soft: rgb(15 157 138 / 0.14);
+  --glass-strong: rgb(255 255 255 / 0.94);
+  --glass-edge: #ece9fb;
+  /* Soft fills inside cards (tracks, hovers, chips). */
+  --surface-2: #f5f3ff;
+  --surface-3: #e7e3fb;
+  --field: #ffffff;
+  --text: #2a2254;
+  --muted: #6c6893;
+  --border: #e6e2f8;
+  --primary: #7c3aed;
+  --primary-strong: #6d28d9;
+  --primary-deep: #5b21b6;
+  --primary-soft: #f1eaff;
   --on-primary: #ffffff;
-  --accent: #ff7a59;
-  --sun: #ffb800;
-  --sun-soft: rgb(255 184 0 / 0.18);
-  --violet: #7c5cff;
-  --good: #1a9e55;
-  --good-soft: rgb(26 158 85 / 0.14);
-  --bad: #d9434a;
-  --bad-soft: rgb(217 67 74 / 0.12);
-  --shadow: 0 1px 2px rgb(31 42 68 / 0.05), 0 14px 40px -16px rgb(31 42 68 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --radius: 24px;
-  /* Light that follows the pointer over glass, and the rim it catches. */
-  --sheen: rgb(255 255 255 / 0.55);
-  --rim: rgb(15 157 138 / 0.55);
+  --accent: #ff5fa2;
+  --accent-soft: #ffe4f0;
+  --sun: #ffb703;
+  --sun-soft: #fff4cc;
+  --violet: #7c3aed;
+  --good: #16a34a;
+  --good-soft: #dcfce7;
+  --bad: #e5484d;
+  --bad-soft: #ffe4e6;
+  /* The toy-box colours for tiles, icons and chips: a bright face and a darker "side". */
+  --orange: #ff8a1f;
+  --orange-side: #e06b00;
+  --blue: #2f8cff;
+  --blue-side: #1667d9;
+  --green: #22b14c;
+  --green-side: #168a39;
+  --purple: #8b5cf6;
+  --purple-side: #6d3fe0;
+  --pink: #ff5fa2;
+  --pink-side: #e03d84;
+  --yellow: #ffc21a;
+  --yellow-side: #e09c00;
+  --teal: #14b8a6;
+  --teal-side: #0d9488;
+  --red: #ff5a5f;
+  --red-side: #e03a40;
+  --sky: #29c4f6;
+  --sky-side: #0ea5d9;
+  --shadow: 0 1px 2px rgb(42 34 84 / 0.05), 0 10px 28px -14px rgb(42 34 84 / 0.22);
+  --radius: 26px;
+  --heading: "Baloo 2", "Nunito", ui-rounded, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: light;
-}
-
-/* Dark: follows the device (Auto) unless Light was picked, and always when Dark was picked. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #070a12;
-    --glow-1: rgb(44 196 173 / 0.22);
-    --glow-2: rgb(255 122 89 / 0.14);
-    --glow-3: rgb(124 92 255 / 0.26);
-    --glow-4: rgb(56 120 255 / 0.18);
-    --surface: rgb(34 41 62 / 0.55);
-    --surface-solid: #1a2030;
-    --glass-strong: rgb(22 27 42 / 0.76);
-    --glass-edge: rgb(255 255 255 / 0.13);
-    --surface-2: rgb(255 255 255 / 0.06);
-    --surface-3: rgb(255 255 255 / 0.13);
-    --field: rgb(255 255 255 / 0.06);
-    --text: #f2f4f8;
-    --muted: #a9b2c6;
-    --border: rgb(255 255 255 / 0.12);
-    --primary: #2cc4ad;
-    --primary-strong: #5ad8c4;
-    --primary-soft: rgb(44 196 173 / 0.16);
-    --on-primary: #08201d;
-    --accent: #ff8f73;
-    --sun: #ffc83d;
-    --sun-soft: rgb(255 200 61 / 0.14);
-    --violet: #a08bff;
-    --good: #4ad386;
-    --good-soft: rgb(74 211 134 / 0.14);
-    --bad: #ff7b80;
-    --bad-soft: rgb(255 123 128 / 0.14);
-    --shadow: 0 18px 44px -18px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.08);
-    --sheen: rgb(255 255 255 / 0.07);
-    --rim: rgb(90 216 196 / 0.6);
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #070a12;
-  --glow-1: rgb(44 196 173 / 0.22);
-  --glow-2: rgb(255 122 89 / 0.14);
-  --glow-3: rgb(124 92 255 / 0.26);
-  --glow-4: rgb(56 120 255 / 0.18);
-  --surface: rgb(34 41 62 / 0.55);
-  --surface-solid: #1a2030;
-  --glass-strong: rgb(22 27 42 / 0.76);
-  --glass-edge: rgb(255 255 255 / 0.13);
-  --surface-2: rgb(255 255 255 / 0.06);
-  --surface-3: rgb(255 255 255 / 0.13);
-  --field: rgb(255 255 255 / 0.06);
-  --text: #f2f4f8;
-  --muted: #a9b2c6;
-  --border: rgb(255 255 255 / 0.12);
-  --primary: #2cc4ad;
-  --primary-strong: #5ad8c4;
-  --primary-soft: rgb(44 196 173 / 0.16);
-  --on-primary: #08201d;
-  --accent: #ff8f73;
-  --sun: #ffc83d;
-  --sun-soft: rgb(255 200 61 / 0.14);
-  --violet: #a08bff;
-  --good: #4ad386;
-  --good-soft: rgb(74 211 134 / 0.14);
-  --bad: #ff7b80;
-  --bad-soft: rgb(255 123 128 / 0.14);
-  --shadow: 0 18px 44px -18px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.08);
-  --sheen: rgb(255 255 255 / 0.07);
-  --rim: rgb(90 216 196 / 0.6);
-  color-scheme: dark;
-}
-
-/* Asked for less see-through UI, or more contrast: solid surfaces and clear edges. The
-   selector matches the dark-mode ones in weight, and comes later, so it wins in both modes. */
-@media (prefers-reduced-transparency: reduce) {
-  :root:is(:not([data-theme]), [data-theme]) {
-    --surface: var(--surface-solid);
-    --glass-strong: var(--surface-solid);
-  }
-}
-@media (prefers-contrast: more) {
-  :root:is(:not([data-theme]), [data-theme]) {
-    --surface: var(--surface-solid);
-    --glass-strong: var(--surface-solid);
-    --glass-edge: var(--muted);
-    --border: var(--muted);
-  }
 }
 
 * {
@@ -143,42 +68,28 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  /* SF Pro Rounded on Apple devices (Safari), Nunito everywhere else. */
-  font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
+  font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
   font-size: 17px;
+  font-weight: 600;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-}
-/* The colour wash, fixed behind the page so the glass has something to show through. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: -8%;
-  z-index: -1;
-  pointer-events: none;
-  animation: drift 48s ease-in-out infinite alternate;
-  background:
-    radial-gradient(42% 38% at 10% 6%, var(--glow-1), transparent 72%),
-    radial-gradient(40% 36% at 92% 10%, var(--glow-2), transparent 72%),
-    radial-gradient(48% 44% at 80% 92%, var(--glow-3), transparent 72%),
-    radial-gradient(42% 40% at 6% 94%, var(--glow-4), transparent 72%);
 }
 
 h1,
 h2,
 h3,
 h4 {
-  line-height: 1.2;
+  line-height: 1.15;
   margin: 0 0 0.4em;
-  font-weight: 900;
-  letter-spacing: -0.01em;
+  font-family: var(--heading);
+  font-weight: 800;
+  letter-spacing: 0;
 }
 h1 {
-  font-size: clamp(1.7rem, 4vw, 2.3rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
 }
 h2 {
-  font-size: 1.35rem;
+  font-size: 1.45rem;
 }
 h3 {
   font-size: 1.1rem;
@@ -215,10 +126,10 @@ select {
 .eyebrow {
   margin: 0 0 0.2em;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--primary-strong);
+  color: var(--accent);
 }
 .lead {
   font-size: 1.15rem;
@@ -244,10 +155,10 @@ select {
 }
 .card {
   background: var(--surface);
-  border: 1px solid var(--glass-edge);
+  border: 2px solid var(--glass-edge);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 20px;
+  padding: 22px;
   margin-bottom: 16px;
 }
 .card-soft {
@@ -255,8 +166,13 @@ select {
   border-radius: var(--radius);
   padding: 20px;
 }
-.section-title {
-  margin: 28px 0 12px;
+.section-title,
+.kid-title {
+  margin: 30px 0 14px;
+}
+.kid-title {
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  text-align: center;
 }
 .row-center {
   display: flex;
@@ -306,59 +222,67 @@ select {
 
 /* ---- Buttons ---- */
 .btn {
+  --side: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 10px 20px;
-  border-radius: 999px;
+  padding: 10px 22px;
+  border-radius: 18px;
   border: 2px solid transparent;
+  font-family: var(--heading);
+  font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: 0 4px 0 var(--side);
   transition:
     transform 0.12s ease,
     background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.12s ease,
+    filter 0.15s ease;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
+/* Pressed: the button sinks onto its "side", like a toy key. */
 .btn:active:not(:disabled) {
-  transform: scale(0.96);
-  transition-duration: 0.06s;
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--side);
+  transition-duration: 0.05s;
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .btn-primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 80%, #fff), var(--primary));
+  --side: var(--primary-deep);
+  background: var(--primary);
   color: var(--on-primary);
-  box-shadow:
-    0 10px 22px -10px var(--primary),
-    inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.05);
+  filter: brightness(1.08);
 }
 .btn-soft {
+  --side: #ddd0fb;
   background: var(--primary-soft);
-  border-color: var(--glass-edge);
   color: var(--primary-strong);
 }
-/* A plain glass pill. */
+/* A plain white button with a lavender edge. */
 .btn-ghost {
+  --side: var(--border);
   background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
+  border-color: var(--border);
   color: var(--text);
 }
+.btn-ghost:hover:not(:disabled) {
+  border-color: #d4ccf5;
+}
 .btn-danger {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bad) 82%, #fff), var(--bad));
-  color: var(--surface-solid);
-  box-shadow:
-    0 10px 22px -10px var(--bad),
-    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --side: #b9262c;
+  background: var(--bad);
+  color: #fff;
 }
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.05);
@@ -366,12 +290,16 @@ select {
 .btn-sm {
   min-height: 38px;
   padding: 6px 14px;
-  font-size: 0.92rem;
+  border-radius: 14px;
+  font-size: 0.95rem;
+  box-shadow: 0 3px 0 var(--side);
 }
 .btn-lg {
-  min-height: 58px;
-  padding: 12px 28px;
-  font-size: 1.15rem;
+  min-height: 60px;
+  padding: 12px 30px;
+  border-radius: 22px;
+  font-size: 1.3rem;
+  box-shadow: 0 5px 0 var(--side);
 }
 .btn-block {
   width: 100%;
@@ -402,14 +330,12 @@ select {
   top: 0;
   z-index: 20;
   background: var(--glass-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--glass-edge);
+  border-bottom: 2px solid var(--glass-edge);
   transition: box-shadow 0.3s ease;
 }
 /* Content has scrolled under the bar: a deeper shadow separates the two. */
 .topbar.scrolled {
-  box-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.35);
+  box-shadow: 0 10px 30px -18px rgb(42 34 84 / 0.35);
 }
 .topbar-inner {
   max-width: 1200px;
@@ -422,25 +348,29 @@ select {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 900;
-  font-size: 1.25rem;
-  color: var(--text);
+  gap: 10px;
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 1.45rem;
+  color: var(--primary);
   text-decoration: none;
 }
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--sun), var(--accent));
-  color: #fff;
-  font-size: 1.1rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e3f6ff;
+  border: 2px solid #c6ecff;
+  overflow: hidden;
+}
+.brand-mark .tara {
+  margin-top: 6px;
 }
 .brand-lg {
-  font-size: 1.6rem;
-  margin-bottom: 18px;
+  font-size: 1.8rem;
+  margin-bottom: 10px;
 }
 .brand-name {
   display: grid;
@@ -463,8 +393,10 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 13px;
+  padding: 9px 16px;
   border-radius: 999px;
+  font-family: var(--heading);
+  font-size: 1.05rem;
   font-weight: 800;
   color: var(--muted);
   text-decoration: none;
@@ -473,7 +405,7 @@ select {
   transition: color 0.2s ease;
 }
 .topnav a[aria-current="page"] {
-  color: var(--text);
+  color: #fff;
 }
 .topnav a[aria-current="page"]:hover {
   background: transparent;
@@ -483,9 +415,8 @@ select {
   top: 0;
   left: 0;
   border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
+  background: var(--primary);
+  box-shadow: 0 3px 0 var(--primary-deep);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -493,9 +424,9 @@ select {
     width 0.45s var(--ease-out),
     opacity 0.2s ease;
 }
-.topnav a:hover {
+.topnav a:hover:not([aria-current="page"]) {
   background: var(--surface-2);
-  color: var(--text);
+  color: var(--primary-strong);
 }
 .topbar-user {
   margin-left: auto;
@@ -526,40 +457,71 @@ select {
   place-items: center;
   border-radius: 50%;
   background: var(--sun-soft);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 10px -4px rgb(42 34 84 / 0.3);
+  overflow: hidden;
   flex-shrink: 0;
+  line-height: 1;
+}
+.avatar .kid-face {
+  width: 100%;
+  height: 100%;
+}
+.avatar-xs {
+  width: 26px;
+  height: 26px;
+  font-size: 0.95rem;
+  box-shadow: none;
 }
 .avatar-sm {
-  width: 36px;
-  height: 36px;
-  font-size: 1.2rem;
+  width: 40px;
+  height: 40px;
+  font-size: 1.35rem;
+}
+.avatar-md {
+  width: 56px;
+  height: 56px;
+  font-size: 1.9rem;
 }
 .avatar-lg {
-  width: 76px;
-  height: 76px;
-  font-size: 2.6rem;
+  width: 80px;
+  height: 80px;
+  font-size: 2.7rem;
 }
 .avatar-xl {
-  width: 96px;
-  height: 96px;
-  font-size: 3.4rem;
+  width: 104px;
+  height: 104px;
+  font-size: 3.6rem;
 }
 .avatar-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px;
+}
+.avatar-group {
+  margin-top: 16px;
 }
 .avatar-pick {
+  display: grid;
+  place-items: center;
   aspect-ratio: 1;
-  border-radius: 16px;
+  padding: 0;
+  border-radius: 22px;
   border: 3px solid var(--border);
-  background: var(--surface-2);
-  font-size: 1.7rem;
+  background: var(--surface);
   cursor: pointer;
+  transition:
+    transform 0.2s var(--bounce),
+    border-color 0.15s ease;
+}
+.avatar-pick:hover {
+  transform: translateY(-3px) rotate(-3deg);
 }
 .avatar-pick.on {
   border-color: var(--primary);
   background: var(--primary-soft);
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 /* ---- Stars, bars, tags, chips ---- */
@@ -688,10 +650,11 @@ select {
   }
 }
 .auth-hero h1 {
-  font-size: clamp(2rem, 5vw, 3rem);
+  margin-top: 8px;
+  font-size: clamp(2.2rem, 5.5vw, 3.4rem);
 }
 .shine {
-  background: linear-gradient(90deg, var(--accent), var(--sun), var(--accent));
+  background: linear-gradient(90deg, var(--pink), var(--orange), var(--purple), var(--pink));
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -719,39 +682,65 @@ select {
 .tutor-hello {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 24px 0;
+  gap: 6px;
+  margin: 8px 0 4px;
 }
+.tutor-hello .bubble {
+  font-family: var(--heading);
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: var(--primary-strong);
+}
+/* Tara (or a game's emoji) on a sky-blue rounded tile. */
 .tutor-face {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  font-size: 2.2rem;
+  border-radius: 22px;
+  background: #d9f3ff;
+  border: 2px solid #bfe9fc;
+  font-size: 2.3rem;
+  overflow: hidden;
   animation: listening 2.6s ease-out infinite;
+}
+.tutor-face .tara:not(.tara-full) {
+  margin-top: 10px;
 }
 /* A soft ring pulses out from Tara, like she's listening. */
 @keyframes listening {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+    box-shadow: 0 0 0 0 rgb(41 196 246 / 0.45);
   }
   70%,
   100% {
     box-shadow: 0 0 0 16px transparent;
   }
 }
+/* A speech bubble, with a tail pointing back at whoever is talking (on the left). */
 .bubble {
   position: relative;
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: 18px;
-  background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
-  font-weight: 700;
+  margin: 0 0 0 10px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: #fffbea;
+  border: 3px solid #ffd968;
+  box-shadow: 0 4px 0 #ffe9a3;
+  font-weight: 800;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  background: inherit;
+  border: inherit;
+  border-width: 0 0 3px 3px;
+  border-radius: 0 0 0 6px;
+  transform: translateY(-50%) rotate(45deg);
 }
 .bubble .typing-dots {
   padding: 4px 2px;
@@ -779,53 +768,29 @@ select {
   align-items: center;
   gap: 12px;
 }
-/* Icon tiles, like Settings on an iPhone. */
+/* Colourful sticker tiles. */
 .auth-points span {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
-  font-size: 1.2rem;
-}
-/* Glass chips floating beside the hero text: what kids earn. */
-.float-chip {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
   border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
-  font-size: 0.9rem;
-  font-weight: 800;
-  white-space: nowrap;
-  animation: float 7s ease-in-out infinite;
+  background: var(--sun-soft);
+  box-shadow: 0 3px 0 #ffe08a;
+  font-size: 1.4rem;
 }
-.float-chip.one {
-  top: -22px;
-  right: 0;
+.auth-points li:nth-child(2) span {
+  background: var(--accent-soft);
+  box-shadow: 0 3px 0 #ffc2dc;
 }
-.float-chip.two {
-  bottom: -50px;
-  right: 6%;
-  animation-duration: 8s;
-  animation-delay: -3s;
+.auth-points li:nth-child(3) span {
+  background: #dcf5ff;
+  box-shadow: 0 3px 0 #b5e6fb;
 }
 @keyframes float {
   50% {
-    transform: translateY(-10px) rotate(-1.5deg);
-  }
-}
-@media (max-width: 1000px) {
-  .auth-floats {
-    display: none;
+    transform: translateY(-8px);
   }
 }
 .auth-card h2 {
@@ -848,10 +813,9 @@ select {
   left: 6px;
   width: calc(50% - 9px);
   border-radius: 999px;
-  background: var(--surface-solid);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow);
-  transition: transform 0.4s var(--ease-out);
+  background: var(--primary);
+  box-shadow: 0 3px 0 var(--primary-deep);
+  transition: transform 0.45s var(--bounce);
 }
 .segmented[data-on="1"] .segmented-thumb {
   transform: translateX(calc(100% + 6px));
@@ -1018,14 +982,6 @@ select {
 .tag.warn {
   background: var(--sun-soft);
   color: #b07800;
-}
-:root[data-theme="dark"] .tag.warn {
-  color: var(--sun);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tag.warn {
-    color: var(--sun);
-  }
 }
 .tag.good {
   background: var(--good-soft);
@@ -2175,17 +2131,19 @@ button.reg-date:hover {
 .segmented button {
   position: relative;
   z-index: 1;
-  min-height: 46px;
+  min-height: 48px;
   border: none;
   border-radius: 999px;
   background: transparent;
+  font-family: var(--heading);
+  font-size: 1.05rem;
   font-weight: 800;
   color: var(--muted);
   cursor: pointer;
   transition: color 0.2s ease;
 }
 .segmented button.on {
-  color: var(--primary-strong);
+  color: #fff;
 }
 /* Fields with an icon inside, and an optional button on the right (show password). */
 .input-wrap {
@@ -2269,10 +2227,10 @@ button.reg-date:hover {
 input,
 select {
   width: 100%;
-  min-height: 50px;
+  min-height: 52px;
   padding: 10px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
+  border-radius: 16px;
+  border: 2px solid var(--border);
   background: var(--field);
   font-weight: 700;
 }
@@ -2319,10 +2277,10 @@ input:focus {
   color: #fff;
   font-size: 2.4rem;
   cursor: pointer;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent));
+  background: var(--pink);
   box-shadow:
-    0 14px 30px -12px var(--accent),
-    inset 0 1px 0 rgb(255 255 255 / 0.45);
+    0 6px 0 var(--pink-side),
+    0 16px 30px -12px var(--pink);
   transition: transform 0.12s ease;
 }
 .mic-btn:active:not(:disabled) {
@@ -2674,24 +2632,57 @@ input:focus {
 }
 .bubble-row {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+  animation: bubble-pop 0.4s var(--bounce) backwards;
 }
 .bubble-row.me {
   flex-direction: row-reverse;
 }
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
 .who {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
   font-size: 1.8rem;
 }
+/* Tara's face on a sky-blue tile, like a friend's picture in a chat. */
+.who-tara {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: #d9f3ff;
+  border: 2px solid #bfe9fc;
+  overflow: hidden;
+}
+.who-tara .tara {
+  margin-top: 10px;
+}
+/* Tara talks in lavender, the child answers in mint. */
 .chat-bubble {
   max-width: 78%;
-  padding: 10px 14px;
-  border-radius: 18px 18px 18px 4px;
-  background: var(--surface-2);
+  padding: 12px 16px;
+  border-radius: 8px 22px 22px 22px;
+  background: #eef0ff;
+  border: 2px solid #e0e3ff;
 }
 .chat-bubble.me {
-  border-radius: 18px 18px 4px 18px;
-  background: var(--primary-soft);
+  border-radius: 22px 8px 22px 22px;
+  background: #e2f8ea;
+  border-color: #c9efd6;
+}
+.bubble-name {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--heading);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary-strong);
 }
 .chat-bubble p {
   margin: 0;
@@ -3859,20 +3850,6 @@ kbd {
   --f2: #d6f5d6;
   --f3: #d4e8ff;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .keyboard {
-    --f0: #4a2a35;
-    --f1: #4a3d20;
-    --f2: #233f2b;
-    --f3: #22344f;
-  }
-}
-:root[data-theme="dark"] .keyboard {
-  --f0: #4a2a35;
-  --f1: #4a3d20;
-  --f2: #233f2b;
-  --f3: #22344f;
-}
 .key-row {
   display: flex;
   justify-content: center;
@@ -4173,16 +4150,13 @@ kbd {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
-    padding: 6px;
-    border-radius: 30px;
-    background: var(--glass-strong);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-edge);
+    padding: 7px;
+    border-radius: 32px;
+    background: linear-gradient(180deg, #4fd2fb, var(--sky));
     box-shadow:
-      0 18px 40px -16px rgb(0 0 0 / 0.35),
-      inset 0 1px 0 var(--glass-edge);
-    animation: tabbar-in 0.6s var(--ease-out) 0.15s backwards;
+      0 5px 0 var(--sky-side),
+      0 18px 34px -14px rgb(14 165 217 / 0.6);
+    animation: tabbar-in 0.6s var(--bounce) 0.15s backwards;
   }
   .tabbar a {
     position: relative;
@@ -4192,20 +4166,26 @@ kbd {
     gap: 2px;
     padding: 7px 4px 6px;
     border-radius: 24px;
-    font-size: 0.72rem;
+    font-family: var(--heading);
+    font-size: 0.8rem;
     font-weight: 800;
-    color: var(--muted);
+    color: #fff;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.2s ease;
   }
   .tabbar .icon {
-    width: 24px;
-    height: 24px;
-    transition: transform 0.25s var(--ease-out);
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.4;
+    transition: transform 0.25s var(--bounce);
   }
   .tabbar a[aria-current="page"] {
-    color: var(--primary-strong);
+    color: var(--sky-side);
+  }
+  .tabbar .nav-pill {
+    background: #fff;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.08);
   }
   .tabbar a:active .icon {
     transform: scale(0.86);
@@ -4375,44 +4355,9 @@ kbd {
   }
 }
 
-/* With a mouse, glass catches the light: a soft glow follows the pointer across a card, and the
-   rim nearest the pointer lights up. main.tsx keeps --mx/--my on the card under the pointer. */
+/* With a mouse, clickable cards tilt a little toward the pointer (main.tsx keeps --rx/--ry on
+   the card under the pointer). */
 @media (hover: hover) and (pointer: fine) {
-  .card {
-    position: relative;
-    isolation: isolate;
-  }
-  .card::before,
-  .card::after {
-    content: "";
-    position: absolute;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-  }
-  .card::before {
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), var(--sheen), transparent 60%);
-  }
-  .card::after {
-    inset: -1px;
-    padding: 1px;
-    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--rim), transparent 70%);
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0);
-  }
-  .card:hover::before,
-  .card:hover::after {
-    opacity: 1;
-  }
-  /* Clickable cards tilt a little toward the pointer (--rx/--ry also come from main.tsx). */
   :is(.unit-card, .link-card, .class-card:not(.new-class), .tool-card, .studio-tile) {
     transition:
       transform 0.25s var(--ease-out),
@@ -4420,15 +4365,6 @@ kbd {
   }
   :is(.unit-card, .link-card, .class-card:not(.new-class), .tool-card, .studio-tile):hover {
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px);
-  }
-}
-
-@keyframes drift {
-  50% {
-    transform: translate3d(-2.5%, 1.5%, 0) scale(1.05);
-  }
-  100% {
-    transform: translate3d(2%, -2%, 0) scale(1.03) rotate(3deg);
   }
 }
 
@@ -5679,14 +5615,6 @@ kbd {
   background: linear-gradient(#5aa7e8, #a9d6f5 70%, #cfe9fa);
   cursor: text;
 }
-:root[data-theme="dark"] .rain-sky {
-  background: linear-gradient(#1b2b4a, #2c4670 70%, #3a5a86);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rain-sky {
-    background: linear-gradient(#1b2b4a, #2c4670 70%, #3a5a86);
-  }
-}
 .rain-word {
   position: absolute;
   z-index: 1;
@@ -5750,4 +5678,737 @@ kbd {
   .rain-input.off {
     animation: none;
   }
+}
+
+/* ==== The kids' look: Tara, the teacher's sidebar, play tiles and dashboards ==== */
+
+/* Tara bobs, blinks and flaps her ears. */
+.tara {
+  display: block;
+  overflow: visible;
+}
+.tara-full {
+  animation: tara-bob 3.4s ease-in-out infinite;
+}
+.tara-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tara-blink 5s infinite;
+}
+.tara-ear {
+  transform-box: fill-box;
+}
+.tara-ear-l {
+  transform-origin: 95% 50%;
+  animation: tara-ear-l 3.6s ease-in-out infinite;
+}
+.tara-ear-r {
+  transform-origin: 5% 50%;
+  animation: tara-ear-r 3.6s ease-in-out infinite;
+}
+@keyframes tara-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes tara-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes tara-ear-l {
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes tara-ear-r {
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+/* Toy-box colours: each tone sets a bright face (--tile) and a darker side (--tile-side). */
+.tone-orange {
+  --tile: var(--orange);
+  --tile-side: var(--orange-side);
+}
+.tone-blue,
+.tool-talk,
+.game-secret,
+.maths-clock {
+  --tile: var(--blue);
+  --tile-side: var(--blue-side);
+}
+.tone-green,
+.game-polite,
+.level-card:nth-child(1),
+.maths-race {
+  --tile: var(--green);
+  --tile-side: var(--green-side);
+}
+.tone-purple,
+.tool-draw,
+.game-story,
+.level-card:nth-child(3) {
+  --tile: var(--purple);
+  --tile-side: var(--purple-side);
+}
+.tone-pink,
+.game-book {
+  --tile: var(--pink);
+  --tile-side: var(--pink-side);
+}
+.tone-yellow,
+.game-puzzle,
+.level-card:nth-child(2) {
+  --tile: var(--yellow);
+  --tile-side: var(--yellow-side);
+}
+.tone-teal,
+.tool-typing,
+.maths-rain {
+  --tile: var(--teal);
+  --tile-side: var(--teal-side);
+}
+.tone-red,
+.maths-balloon {
+  --tile: var(--red);
+  --tile-side: var(--red-side);
+}
+.tool-games,
+.game-riddle {
+  --tile: var(--orange);
+  --tile-side: var(--orange-side);
+}
+
+/* ---- Teacher: the purple sidebar (wide screens) ---- */
+.sidebar {
+  display: none;
+}
+@media (min-width: 1000px) {
+  body:has(.sidebar) {
+    padding-left: 264px;
+  }
+  body:has(.sidebar) .topbar .brand,
+  body:has(.sidebar) .topbar .topnav {
+    display: none;
+  }
+  .sidebar {
+    position: fixed;
+    z-index: 25;
+    inset: 0 auto 0 0;
+    width: 264px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 26px 18px 0;
+    background: linear-gradient(180deg, #6d28d9, #5b21b6 70%, #4c1d95);
+    color: #fff;
+    overflow-y: auto;
+  }
+}
+.sidebar-brand {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+}
+.sidebar-logo {
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.15);
+}
+.sidebar-logo .tara {
+  margin-top: 14px;
+}
+.sidebar-brand strong {
+  margin-top: 6px;
+  font-family: var(--heading);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sidebar-role {
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--pink);
+  box-shadow: 0 3px 0 var(--pink-side);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.sidebar nav {
+  display: grid;
+  gap: 6px;
+}
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  color: rgb(255 255 255 / 0.9);
+  font-family: var(--heading);
+  font-size: 1.12rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.sidebar nav a:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.sidebar nav a[aria-current="page"] {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.sidebar nav .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+.sidebar-tara {
+  display: grid;
+  justify-items: center;
+  margin-top: auto;
+  padding-bottom: 18px;
+}
+
+/* ---- Teacher dashboard ---- */
+.wave {
+  display: inline-block;
+  color: var(--pink);
+  animation: float 2.4s ease-in-out infinite;
+}
+.kpi.has-icon {
+  position: relative;
+  justify-content: center;
+  min-height: 116px;
+  padding-left: 94px;
+}
+.kpi-icon {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tile) 14%, #fff);
+  color: var(--tile);
+  transform: translateY(-50%);
+}
+.kpi-icon .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.2;
+}
+.kpi.has-icon .kpi-value {
+  color: var(--tile-side);
+}
+.kpi.has-icon .kpi-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.bar-good span {
+  background: var(--good);
+}
+.quick-actions {
+  display: grid;
+  gap: 10px;
+}
+.quick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tile) 10%, #fff);
+  color: var(--tile-side);
+  font-family: var(--heading);
+  font-size: 1.08rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform 0.2s var(--bounce),
+    background-color 0.2s ease;
+}
+.quick .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+.quick .icon:last-child {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+}
+.quick:hover {
+  transform: translateX(4px);
+  background: color-mix(in srgb, var(--tile) 17%, #fff);
+}
+.class-tiles > :nth-child(4n + 1) .class-tile-badge {
+  background: var(--purple);
+}
+.class-tiles > :nth-child(4n + 2) .class-tile-badge {
+  background: var(--pink);
+}
+.class-tiles > :nth-child(4n + 3) .class-tile-badge {
+  background: var(--blue);
+}
+.class-tiles > :nth-child(4n + 4) .class-tile-badge {
+  background: var(--green);
+}
+.class-tile-badge {
+  border-radius: 16px;
+  font-family: var(--heading);
+}
+.class-roll {
+  margin-top: 20px;
+}
+.class-roll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.class-roll-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.35rem;
+}
+.class-roll-head h2 .icon {
+  width: 24px;
+  height: 24px;
+  color: var(--primary);
+}
+.roll-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roll-tabs button {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.roll-tabs button.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.roll-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 800;
+  text-decoration: none;
+}
+.roll {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 2px 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.roll li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.roll a {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 108px;
+  padding: 10px 4px;
+  border-radius: 20px;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s var(--bounce);
+}
+.roll a:hover {
+  background: var(--surface-2);
+  transform: translateY(-3px);
+}
+.roll strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roll .tag {
+  font-size: 0.75rem;
+}
+
+/* ---- Student home ---- */
+.kid-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  padding: 18px 26px;
+  background: linear-gradient(135deg, #fff8dc, #ffeef6 55%, #e8f7ff);
+  border-color: #fff0c2;
+}
+.tara-talk {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s var(--bounce);
+}
+.tara-talk:hover {
+  transform: rotate(-3deg) scale(1.03);
+}
+.tara-talk:active {
+  transform: scale(0.95);
+}
+.tara-talk-mic {
+  position: absolute;
+  right: 0;
+  bottom: 34px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 3px 0 var(--border),
+    0 6px 14px -6px rgb(42 34 84 / 0.4);
+  font-size: 1.15rem;
+}
+.tara-talk.talking .tara-talk-mic {
+  animation: listening 1.2s ease-out infinite;
+}
+.kid-hero-text {
+  flex: 1;
+  min-width: 220px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.kid-hero-text .bubble {
+  font-family: var(--heading);
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  line-height: 1.2;
+}
+.tap-hint {
+  margin: 0 0 0 14px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 2px solid;
+  background: #fff;
+  font-weight: 900;
+}
+.hero-chip.sun {
+  border-color: #ffd968;
+  color: #a86f00;
+}
+.hero-chip.red {
+  border-color: #ffb3b5;
+  color: #d1343a;
+}
+.hero-chip.purple {
+  border-color: #d8c6ff;
+  color: var(--primary-strong);
+}
+.kid-hero-me {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .kid-hero {
+    justify-content: center;
+    padding: 16px;
+  }
+  .kid-hero-me {
+    display: none;
+  }
+  .tara-talk .tara {
+    width: 104px;
+    height: auto;
+  }
+}
+.play-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 760px) {
+  .play-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+/* A chunky coloured tile: the name on top and a big picture, like a toy block. */
+.play-tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 6px;
+  aspect-ratio: 1 / 0.92;
+  padding: 14px 10px 12px;
+  border-radius: 28px;
+  background: var(--tile);
+  box-shadow:
+    0 7px 0 var(--tile-side),
+    0 18px 26px -16px var(--tile-side);
+  color: #fff;
+  text-decoration: none;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.25s var(--bounce),
+    box-shadow 0.12s ease;
+  animation: tile-pop 0.5s var(--bounce) backwards;
+}
+/* A shine in the corner, like a sticker. */
+.play-tile::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  width: 38%;
+  height: 16%;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+  transform: rotate(-12deg);
+}
+.play-tile strong {
+  position: relative;
+  font-family: var(--heading);
+  font-size: clamp(1.25rem, 2.6vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: 0 2px 0 var(--tile-side);
+}
+.play-emoji {
+  font-size: clamp(3.2rem, 8vw, 4.6rem);
+  line-height: 1;
+  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.18));
+  transition: transform 0.3s var(--bounce);
+}
+.play-tile:hover {
+  transform: translateY(-4px) rotate(-1.5deg);
+}
+.play-tile:hover .play-emoji {
+  transform: scale(1.12) rotate(6deg);
+}
+.play-tile:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--tile-side);
+}
+.play-grid > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.play-grid > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.play-grid > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.play-grid > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.play-grid > :nth-child(6) {
+  animation-delay: 250ms;
+}
+.play-grid > :nth-child(7) {
+  animation-delay: 300ms;
+}
+.play-grid > :nth-child(8) {
+  animation-delay: 350ms;
+}
+@keyframes tile-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-4deg);
+  }
+}
+.play-grid + .up-next {
+  margin-top: 30px;
+}
+.up-next h2 {
+  color: var(--orange-side);
+}
+.progress-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 20px;
+}
+.progress-side {
+  flex: 1;
+  min-width: 240px;
+  max-width: 380px;
+}
+.progress-side .week-dots {
+  margin-bottom: 14px;
+}
+/* Units cycle through the toy colours. */
+.unit-grid > :nth-child(4n + 1) {
+  --tile: var(--blue);
+}
+.unit-grid > :nth-child(4n + 2) {
+  --tile: var(--pink);
+}
+.unit-grid > :nth-child(4n + 3) {
+  --tile: var(--green);
+}
+.unit-grid > :nth-child(4n + 4) {
+  --tile: var(--orange);
+}
+.unit-card {
+  border: 3px solid color-mix(in srgb, var(--tile, var(--purple)) 30%, #fff);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--tile, var(--purple)) 30%, #fff);
+}
+.unit-card .unit-emoji {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tile, var(--purple)) 16%, #fff);
+}
+.unit-card h3 {
+  font-size: 1.35rem;
+}
+.unit-card .bar span {
+  background: var(--tile, var(--primary));
+}
+.badge {
+  border-radius: 22px;
+}
+.badge.earned {
+  box-shadow: 0 4px 0 #ffe08a;
+}
+.day {
+  font-family: var(--heading);
+}
+.day.on {
+  background: var(--pink);
+}
+
+/* ---- AI Studio, games and maths: coloured cards ---- */
+.studio-hero {
+  background: linear-gradient(135deg, #e6f6ff, #fff 70%);
+  border-color: #c6ecff;
+}
+.tool-card,
+.maths-game-card {
+  --tile: var(--purple);
+  --tile-side: var(--purple-side);
+  border: 3px solid color-mix(in srgb, var(--tile) 28%, #fff);
+  background: color-mix(in srgb, var(--tile) 7%, #fff);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--tile) 32%, #fff);
+}
+.tool-card h2,
+.maths-game-card h2 {
+  color: var(--tile-side);
+}
+.tool-emoji,
+.maths-game-emoji {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 24px;
+  background: var(--tile);
+  box-shadow: 0 4px 0 var(--tile-side);
+  font-size: 2.5rem;
+}
+.tool-stat {
+  color: var(--tile-side, var(--primary-strong));
+}
+.topic-btn.on {
+  box-shadow: 0 4px 0 #ddd0fb;
+}
+.chip {
+  background: #fff;
+}
+.topic-chips .chip {
+  border-color: #ffd968;
+  cursor: pointer;
+}
+.topic-chips .chip:hover:not(:disabled) {
+  background: var(--sun-soft);
+}
+
+/* ---- Storybook: the child and Tara on the adventure ---- */
+.story-cast {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.story-cast-intro {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.story-cast-intro .bubble {
+  font-family: var(--heading);
+  font-size: 1.3rem;
+}
+.page-cast {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  padding: 4px 8px 2px 4px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.85);
 }

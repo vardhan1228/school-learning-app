@@ -6,6 +6,7 @@ import { api } from "../../api";
 import { Link } from "../../router";
 import { useApp } from "../../state";
 import type { ClassDetail, NewAccount } from "../../types";
+import { Avatar } from "../Avatar";
 import { BackLink, ErrorBox, Icon, Page, Spinner, timeAgo } from "../ui";
 import { AddStudents, showMobile } from "./AddStudents";
 import { ClassHeader } from "./ClassHeader";
@@ -112,9 +113,7 @@ export function ClassPage({ classId }: { classId: string }) {
                   <tr key={s.id}>
                     <td>
                       <Link to={`/student/${s.id}`} className="student-cell">
-                        <span className="avatar avatar-sm" aria-hidden>
-                          {s.avatar}
-                        </span>
+                        <Avatar value={s.avatar} size="sm" />
                         <span>
                           {s.name}
                           <span className="small muted"> @{s.login}</span>

@@ -5,7 +5,9 @@ import { api } from "../../api";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { ChatTurn } from "../../types";
+import { Avatar } from "../Avatar";
 import { MicButton } from "../MicButton";
+import { Tara } from "../Tara";
 import { BackLink, Page } from "../ui";
 
 const TOPICS = [
@@ -73,7 +75,7 @@ export function TalkScreen() {
       <BackLink to="/studio" label="AI Studio" />
       <header className="talk-head">
         <span className="tutor-face" aria-hidden>
-          👩‍🏫
+          <Tara size={52} />
         </span>
         <div>
           <h1>Talk with Tara</h1>
@@ -93,10 +95,11 @@ export function TalkScreen() {
         <div className="chat talk-chat" aria-live="polite">
           {turns.map((t, i) => (
             <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
-              <span className="who" aria-hidden>
-                {t.role === "user" ? user.avatar : "👩‍🏫"}
+              <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
+                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
+                {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
                 {t.content}
                 {t.role === "assistant" && (
                   <button type="button" className="replay" onClick={() => void speak(t.content, { once: i > 0 })} aria-label="Hear it again">
@@ -108,8 +111,8 @@ export function TalkScreen() {
           ))}
           {busy && (
             <div className="bubble-row">
-              <span className="who" aria-hidden>
-                👩‍🏫
+              <span className="who who-tara" aria-hidden>
+                <Tara size={40} />
               </span>
               <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
                 <span />

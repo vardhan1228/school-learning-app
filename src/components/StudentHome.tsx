@@ -1,9 +1,13 @@
-// The student's home: hello with activity rings, stars and streak, what's next, units and badges.
-import type { CSSProperties } from "react";
+// The student's home: Tara says hello, big tiles for everything to do, what's next, progress
+// rings, units and badges.
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { Link } from "../router";
+import { speak, stopSpeaking } from "../speech";
 import { useApp } from "../state";
 import { KINDS, localDay, studentStats, unitProgress, XP_PER_LEVEL } from "../stats";
+import { Avatar } from "./Avatar";
+import { Tara } from "./Tara";
 import { Bar, CountUp, Page, Rings } from "./ui";
 
 function greeting(): string {
@@ -24,27 +28,86 @@ export function StudentHome() {
   const daysThisWeek = week.filter((d) => practised.has(d.key)).length;
   const maxStars = s.total * 3;
 
+  const first = user.name.split(" ")[0];
+  const hello = `${greeting()}, ${first}! What do you want to do today?`;
+  const [talking, setTalking] = useState(false);
+  useEffect(() => stopSpeaking, []);
+  const sayHello = () => {
+    setTalking(true);
+    void speak(hello, { once: true }).finally(() => setTalking(false));
+  };
+  const firstUnit = course.units[0];
+  const tiles = [
+    { to: next ? `/activity/${next.activity.id}` : firstUnit ? `/unit/${firstUnit.id}` : "/", name: "Lessons", emoji: "📖", tone: "orange" },
+    { to: "/studio/talk", name: "Talk to Tara", emoji: "💬", tone: "blue" },
+    { to: "/maths", name: "Maths games", emoji: "🎈", tone: "green" },
+    { to: "/studio/draw", name: "Drawing", emoji: "🖍️", tone: "purple" },
+    { to: "/studio/games/book", name: "Stories", emoji: "📚", tone: "pink" },
+    { to: "/studio/games/puzzle", name: "Puzzles", emoji: "🧩", tone: "yellow" },
+    { to: "/studio/typing", name: "Typing", emoji: "⌨️", tone: "teal" },
+    { to: "/studio/games", name: "Word games", emoji: "🎲", tone: "red" },
+  ];
+
   return (
     <Page>
-      <section className="hello card">
-        <span className="avatar avatar-lg" aria-hidden>
-          {user.avatar}
-        </span>
-        <div className="hello-text">
-          <h1>
-            {greeting()}, {user.name.split(" ")[0]}!
-          </h1>
-          <p className="muted">
-            You're in <strong>{user.className}</strong>
-          </p>
-          <div className="week-dots" aria-label="Days you practised this week">
-            {week.map((d) => (
-              <span key={d.key} className={`day ${practised.has(d.key) ? "on" : ""} ${d.today ? "today" : ""}`} title={d.key}>
-                {d.label}
-              </span>
-            ))}
+      <section className="kid-hero card">
+        <button type="button" className={talking ? "tara-talk talking" : "tara-talk"} onClick={sayHello} aria-label="Hear Tara say hello">
+          <Tara size={128} full />
+          <span className="tara-talk-mic" aria-hidden>
+            🔊
+          </span>
+        </button>
+        <div className="kid-hero-text">
+          <p className="bubble">{hello}</p>
+          <p className="tap-hint">Tap Tara to hear her!</p>
+          <div className="hero-chips">
+            <span className="hero-chip sun">
+              ⭐ <CountUp value={s.stars} /> stars
+            </span>
+            <span className="hero-chip red">
+              🔥 <CountUp value={s.streak} /> day streak
+            </span>
+            <span className="hero-chip purple">🚀 Level {s.level}</span>
           </div>
         </div>
+        <span className="kid-hero-me">
+          <Avatar value={user.avatar} size="lg" />
+          <span className="small">{user.className}</span>
+        </span>
+      </section>
+
+      <h2 className="kid-title">What do you want to do?</h2>
+      <section className="play-grid">
+        {tiles.map((t) => (
+          <Link key={t.name} to={t.to} className={`play-tile tone-${t.tone}`}>
+            <strong>{t.name}</strong>
+            <span className="play-emoji" aria-hidden>
+              {t.emoji}
+            </span>
+          </Link>
+        ))}
+      </section>
+
+      {next && (
+        <section className="up-next card">
+          <div>
+            <p className="eyebrow">{s.done === 0 ? "Start here" : s.done === s.total ? "Go for 3 stars" : "Up next"}</p>
+            <h2>
+              <span aria-hidden>{KINDS[next.activity.kind].emoji}</span> {next.activity.title}
+            </h2>
+            <p className="muted">
+              Unit {next.unit.unitNo} · Week {next.week.weekNo} · Period {next.period.periodNo}
+              {next.period.lab && " · 🎧 Lab day"}
+            </p>
+          </div>
+          <Link to={`/activity/${next.activity.id}`} className="btn btn-primary btn-lg">
+            Let's go! →
+          </Link>
+        </section>
+      )}
+
+      <h2 className="kid-title">My progress</h2>
+      <section className="card progress-card">
         <div className="ring-box">
           <Rings
             rings={[
@@ -71,98 +134,21 @@ export function StudentHome() {
             </li>
           </ul>
         </div>
-      </section>
-
-      <section className="stat-row">
-        <div className="stat card">
-          <span className="stat-emoji" aria-hidden>
-            ⭐
-          </span>
-          <strong>
-            <CountUp value={s.stars} />
-          </strong>
-          <span className="muted">stars</span>
-        </div>
-        <div className="stat card">
-          <span className="stat-emoji" aria-hidden>
-            🔥
-          </span>
-          <strong>
-            <CountUp value={s.streak} />
-          </strong>
-          <span className="muted">day streak</span>
-        </div>
-        <div className="stat card">
-          <span className="stat-emoji" aria-hidden>
-            🚀
-          </span>
-          <strong>Level {s.level}</strong>
+        <div className="progress-side">
+          <p className="label">This week</p>
+          <div className="week-dots" aria-label="Days you practised this week">
+            {week.map((d) => (
+              <span key={d.key} className={`day ${practised.has(d.key) ? "on" : ""} ${d.today ? "today" : ""}`} title={d.key}>
+                {d.label}
+              </span>
+            ))}
+          </div>
+          <p className="label">Level {s.level}</p>
           <Bar value={s.levelProgress} tone="sun" label={`${Math.round(s.levelProgress * XP_PER_LEVEL)} of ${XP_PER_LEVEL} points to the next level`} />
         </div>
-        <div className="stat card">
-          <span className="stat-emoji" aria-hidden>
-            ✅
-          </span>
-          <strong>
-            <CountUp value={s.done} />/{s.total}
-          </strong>
-          <span className="muted">activities</span>
-        </div>
       </section>
 
-      {next && (
-        <section className="up-next card">
-          <div>
-            <p className="eyebrow">{s.done === 0 ? "Start here" : s.done === s.total ? "Go for 3 stars" : "Up next"}</p>
-            <h2>
-              <span aria-hidden>{KINDS[next.activity.kind].emoji}</span> {next.activity.title}
-            </h2>
-            <p className="muted">
-              Unit {next.unit.unitNo} · Week {next.week.weekNo} · Period {next.period.periodNo}
-              {next.period.lab && " · 🎧 Lab day"}
-            </p>
-          </div>
-          <Link to={`/activity/${next.activity.id}`} className="btn btn-primary btn-lg">
-            Let's go! →
-          </Link>
-        </section>
-      )}
-
-      <h2 className="section-title">✨ AI Studio</h2>
-      <section className="studio-strip">
-        <Link to="/studio/talk" className="studio-tile card tool-talk">
-          <span aria-hidden>💬</span>
-          <strong>Talk with Tara</strong>
-        </Link>
-        <Link to="/studio/typing" className="studio-tile card tool-typing">
-          <span aria-hidden>⌨️</span>
-          <strong>Sentence Typing</strong>
-        </Link>
-        <Link to="/studio/draw" className="studio-tile card tool-draw">
-          <span aria-hidden>🎨</span>
-          <strong>Draw & Guess</strong>
-        </Link>
-        <Link to="/studio/games" className="studio-tile card tool-games">
-          <span aria-hidden>🎲</span>
-          <strong>AI Games</strong>
-        </Link>
-      </section>
-
-      <Link to="/maths" className="card maths-banner">
-        <span className="maths-banner-emoji" aria-hidden>
-          🔢
-        </span>
-        <span className="maths-banner-text">
-          <span className="ai-tag">✨ AI games</span>
-          <strong>Maths & Typing Games</strong>
-          <span className="muted small">Balloon Pop, Beat the Clock, Maths Race and Word Rain</span>
-        </span>
-        <span className="maths-banner-icons" aria-hidden>
-          🎈⏱️🏎️🌧️
-        </span>
-      </Link>
-
-      <h2 className="section-title">My lessons</h2>
+      <h2 className="kid-title">My lessons</h2>
       <section className="unit-grid">
         {course.units.map((unit) => {
           const up = unitProgress(unit, progress);
@@ -185,7 +171,7 @@ export function StudentHome() {
         })}
       </section>
 
-      <h2 className="section-title">My badges</h2>
+      <h2 className="kid-title">My badges</h2>
       <section className="badge-grid">
         {s.badges.map((b) => (
           <div key={b.id} className={b.earned ? "badge earned" : "badge"} title={b.how}>

@@ -10,7 +10,9 @@ import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { ChatTurn, GameKind, GameRecord, GameState, StoryLine, Talked } from "../../types";
+import { Avatar } from "../Avatar";
 import { MicButton } from "../MicButton";
+import { Tara } from "../Tara";
 import { BackLink, Bar, Confetti, ErrorBox, Page, Spinner, timeAgo } from "../ui";
 import { PuzzleGame } from "./Puzzle";
 import { StoryBook } from "./StoryBook";
@@ -409,10 +411,11 @@ function TalkGame({ game }: { game: GameKind }) {
         <div className="chat talk-chat">
           {turns.map((t, i) => (
             <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
-              <span className="who" aria-hidden>
-                {t.role === "user" ? user.avatar : "👩‍🏫"}
+              <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
+                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
+                {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
                 {t.content}
                 {t.role === "assistant" && (
                   <button type="button" className="replay" onClick={() => void speak(t.content, { once: true })} aria-label="Hear it again">
@@ -424,8 +427,8 @@ function TalkGame({ game }: { game: GameKind }) {
           ))}
           {busy && g && (
             <div className="bubble-row">
-              <span className="who" aria-hidden>
-                👩‍🏫
+              <span className="who who-tara" aria-hidden>
+                <Tara size={40} />
               </span>
               <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
                 <span />

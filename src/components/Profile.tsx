@@ -1,12 +1,11 @@
-// The student's profile: animal, class, and all their badges.
+// The student's profile: their picture, class, and all their badges.
 import { useState, type FormEvent } from "react";
 
 import { api } from "../api";
 import { useApp } from "../state";
 import { studentStats } from "../stats";
+import { Avatar, AvatarPicker } from "./Avatar";
 import { BackLink, Page } from "./ui";
-
-export const AVATARS = ["🦁", "🐼", "🐯", "🦊", "🐨", "🐸", "🐵", "🦄", "🐰", "🐧", "🐙", "🦖"];
 
 export function Profile() {
   const { user, setUser, course, progress, days, studio } = useApp();
@@ -35,7 +34,7 @@ export function Profile() {
     try {
       setUser((await api.setAvatar(avatar)).user);
     } catch {
-      // The old animal stays.
+      // The old picture stays.
     }
   };
 
@@ -43,9 +42,7 @@ export function Profile() {
     <Page>
       <BackLink to="/" label="Home" />
       <section className="card profile">
-        <span className="avatar avatar-xl" aria-hidden>
-          {user.avatar}
-        </span>
+        <Avatar value={user.avatar} size="xl" />
         <div>
           <h1>{user.name}</h1>
           <p className="muted">
@@ -58,14 +55,8 @@ export function Profile() {
       </section>
 
       <section className="card">
-        <h2>My animal</h2>
-        <div className="avatar-grid">
-          {AVATARS.map((a) => (
-            <button key={a} type="button" className={a === user.avatar ? "avatar-pick on" : "avatar-pick"} onClick={() => void pickAvatar(a)} aria-pressed={a === user.avatar} aria-label={`Animal ${a}`}>
-              {a}
-            </button>
-          ))}
-        </div>
+        <h2>My picture</h2>
+        <AvatarPicker value={user.avatar} onPick={(a) => void pickAvatar(a)} />
       </section>
 
       <section className="card">

@@ -1,12 +1,14 @@
 // A teacher's dashboard: today across all their classes (attendance, the 30-day rate, latest exam
-// averages), which classes still need attendance today, and every class with its shortcuts.
+// averages), quick actions, which classes still need attendance today, every class with its
+// shortcuts, and today's attendance for one class as a row of faces.
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "../../api";
 import { Link } from "../../router";
 import { useApp } from "../../state";
-import type { ClassSummary } from "../../types";
-import { ErrorBox, Icon, Page, Spinner } from "../ui";
+import type { AttendanceMonth, ClassSummary } from "../../types";
+import { Avatar } from "../Avatar";
+import { Bar, ErrorBox, Icon, Page, Spinner } from "../ui";
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -82,7 +84,7 @@ export function TeacherHome() {
         <div>
           <p className="eyebrow">{today}</p>
           <h1>
-            {greeting()}, {callName(user.name)}
+            {greeting()}, {callName(user.name)} <span className="wave" aria-hidden>💜</span>
           </h1>
           <p className="muted">{classes ? `${list.length} ${list.length === 1 ? "class" : "classes"} · ${students} ${students === 1 ? "student" : "students"}` : " "}</p>
         </div>
@@ -99,27 +101,40 @@ export function TeacherHome() {
       {classes && (
         <>
           <section className="kpi-row" aria-label="Today">
-            <div className="card kpi">
-              <span className="kpi-label">Present today</span>
-              <strong className="kpi-value">{markedToday ? presentToday : "—"}</strong>
-              <span className="kpi-sub">{markedToday ? `of ${markedToday} marked · ${pct(presentToday, markedToday)}` : "Attendance not taken yet"}</span>
-            </div>
-            <div className="card kpi">
-              <span className="kpi-label">Attendance, 30 days</span>
-              <strong className="kpi-value">{pct(present30, marked30)}</strong>
-              <span className="kpi-sub">{marked30 ? `${present30} of ${marked30} student-days` : "No attendance yet"}</span>
-            </div>
-            <div className="card kpi">
-              <span className="kpi-label">Latest exams</span>
-              <strong className="kpi-value">{examAvg === null ? "—" : `${Math.round(examAvg)}%`}</strong>
-              <span className="kpi-sub">{examPcts.length ? `Class average, ${examPcts.length} ${examPcts.length === 1 ? "class" : "classes"}` : "No marks yet"}</span>
-            </div>
-            <div className="card kpi">
+            <div className="card kpi has-icon tone-purple">
+              <span className="kpi-icon" aria-hidden>
+                <Icon name="classes" />
+              </span>
               <span className="kpi-label">Students</span>
               <strong className="kpi-value">{students}</strong>
               <span className="kpi-sub">
                 in {list.length} {list.length === 1 ? "class" : "classes"}
               </span>
+            </div>
+            <div className="card kpi has-icon tone-green">
+              <span className="kpi-icon" aria-hidden>
+                <Icon name="calendar" />
+              </span>
+              <span className="kpi-label">Present today</span>
+              <strong className="kpi-value">{markedToday ? `${presentToday}/${markedToday}` : "—"}</strong>
+              <span className="kpi-sub">{markedToday ? `${pct(presentToday, markedToday)} present` : "Attendance not taken yet"}</span>
+              {markedToday > 0 && <Bar value={presentToday / markedToday} tone="good" label={`${presentToday} of ${markedToday} present`} />}
+            </div>
+            <div className="card kpi has-icon tone-pink">
+              <span className="kpi-icon" aria-hidden>
+                <Icon name="check" />
+              </span>
+              <span className="kpi-label">Attendance, 30 days</span>
+              <strong className="kpi-value">{pct(present30, marked30)}</strong>
+              <span className="kpi-sub">{marked30 ? `${present30} of ${marked30} student-days` : "No attendance yet"}</span>
+            </div>
+            <div className="card kpi has-icon tone-blue">
+              <span className="kpi-icon" aria-hidden>
+                <Icon name="clipboard" />
+              </span>
+              <span className="kpi-label">Latest exams</span>
+              <strong className="kpi-value">{examAvg === null ? "—" : `${Math.round(examAvg)}%`}</strong>
+              <span className="kpi-sub">{examPcts.length ? `Class average, ${examPcts.length} ${examPcts.length === 1 ? "class" : "classes"}` : "No marks yet"}</span>
             </div>
           </section>
 
@@ -186,6 +201,32 @@ export function TeacherHome() {
 
             <aside className="dash-side">
               <section className="card">
+                <h2>
+                  <span aria-hidden>⚡</span> Quick actions
+                </h2>
+                <nav className="quick-actions">
+                  {(toTake[0] ?? list[0]) && (
+                    <Link to={`/class/${(toTake[0] ?? list[0]).id}/attendance`} className="quick tone-green">
+                      <Icon name="calendar" /> Mark attendance <Icon name="arrow" />
+                    </Link>
+                  )}
+                  {list[0] && (
+                    <Link to={`/class/${list[0].id}`} className="quick tone-purple">
+                      <Icon name="plus" /> Add students <Icon name="arrow" />
+                    </Link>
+                  )}
+                  {list[0] && (
+                    <Link to={`/class/${list[0].id}/marks`} className="quick tone-pink">
+                      <Icon name="clipboard" /> Enter marks <Icon name="arrow" />
+                    </Link>
+                  )}
+                  <Link to="/plans" className="quick tone-blue">
+                    <Icon name="book" /> Lesson plans <Icon name="arrow" />
+                  </Link>
+                </nav>
+              </section>
+
+              <section className="card">
                 <h2>Today's attendance</h2>
                 {list.length === 0 ? (
                   <p className="muted small">Your classes will show here.</p>
@@ -250,8 +291,61 @@ export function TeacherHome() {
               </section>
             </aside>
           </div>
+
+          {list.some((c) => c.students > 0) && <ClassRoll classes={list.filter((c) => c.students > 0)} />}
         </>
       )}
     </Page>
+  );
+}
+
+// Today's attendance for one class as a row of faces, like a class photo. Tabs switch class.
+function ClassRoll({ classes }: { classes: ClassSummary[] }) {
+  const [classId, setClassId] = useState(classes[0].id);
+  const [month, setMonth] = useState<AttendanceMonth | null>(null);
+  const today = new Date().toLocaleDateString("en-CA");
+  useEffect(() => {
+    setMonth(null);
+    api.attendance(classId, today.slice(0, 7)).then(setMonth, () => setMonth(null));
+  }, [classId, today]);
+  const status = new Map(month?.marks.filter((m) => m.day === today).map((m) => [m.studentId, m.status]));
+  return (
+    <section className="card class-roll">
+      <header className="class-roll-head">
+        <h2>
+          <Icon name="classes" /> Class attendance
+        </h2>
+        {classes.length > 1 && (
+          <div className="roll-tabs" role="tablist" aria-label="Class">
+            {classes.map((c) => (
+              <button key={c.id} type="button" role="tab" aria-selected={c.id === classId} className={c.id === classId ? "on" : ""} onClick={() => setClassId(c.id)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <Link to={`/class/${classId}/attendance`} className="roll-link">
+          View attendance <Icon name="arrow" />
+        </Link>
+      </header>
+      {!month ? (
+        <Spinner />
+      ) : (
+        <ul className="roll">
+          {month.students.map((st) => {
+            const s = status.get(st.id);
+            return (
+              <li key={st.id}>
+                <Link to={`/student/${st.id}`}>
+                  <Avatar value={st.avatar} size="lg" />
+                  <strong>{st.name.split(" ")[0]}</strong>
+                  <span className={s === "present" ? "tag good" : s === "absent" ? "tag bad" : "tag"}>{s === "present" ? "Present" : s === "absent" ? "Absent" : "Not marked"}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

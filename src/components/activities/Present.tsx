@@ -8,6 +8,7 @@ import { sounds } from "../../sounds";
 import { speak } from "../../speech";
 import type { Activity, Feedback, Finish } from "../../types";
 import { MicButton, SpeakButton } from "../MicButton";
+import { Tara } from "../Tara";
 
 export function Present({ activity, onFinish }: { activity: Activity<"present">; onFinish: Finish }) {
   const { prompt, example, hints, targets, min, tutor } = activity.data;
@@ -81,7 +82,7 @@ export function Present({ activity, onFinish }: { activity: Activity<"present">;
       {said && (asking || feedback || tutorError || !tutor) && (
         <div className="tara-card" aria-live="polite">
           <span className="tutor-face" aria-hidden>
-            👩‍🏫
+            <Tara size={52} />
           </span>
           <div>
             {asking && <p className="muted">Tara is listening to your talk…</p>}

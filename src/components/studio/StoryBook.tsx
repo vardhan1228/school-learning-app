@@ -10,6 +10,8 @@ import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { GameState } from "../../types";
+import { Avatar } from "../Avatar";
+import { Tara } from "../Tara";
 import { BackLink, Confetti, ErrorBox, Page, Spinner } from "../ui";
 
 const THEMES = [
@@ -180,6 +182,11 @@ export function StoryBook({ gameId }: { gameId?: string }) {
         ) : (
           !gameId && (
             <section className="card">
+              <div className="story-cast story-cast-intro">
+                <Avatar value={user.avatar} size="xl" />
+                <Tara size={92} full />
+                <p className="bubble">You and me in a story, {user.name.split(" ")[0]}! Where shall we go?</p>
+              </div>
               <h2>What should the story be about?</h2>
               <div className="theme-grid">
                 {THEMES.map((t) => (
@@ -216,7 +223,11 @@ export function StoryBook({ gameId }: { gameId?: string }) {
                 <BookImage gameId={g.id} page={1} state={painted[1]} onState={(s) => setPainted((p) => ({ ...p, 1: s }))} />
               </div>
               <div className="book-words">
-                <p className="eyebrow">A story for {first}</p>
+                <div className="story-cast" aria-hidden>
+                  <Avatar value={user.avatar} size="xl" />
+                  <Tara size={92} full />
+                </div>
+                <p className="eyebrow">Starring {first} and Tara</p>
                 <h2 className="book-title">{g.title}</h2>
                 <p className="muted small">Written by Tara · {PAGES} pages</p>
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => go(1)}>
@@ -232,6 +243,10 @@ export function StoryBook({ gameId }: { gameId?: string }) {
                   {g.pages[page - 1].emoji}
                 </span>
                 <BookImage gameId={g.id} page={page} state={painted[page]} onState={(s) => setPainted((p) => ({ ...p, [page]: s }))} />
+                <span className="page-cast" aria-hidden>
+                  <Avatar value={user.avatar} size="md" />
+                  <Tara size={44} />
+                </span>
               </div>
               <div className="book-words">
                 <p className="book-text">

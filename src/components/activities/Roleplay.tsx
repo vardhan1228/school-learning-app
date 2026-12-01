@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { average, similarity, starsFor } from "../../score";
 import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
+import { useApp } from "../../state";
 import type { Activity, Finish } from "../../types";
+import { Avatar } from "../Avatar";
 import { MicButton, SpeakButton } from "../MicButton";
+import { Tara } from "../Tara";
 import { Stars } from "../ui";
 import { Marks } from "./Repeat";
 
 export function Roleplay({ activity, onFinish }: { activity: Activity<"roleplay">; onFinish: Finish }) {
   const { roles, lines } = activity.data;
+  const { user } = useApp();
   const [mine, setMine] = useState<"A" | "B" | null>(null);
   const [index, setIndex] = useState(0);
   const [scores, setScores] = useState<Record<number, number>>({});
@@ -82,8 +86,8 @@ export function Roleplay({ activity, onFinish }: { activity: Activity<"roleplay"
           const me = l.speaker === mine;
           return (
             <div key={i} className={me ? "bubble-row me" : "bubble-row"}>
-              <span className="who" aria-hidden>
-                {me ? "🧒" : "👩‍🏫"}
+              <span className={me ? "who" : "who who-tara"} aria-hidden>
+                {me ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
               </span>
               <div className={me ? "chat-bubble me" : "chat-bubble"}>
                 <span className="speaker">{me ? `You (${roles[l.speaker!]})` : `Tara (${roles[l.speaker!]})`}</span>

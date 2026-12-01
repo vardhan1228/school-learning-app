@@ -3,7 +3,8 @@ import { useState, type FormEvent } from "react";
 
 import { api } from "../api";
 import type { User } from "../types";
-import { BrandName } from "./ui";
+import { Avatar } from "./Avatar";
+import { BrandMark, BrandName } from "./ui";
 
 export function JoinClass({ user, onJoined, onSignOut }: { user: User; onJoined: (user: User) => void; onSignOut: () => void }) {
   const [code, setCode] = useState("");
@@ -26,14 +27,10 @@ export function JoinClass({ user, onJoined, onSignOut }: { user: User; onJoined:
     <main className="join-gate">
       <form className="card join-card" onSubmit={join}>
         <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            ✦
-          </span>
+          <BrandMark />
           <BrandName />
         </div>
-        <span className="avatar avatar-xl" aria-hidden>
-          {user.avatar}
-        </span>
+        <Avatar value={user.avatar} size="xl" />
         <h1>Hi {user.name.split(" ")[0]}! Join your class</h1>
         <p className="muted">Type the class code your teacher gave you. Then you can start your lessons.</p>
         <input

@@ -6,6 +6,7 @@ import { api } from "../../api";
 import { Link } from "../../router";
 import { localDay } from "../../stats";
 import type { AttendanceMonth, AttendanceStatus } from "../../types";
+import { Avatar } from "../Avatar";
 import { BackLink, ErrorBox, Page, Spinner } from "../ui";
 import { ClassHeader } from "./ClassHeader";
 
@@ -219,9 +220,7 @@ export function AttendancePage({ classId }: { classId: string }) {
                 return (
                   <li key={s.id} className={status ? `att-row ${status}` : "att-row"}>
                     <Link to={`/student/${s.id}`} className="student-cell">
-                      <span className="avatar avatar-sm" aria-hidden>
-                        {s.avatar}
-                      </span>
+                      <Avatar value={s.avatar} size="sm" />
                       <span>
                         {s.name}
                         <span className="small muted"> @{s.login}</span>
