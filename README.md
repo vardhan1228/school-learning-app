@@ -7,12 +7,11 @@ It runs as one Cloudflare Worker:
 - **React app** (`src/`, built into `dist/`): the student and teacher screens.
 - **API** (`worker/`, at `/api/*`): accounts, lessons, progress, voice, tutor.
 - **Cloudflare D1** (`school-learning-db`): all the data. That covers accounts, sessions, classes, the lesson plans, the activities, every attempt, the best stars per activity, chats with Tara, typing results, drawings, rate limits, and the cached tutor voice.
-- **ElevenLabs** (the `ELEVENLABS_API_KEY` secret, `worker/eleven.ts`) gives Tara her voice: `eleven_flash_v2_5` with "Laura" (young, bright, female), slightly slow for children, streamed as MP3. Set the `ELEVENLABS_VOICE_ID` var for another voice. Without the key, or if ElevenLabs fails (out of credits, say), Groq's voice speaks instead.
+- **ElevenLabs** (the `ELEVENLABS_API_KEY` secret, `worker/eleven.ts`) gives Tara her voice: `eleven_flash_v2_5` with "Laura" (young, bright, female), slightly slow for children, streamed as MP3. Set the `ELEVENLABS_VOICE_ID` var for another voice. It is her only voice: there is no browser or Groq voice. Without the key, or when ElevenLabs fails (out of credits, say), Tara stays quiet, and the app reports why to the Worker's logs (`POST /api/voice-log`, "voice not played").
 - **Groq** (the `GROQ_API_KEY` secret, `worker/groq.ts`) does all the thinking:
   - `openai/gpt-oss-120b` (reasoning "low") chats, writes stories and game replies and gives Tara's feedback: about 0.5 to 1 s a reply (a story in about 1.3 s).
   - `qwen/qwen3.8-27b` looks at drawings (about 0.7 s).
   - `whisper-large-v3-turbo` turns what the child said into text (about 0.3 s).
-  - `canopylabs/orpheus-v1-english` is Tara's backup voice ("hannah", female), said in pieces of up to 190 characters and streamed as WAV. It works only after the Groq org admin accepts its terms at https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english; until then it answers 400 and the browser's female voice speaks.
   - Groq can't make pictures: the Picture Puzzle draws its scene in the browser, and storybook pages show their emoji (books painted earlier keep their pictures).
 - **Cost saving:** lines that come up again (lesson lines, storybook pages, the puzzle's opening and captions) are saved in D1 once they've all arrived, so they're only made once for every student; chat and game replies, which never repeat, aren't saved. Each student has daily limits.
 
@@ -52,8 +51,8 @@ It runs as one Cloudflare Worker:
 - **🌧️ Word Rain** (typing): 20 words fall from the sky, a little faster each time; type each one before it lands, and 3 on the ground ends the round. LKG types letters, UKG 3-letter words, and the words get longer up to Class 4.
 - Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
 
-- **When Groq says no** (429: too many requests or the day's limit), Tara says "Tara is resting right now", and her voice falls back to the browser's best female voice.
-- **Tara's voice:** ElevenLabs "Laura", then Orpheus "hannah" (both female). The app fetches each whole clip and plays it on one shared player that the first tap unlocks, so phones (iPhone Safari especially) let Tara talk after an AI reply arrives; if a clip fails or takes over 20 s, the browser voice says it. The browser backup voice is always a female English one (Indian English first), never a male or novelty voice.
+- **When Groq says no** (429: too many requests or the day's limit), Tara says "Tara is resting right now".
+- **Tara's voice:** ElevenLabs "Laura" (female), nothing else. The app fetches each whole clip and plays it through Web Audio, which the first tap anywhere starts, so phones and Safari let Tara talk after an AI reply arrives (an `<audio>` player, also unlocked by that tap, is the backup; it loops silence while she talks so iPhones on silent still play her). "Slow" asks ElevenLabs for its slowest reading.
 - **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.1 s after the child stops talking in chat and games.
 
 **Teachers**
@@ -104,7 +103,7 @@ worker/index.ts     API router + daily clean-up cron
 worker/auth.ts      sign-up, sign-in, sessions (PBKDF2 passwords, httpOnly cookie)
 worker/learn.ts     course, progress, attempts
 worker/teacher.ts   classes, class progress, student history
-worker/groq.ts      every Groq call: chat, drawings, hearing, backup voice (WAV)
+worker/groq.ts      every Groq call: chat, drawings, hearing
 worker/eleven.ts    Tara's voice through ElevenLabs (MP3)
 worker/voice.ts     what the child said, Tara's voice (cached in D1), Tara's feedback
 worker/studio.ts    AI Studio: chat, typing results, drawings + vision guess

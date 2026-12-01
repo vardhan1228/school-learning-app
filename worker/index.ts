@@ -15,7 +15,7 @@
 //   GET  /api/progress   the student's stars per activity and practice days
 //   POST /api/attempts   save a try at an activity
 //   POST /api/transcribe what the student said      GET /api/speak?text=  Tara's voice (MP3)
-//   POST /api/tutor      Tara's feedback on a presentation
+//   POST /api/tutor      Tara's feedback on a presentation   POST /api/voice-log  a line that didn't play
 //   POST /api/talk       chat with Tara         POST /api/typing  a typed sentence's result
 //   GET  /api/studio     typing records, drawings, chat count
 //   GET|POST /api/games  finished games | start Picture Puzzle, Guess My Secret, Storybook or Talking with Parents
@@ -37,7 +37,7 @@ import { parentHome } from "./parent";
 import { bookPage, gameImage, getGame, keepPicture, listGames, playGame, startGame } from "./games";
 import { deleteDrawing, drawingImage, saveDrawing, saveTyping, studio, talk } from "./studio";
 import { addStudents, classDetail, createClass, deleteStudent, listClasses, removeStudent, resetStudentPassword, setParentPhone, studentDetail } from "./teacher";
-import { speak, transcribe, tutor } from "./voice";
+import { speak, transcribe, tutor, voiceLog } from "./voice";
 
 async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
@@ -74,6 +74,8 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return transcribe(request, env, await requireUser(request, env));
     case "GET speak":
       return speak(env, await requireUser(request, env), url, ctx);
+    case "POST voice-log":
+      return voiceLog(request, await requireUser(request, env));
     case "POST tutor":
       return tutor(request, env, await requireUser(request, env));
     case "POST talk":

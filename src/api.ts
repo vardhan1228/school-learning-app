@@ -62,7 +62,7 @@ export const api = {
     form.append("audio", audio, "speech.wav");
     return (await call<{ text: string }>("transcribe", { method: "POST", body: form })).text;
   },
-  speakUrl: (text: string, once = false) => `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}`,
+  speakUrl: (text: string, { once = false, slow = false } = {}) => `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}`,
   tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
 
   talk: (message: string, history: ChatTurn[]) => post<{ reply: string }>("talk", { message, history }),

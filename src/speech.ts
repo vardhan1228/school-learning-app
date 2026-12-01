@@ -125,21 +125,24 @@ async function toWav(blob: Blob): Promise<Blob> {
   return new Blob([view], { type: "audio/wav" });
 }
 
-// ---- Sound on phones ------------------------------------------------------------------------
+// ---- Tara's voice ---------------------------------------------------------------------------
 
-// Phones only let a page make sound that a tap started. So the first tap anywhere starts one
-// shared AudioContext (for the mic's meter) and plays a moment of silence on Tara's one player;
-// from then on she can talk, and the mic can listen, whenever the app likes, such as right after
-// an AI reply arrives. A new player for each line would be blocked again.
+// Tara speaks only with her ElevenLabs voice. Each clip is fetched whole, then played through the
+// page's Web Audio engine. Phones and Safari only let a page make sound that a tap started, so
+// the first tap anywhere starts that engine; from then on Tara can talk whenever the app likes,
+// such as right after an AI reply arrives. If Web Audio can't play a clip, one shared <audio>
+// player (also unlocked by the first tap) plays it instead.
 const player = typeof Audio !== "undefined" ? new Audio() : null;
 let shared: AudioContext | undefined;
 let unlocked = false;
 let quiet = "";
 
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 function audioContext(): AudioContext | undefined {
   try {
     if (!shared || shared.state === "closed") shared = new AudioContext();
-    if (shared.state === "suspended") void shared.resume();
+    if (shared.state !== "running") void shared.resume().catch(() => {});
     return shared;
   } catch {
     return undefined;
@@ -169,177 +172,187 @@ function silence(): string {
   return quiet;
 }
 
+// Every tap starts the Web Audio engine if it isn't running (browsers can pause it again), and
+// the first plays a moment of silence on the player to unlock it too.
 function unlock(): void {
   audioContext();
-  if (!player || unlocked) return;
-  // Already talking: the player works.
-  if (!player.paused) {
-    unlocked = true;
-    return;
-  }
+  if (!player || unlocked || !player.paused) return;
   player.src = silence();
   player.play().then(
     () => {
       unlocked = true;
     },
-    () => {},
+    // Cut short by Tara starting to talk: the tap still unlocked it.
+    (e: unknown) => {
+      if (e instanceof DOMException && e.name === "AbortError") unlocked = true;
+    },
   );
 }
 if (typeof document !== "undefined") {
-  for (const type of ["pointerup", "touchend", "keydown"]) document.addEventListener(type, unlock, { capture: true, passive: true });
+  for (const type of ["touchstart", "touchend", "mousedown", "pointerup", "click", "keydown"]) document.addEventListener(type, unlock, { capture: true, passive: true });
 }
 
-// ---- Tara's voice ---------------------------------------------------------------------------
+// iPhones mute Web Audio while the ring switch is on silent, unless an <audio> player is playing
+// too; so the player loops silence while Tara talks.
+function ringSwitch(on: boolean): void {
+  if (!player || !unlocked) return;
+  if (!on) {
+    player.loop = false;
+    player.pause();
+    return;
+  }
+  player.src = silence();
+  player.loop = true;
+  player.play().catch(() => {});
+}
 
 // Each speak() is a new line; a newer line, or stopSpeaking(), ends the one before.
 let line = 0;
 let endLine: ((finished: boolean) => void) | null = null;
 let loading: AbortController | null = null;
+let source: AudioBufferSourceNode | null = null;
 
 export function stopSpeaking(): void {
   line++;
   loading?.abort();
   loading = null;
+  const node = source;
+  source = null;
+  try {
+    node?.stop();
+  } catch {
+    // never started
+  }
   player?.pause();
-  if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
   endLine?.(false);
 }
 
-// Tara is a woman with a smooth, warm voice. The browser's voices, best first: the natural-sounding
-// female ones on Edge and Windows (Indian English first), Apple's, Google's; never a male voice.
-const FEMALE_VOICES = [
-  "neerja",
-  "tara",
-  "aria",
-  "jenny",
-  "ava",
-  "emma",
-  "sonia",
-  "libby",
-  "natasha",
-  "heera",
-  "veena",
-  "isha",
-  "samantha",
-  "allison",
-  "susan",
-  "karen",
-  "moira",
-  "tessa",
-  "serena",
-  "fiona",
-  "kate",
-  "victoria",
-  "zoe",
-  "zira",
-  "flo",
-  "shelley",
-  "sandy",
-  "google uk english female",
-  "google us english",
-  "female",
-];
-// Male voices, and Apple's joke voices (bells, bubbles…), are never Tara.
-const NOT_TARA = /\b(bad news|good news|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|kathy)\b/i;
-const MALE_VOICES = /\b(male|aman|rishi|prabhat|ravi|hemant|daniel|alex|fred|tom|aaron|arthur|gordon|oliver|david|mark|guy|ryan|george|james|thomas|eddy|reed|rocko|grandpa|ralph|junior|albert|bruce)\b/i;
-
-function score(v: SpeechSynthesisVoice): number {
-  const name = v.name.toLowerCase();
-  if (NOT_TARA.test(name) || (MALE_VOICES.test(name) && !/female/.test(name))) return -1;
-  const rank = FEMALE_VOICES.findIndex((f) => name.includes(f));
-  return (rank >= 0 ? 200 - rank * 5 : 0) + (/natural|online|neural|enhanced|premium/.test(name) ? 60 : 0) + (v.lang === "en-IN" ? 15 : 0) + (v.localService ? 0 : 5);
+// Tells the Worker's logs why a line couldn't be played, so it can be fixed.
+function report(why: unknown): void {
+  try {
+    navigator.sendBeacon?.("/api/voice-log", String(why instanceof Error ? `${why.name}: ${why.message}` : why).slice(0, 300));
+  } catch {
+    // only a report
+  }
 }
 
-let chosen: SpeechSynthesisVoice | null = null;
-function taraVoice(): SpeechSynthesisVoice | null {
-  if (chosen) return chosen;
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en") && score(v) >= 0);
-  chosen = voices.sort((a, b) => score(b) - score(a))[0] ?? null;
-  return chosen;
-}
-// Voices arrive a moment after the page loads in some browsers.
-if (typeof speechSynthesis !== "undefined") {
-  speechSynthesis.getVoices();
-  speechSynthesis.addEventListener?.("voiceschanged", () => {
-    chosen = null;
+type Progress = ((fraction: number) => void) | undefined;
+
+// Plays a clip through Web Audio: true when it ends, false if it was stopped.
+async function playWeb(clip: Blob, me: number, onProgress: Progress): Promise<boolean> {
+  const context = audioContext();
+  if (!context) throw new Error("no Web Audio");
+  if (context.state !== "running") await Promise.race([context.resume().catch(() => {}), wait(300)]);
+  if (context.state !== "running") throw new Error(`Web Audio is ${context.state}`);
+  const buffer = await context.decodeAudioData(await clip.arrayBuffer());
+  if (me !== line) return false;
+  return new Promise((done) => {
+    const node = context.createBufferSource();
+    node.buffer = buffer;
+    node.connect(context.destination);
+    source = node;
+    ringSwitch(true);
+    const began = context.currentTime;
+    node.onended = () => {
+      if (source === node) {
+        source = null;
+        ringSwitch(false);
+      }
+      const finished = me === line;
+      if (finished) onProgress?.(1);
+      done(finished);
+    };
+    node.start();
+    if (onProgress) {
+      const tick = () => {
+        if (source !== node) return;
+        onProgress(Math.min(1, (context.currentTime - began) / buffer.duration));
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
   });
 }
 
-// The browser's own voice, for when the Worker can't speak (offline, or the day's AI is used up).
-function browserSpeak(text: string, slow: boolean, onProgress?: (fraction: number) => void): Promise<void> {
-  if (typeof speechSynthesis === "undefined") return Promise.resolve();
-  return new Promise((resolve) => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = taraVoice();
-    u.lang = u.voice?.lang ?? "en-IN";
-    // A touch higher and unhurried, so even a plain voice sounds gentle.
-    u.pitch = 1.1;
-    u.rate = slow ? 0.65 : 0.92;
-    u.onboundary = (e) => onProgress?.(e.charIndex / text.length);
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    speechSynthesis.speak(u);
+// Plays a clip on the <audio> player: true when it ends, false if it was stopped.
+function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boolean> {
+  const audio = player;
+  if (!audio) return Promise.reject(new Error("no audio player"));
+  return new Promise((done, fail) => {
+    const url = URL.createObjectURL(clip);
+    const clear = () => {
+      audio.onended = audio.onerror = audio.onpause = null;
+      URL.revokeObjectURL(url);
+    };
+    audio.onended = () => {
+      clear();
+      onProgress?.(1);
+      done(true);
+    };
+    audio.onerror = () => {
+      clear();
+      fail(new Error(`audio error ${audio.error?.code ?? ""}`));
+    };
+    audio.onpause = () => {
+      if (me === line) return;
+      clear();
+      done(false);
+    };
+    audio.loop = false;
+    audio.src = url;
+    audio.play().then(
+      () => {
+        const tick = () => {
+          if (me !== line || audio.paused) return;
+          if (Number.isFinite(audio.duration) && audio.duration > 0) onProgress?.(Math.min(1, audio.currentTime / audio.duration));
+          requestAnimationFrame(tick);
+        };
+        if (onProgress) requestAnimationFrame(tick);
+      },
+      (e) => {
+        clear();
+        fail(e);
+      },
+    );
   });
 }
 
 // Says a line in Tara's voice. Resolves when she stops: true if she said it all, false if she was
-// stopped. `once` is for lines that won't come up again, so the Worker doesn't keep their audio.
-// onProgress gets how far through the line she is (0 to 1), for highlighting words as she reads.
-// The whole clip is fetched before it plays, so every browser knows its length (Safari won't
-// play a stream of unknown length, and gives no error either).
+// stopped (or couldn't speak). `slow` asks ElevenLabs for a slower reading; `once` is for lines
+// that won't come up again, so the Worker doesn't keep them. onProgress gets how far through the
+// line she is (0 to 1), for highlighting words as she reads.
 export function speak(text: string, { slow = false, once = false, onProgress }: { slow?: boolean; once?: boolean; onProgress?: (fraction: number) => void } = {}): Promise<boolean> {
   stopSpeaking();
   const me = line;
   return new Promise((resolve) => {
     let settled = false;
-    let clip = "";
     const finish = (finished: boolean) => {
       if (settled) return;
       settled = true;
       if (endLine === finish) endLine = null;
-      if (player) player.onended = player.onerror = player.onplaying = null;
-      if (clip) URL.revokeObjectURL(clip);
       resolve(finished);
     };
     endLine = finish;
-    // The browser's own voice, when Tara's can't be fetched or played.
-    const fallback = () => {
-      if (settled || me !== line) return finish(false);
-      if (player) player.onended = player.onerror = player.onplaying = null;
-      void browserSpeak(text, slow, onProgress).then(() => finish(me === line));
-    };
-    if (!player) return fallback();
-
     const abort = new AbortController();
     loading = abort;
     const timer = setTimeout(() => abort.abort(), 20000);
-    fetch(api.speakUrl(text, once), { signal: abort.signal })
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak ${res.status}`))))
-      .then((blob) => {
-        if (settled || me !== line) return finish(false);
-        if (!blob.size) throw new Error("no sound");
-        clip = URL.createObjectURL(blob);
-        player.onended = () => {
-          onProgress?.(1);
-          finish(true);
-        };
-        player.onerror = fallback;
-        let ticking = false;
-        player.onplaying = () => {
-          if (!onProgress || ticking) return;
-          ticking = true;
-          const tick = () => {
-            if (settled) return;
-            if (Number.isFinite(player.duration) && player.duration > 0) onProgress(Math.min(1, player.currentTime / player.duration));
-            requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        };
-        player.src = clip;
-        player.defaultPlaybackRate = player.playbackRate = slow ? 0.7 : 1;
-        return player.play();
+    fetch(api.speakUrl(text, { once, slow }), { signal: abort.signal })
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))))
+      .then(async (clip) => {
+        clearTimeout(timer);
+        if (me !== line) return false;
+        try {
+          return await playWeb(clip, me, onProgress);
+        } catch (e) {
+          if (me !== line) return false;
+          report(`Web Audio failed, trying the player. ${e instanceof Error ? `${e.name}: ${e.message}` : e}`);
+          return await playPlayer(clip, me, onProgress);
+        }
       })
-      .catch(fallback)
+      .then(finish, (e) => {
+        if (me === line) report(e);
+        finish(false);
+      })
       .finally(() => {
         clearTimeout(timer);
         if (loading === abort) loading = null;
