@@ -7,7 +7,7 @@ It runs as one Cloudflare Worker:
 - **React app** (`src/`, built into `dist/`): the student and teacher screens.
 - **API** (`worker/`, at `/api/*`): accounts, lessons, progress, voice, tutor.
 - **Cloudflare D1** (`school-learning-db`): all the data. That covers accounts, sessions, classes, the lesson plans, the activities, every attempt, the best stars per activity, chats with Tara, typing results, drawings, rate limits, and the cached tutor voice.
-- **ElevenLabs** (the `ELEVENLABS_API_KEY` secret, `worker/eleven.ts`) gives Tara her voice: `eleven_flash_v2_5` with "Laura" (young, bright, female), slightly slow for children, streamed as MP3. Set the `ELEVENLABS_VOICE_ID` var for another voice. It is her only voice: there is no browser or Groq voice. Without the key, or when ElevenLabs fails (out of credits, say), Tara stays quiet, and the app reports why to the Worker's logs (`POST /api/voice-log`, "voice not played").
+- **ElevenLabs** (the `ELEVENLABS_API_KEY` secret, `worker/eleven.ts`) gives Tara her voice: `eleven_v3` with "Laura" (young, bright, female) speaking with an Indian accent: every line starts with the hidden direction `[Indian accent][cheerful]`, which v3 acts out without saying. The free plan can't use the library's real Indian voices (the user liked "Monika Sogam", `ZUrEGyu8GFMwnHbvLhv2`; on a paid plan set `ELEVENLABS_VOICE_ID` to her and drop the accent direction). A line takes about 4 s to make and costs a credit a character. Set the `ELEVENLABS_VOICE_ID` var for another voice. It is her only voice: there is no browser or Groq voice. Without the key, or when ElevenLabs fails (out of credits, say), Tara stays quiet, and the app reports why to the Worker's logs (`POST /api/voice-log`, "voice not played").
 - **Groq** (the `GROQ_API_KEY` secret, `worker/groq.ts`) does all the thinking:
   - `openai/gpt-oss-120b` (reasoning "low") chats, writes stories and game replies and gives Tara's feedback: about 0.5 to 1 s a reply (a story in about 1.3 s).
   - `qwen/qwen3.8-27b` looks at drawings (about 0.7 s).
@@ -52,7 +52,7 @@ It runs as one Cloudflare Worker:
 - Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
 
 - **When Groq says no** (429: too many requests or the day's limit), Tara says "Tara is resting right now".
-- **Tara's voice:** ElevenLabs "Laura" (female), nothing else. The app fetches each whole clip and plays it through Web Audio, which the first tap anywhere starts, so phones and Safari let Tara talk after an AI reply arrives (an `<audio>` player, also unlocked by that tap, is the backup; it loops silence while she talks so iPhones on silent still play her). "Slow" asks ElevenLabs for its slowest reading.
+- **Tara's voice:** ElevenLabs "Laura" (female) with an Indian accent, nothing else. The app fetches each whole clip and plays it through Web Audio, which the first tap anywhere starts, so phones and Safari let Tara talk after an AI reply arrives (an `<audio>` player, also unlocked by that tap, is the backup; it loops silence while she talks so iPhones on silent still play her). "Slow" adds the direction `[speaking slowly and clearly]`.
 - **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.1 s after the child stops talking in chat and games.
 
 **Teachers**

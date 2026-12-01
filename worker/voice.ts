@@ -3,7 +3,7 @@
 // Spoken lines are cached in D1, so each sentence is only turned into speech once for every
 // student.
 import type { User } from "./auth";
-import { ELEVEN_MODEL, elevenStream, elevenVoice } from "./eleven";
+import { elevenStream, voiceKey } from "./eleven";
 import { chat, hear } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -47,7 +47,7 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1.
   const once = url.searchParams.get("once") === "1";
   const slow = url.searchParams.get("slow") === "1";
-  const key = await sha256Hex(`${ELEVEN_MODEL}|${elevenVoice(env)}${slow ? "|slow" : ""}|${text}`);
+  const key = await sha256Hex(`${voiceKey(env, slow)}|${text}`);
   const headers = { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=2592000, immutable" };
 
   const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1").bind(key).first<{ audio: number[] | ArrayBuffer }>();
