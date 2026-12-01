@@ -6276,7 +6276,7 @@ kbd {
 .up-next h2 {
   color: var(--orange-side);
 }
-.progress-card {
+.my-progress {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -6429,7 +6429,7 @@ kbd {
 .forest-light {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 52% 62% at 50% 38%, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.25) 60%, transparent 82%);
+  background: radial-gradient(ellipse 58% 70% at 50% 40%, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.36) 62%, transparent 86%);
 }
 .forest-sway {
   transform-box: fill-box;
@@ -6518,145 +6518,143 @@ kbd {
   text-shadow: none;
   filter: drop-shadow(0 0 6px #fff);
 }
-/* Big "game title" headings: white letters with a purple outline. */
+/* Section headings on the student pages: solid, left-aligned, with the forest glow. */
 .kid-title {
-  color: #fff;
-  letter-spacing: 0.02em;
-  word-spacing: 0.18em;
+  color: var(--text);
+  text-align: left;
+  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
   text-shadow:
-    0 3px 0 var(--primary-deep),
-    2px 2px 0 var(--primary-deep),
-    -2px 2px 0 var(--primary-deep),
-    2px -2px 0 var(--primary-deep),
-    -2px -2px 0 var(--primary-deep),
-    0 8px 14px rgb(91 33 182 / 0.35);
+    0 0 3px #fff,
+    0 0 10px #fff,
+    0 0 18px rgb(255 255 255 / 0.9);
 }
 .topbar {
   background: rgb(255 255 255 / 0.9);
 }
 
-/* ---- Cartoon outlines: everything you can touch has a dark ink edge and sits on an ink
-   "drop", like a sticker or a toy, matching Tara's outlines. ---- */
-.card {
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 var(--ink);
+/* ---- The finish: clean and friendly. Cards, chips and bubbles sit on a soft lavender edge
+   with a slightly darker lip; coloured buttons and tiles press onto a darker lip of their own
+   colour, like toys. Only Tara is drawn with ink outlines. ---- */
+:root {
+  --line: #e6e1f7;
+  --line-strong: #d8d0f1;
 }
-.btn {
-  --side: var(--ink);
-  border: 2.5px solid var(--ink);
+.card {
+  border: 2px solid var(--line);
+  box-shadow:
+    0 4px 0 var(--line-strong),
+    0 18px 32px -24px rgb(42 34 84 / 0.4);
 }
 .btn-soft {
-  background: #ede4ff;
+  background: #efe7ff;
+}
+.btn-ghost {
+  --side: var(--line-strong);
+  border-color: var(--line);
 }
 .play-tile {
-  border: 3px solid var(--ink);
-  box-shadow: 0 7px 0 var(--ink);
+  box-shadow:
+    0 6px 0 var(--tile-side),
+    0 18px 28px -18px var(--tile-side);
 }
 .play-tile:active {
-  box-shadow: 0 2px 0 var(--ink);
-}
-.play-tile strong {
-  text-shadow:
-    0 2px 0 var(--ink),
-    1.5px 1.5px 0 var(--ink),
-    -1.5px 1.5px 0 var(--ink),
-    1.5px -1.5px 0 var(--ink),
-    -1.5px -1.5px 0 var(--ink);
+  box-shadow: 0 2px 0 var(--tile-side);
 }
 .bubble {
   background: #fff;
-  border-color: var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 var(--line-strong);
+}
+.bubble::before {
+  border-width: 0 0 2px 2px;
 }
 .chat-bubble {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow: 0 3px 0 #d3d8fb;
 }
 .chat-bubble.me {
-  border-color: var(--ink);
+  border-color: #c3ecd2;
+  box-shadow: 0 3px 0 #aedfc0;
 }
-.hero-chip,
 .topic-chips .chip {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: 0 3px 0 var(--line-strong);
+}
+.hero-chip {
+  padding: 4px 12px;
+  font-size: 0.95rem;
+}
+.hero-chip.sun {
+  box-shadow: 0 3px 0 #ffe08a;
+}
+.hero-chip.red {
+  box-shadow: 0 3px 0 #ffd0d1;
+}
+.hero-chip.purple {
+  box-shadow: 0 3px 0 #e6dbff;
 }
 .avatar:not(.avatar-xs) {
   box-shadow:
-    0 0 0 2.5px var(--ink),
-    0 3px 0 2.5px var(--ink);
+    0 0 0 3px #fff,
+    0 6px 14px -6px rgb(42 34 84 / 0.45);
 }
 .avatar-pick {
-  border-color: var(--ink);
-  border-width: 2.5px;
-  box-shadow: 0 4px 0 var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 var(--line-strong);
 }
 .avatar-pick.on {
-  background: var(--sun-soft);
+  background: var(--primary-soft);
   border-color: var(--primary);
-  box-shadow:
-    0 0 0 3px var(--primary),
-    0 5px 0 3px var(--primary-deep);
+  box-shadow: 0 4px 0 var(--primary-deep);
 }
 .topbar {
   background: #fff;
-  border-bottom: 3px solid var(--ink);
-}
-.nav-pill {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
-}
-@media (max-width: 720px) {
-  .tabbar {
-    border: 3px solid var(--ink);
-    box-shadow: 0 5px 0 var(--ink);
-  }
-  .tabbar .nav-pill {
-    box-shadow: 0 3px 0 var(--ink);
-  }
-}
-.segmented {
-  border: 2.5px solid var(--ink);
-}
-.segmented-thumb {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 24px -18px rgb(42 34 84 / 0.5);
 }
 input,
-select {
-  border-color: #cbc4ee;
+select,
+textarea {
+  border-color: var(--line);
 }
-input:focus {
-  border-color: var(--ink);
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
 }
-.mic-btn {
-  border: 3px solid var(--ink);
-  box-shadow: 0 6px 0 var(--ink);
+/* Badges still to earn: a clean white card with the picture greyed out. */
+.badge:not(.earned) {
+  opacity: 1;
+  border: 2px solid var(--line);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 3px 0 var(--line-strong);
 }
-.tool-emoji,
-.maths-game-emoji,
-.kpi-icon,
-.unit-card .unit-emoji {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+.badge:not(.earned) .badge-emoji {
+  filter: grayscale(1);
+  opacity: 0.4;
 }
-.quick {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+.badge:not(.earned) strong {
+  color: var(--muted);
 }
-.badge.earned {
-  border: 2.5px solid var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
-}
-.sidebar {
-  border-right: 3px solid var(--ink);
-}
-.sidebar nav a[aria-current="page"] {
-  background: #fff;
-  color: var(--primary-strong);
-  box-shadow: 0 3px 0 var(--ink);
-  border: 2.5px solid var(--ink);
-}
-.sidebar-role {
-  border: 2px solid var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+@media (max-width: 640px) {
+  .kid-hero-text {
+    justify-items: center;
+    text-align: center;
+  }
+  .tap-hint {
+    margin: 0;
+  }
+  .hero-chips {
+    justify-content: center;
+    gap: 6px;
+  }
+  .hero-chip {
+    padding: 3px 9px;
+    font-size: 0.82rem;
+  }
+  /* Tara stands above the bubble here, so its tail points up at her. */
+  .kid-hero-text .bubble::before {
+    left: 50%;
+    top: -11px;
+    transform: translateX(-50%) rotate(135deg);
+  }
 }

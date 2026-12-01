@@ -107,7 +107,7 @@ export function StudentHome() {
       )}
 
       <h2 className="kid-title">My progress</h2>
-      <section className="card progress-card">
+      <section className="card my-progress">
         <div className="ring-box">
           <Rings
             rings={[
