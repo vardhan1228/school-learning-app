@@ -1,11 +1,12 @@
 // The big microphone button. Tap to talk; it stops by itself when the child goes quiet (or tap
 // again). What was heard comes back through onResult. Without a mic, the child can type.
 // Hands-free: each time `listen` goes up, the mic opens by itself (Tara has just finished
-// talking), and closes again quietly if the child says nothing.
+// talking), and closes again quietly if the child says nothing. If Tara can't make out the words,
+// she asks once, out loud, and listens again.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../api";
-import { Recorder, stopSpeaking } from "../speech";
+import { Recorder, speak, stopSpeaking } from "../speech";
 
 type Props = {
   onResult: (text: string) => void;
@@ -21,6 +22,7 @@ type Props = {
 
 // How long the mic waits, when it opened by itself, for the child to start talking.
 const WAIT_MS = 12000;
+const SAY_AGAIN = "Sorry, I didn't catch that. Can you say it again?";
 
 type Phase = "idle" | "recording" | "working";
 
@@ -36,6 +38,8 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   // The latest onResult, since a recording can end several renders after it started.
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
+  // Tara has already asked the child to say it again since she last spoke.
+  const askedAgain = useRef(false);
 
   useEffect(
     () => () => {
@@ -45,21 +49,29 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
     [],
   );
 
-  const finish = async () => {
+  const finish = async (handsFree = false) => {
     const rec = recorder.current;
     if (!rec) return;
     recorder.current = null;
     cancelAnimationFrame(frame.current);
     setPhase("working");
+    let again = false;
     try {
       const text = await api.transcribe(await rec.stop());
-      if (!text) setMessage("I didn't hear anything. Try again, a little louder!");
-      else resultRef.current(text);
+      if (text) {
+        askedAgain.current = false;
+        resultRef.current(text);
+      } else if (handsFree && !askedAgain.current) again = askedAgain.current = true;
+      else setMessage("I didn't catch that. Try again, a little louder!");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {
       setPhase("idle");
       setLevel(0);
+    }
+    if (again) {
+      if (await speak(SAY_AGAIN)) void start(true);
+      else setMessage("I didn't catch that. Try again, a little louder!");
     }
   };
 
@@ -101,7 +113,7 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
         return;
       }
       if (now - began > maxSeconds * 1000 || (spoke && quietSince && now - quietSince > quietMs)) {
-        void finish();
+        void finish(auto);
         return;
       }
       frame.current = requestAnimationFrame(tick);
@@ -114,6 +126,7 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   auto.current = { start, phase, disabled };
   useEffect(() => {
     const { start, phase, disabled } = auto.current;
+    askedAgain.current = false;
     if (listen && phase === "idle" && !disabled) void start(true);
   }, [listen]);
 

@@ -8,7 +8,13 @@ const API = "https://api.groq.com/openai/v1";
 const TEXT_MODEL = "openai/gpt-oss-120b";
 // Looks at pictures (a child's drawing).
 const VISION_MODEL = "qwen/qwen3.8-27b";
-const HEAR_MODEL = "whisper-large-v3-turbo";
+// The full model, not turbo: turbo "hears" words in silence and is sure of them, so they can't
+// be told apart from a child talking.
+const HEAR_MODEL = "whisper-large-v3";
+// What Whisper tends to "hear" in silence or noise. Kept only when it's quite sure a child said it.
+const PHANTOM = new Set(["thank you", "thanks", "thank you for watching", "thanks for watching", "you", "bye", "so", "uh", "um"]);
+// Speech it turned into another language, or into letters a child here doesn't say.
+const FOREIGN = /[^\p{ASCII}‘’“”–—…]/u;
 
 // A failed call, with Groq's HTTP status: 429 is the rate or daily limit.
 export class GroqError extends Error {
@@ -78,15 +84,23 @@ export async function chat(
   return (out.choices?.[0]?.message?.content ?? "").trim();
 }
 
-// What the child said in a recording (Whisper).
+// What the child said in a recording (Whisper), keeping only what it's sure it heard: not silence
+// or noise it filled in with words, and not speech it turned into another language. "" if nothing.
 export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promise<string> {
   const form = new FormData();
   const ext = /webm/.test(mimeType) ? "webm" : /ogg/.test(mimeType) ? "ogg" : /mp4|m4a|aac/.test(mimeType) ? "m4a" : "wav";
   form.append("file", new File([audio], `speech.${ext}`, { type: mimeType }));
   form.append("model", HEAR_MODEL);
   form.append("language", "en");
-  form.append("response_format", "json");
+  form.append("response_format", "verbose_json");
   form.append("temperature", "0");
-  const out = (await (await post(env, "audio/transcriptions", form, false)).json()) as { text?: string };
-  return (out.text ?? "").trim();
+  type Segment = { text: string; avg_logprob: number; no_speech_prob: number };
+  const out = (await (await post(env, "audio/transcriptions", form, false)).json()) as { text?: string; segments?: Segment[] };
+  const segments = out.segments ?? (out.text ? [{ text: out.text, avg_logprob: 0, no_speech_prob: 0 }] : []);
+  const kept = segments.filter((s) => s.no_speech_prob < 0.5 && s.avg_logprob > -1 && !FOREIGN.test(s.text));
+  const text = kept.map((s) => s.text.trim()).join(" ").trim();
+  const sure = kept.every((s) => s.no_speech_prob < 0.1 && s.avg_logprob > -0.5);
+  // Only punctuation (noise) is nothing too.
+  const plain = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return !plain || (PHANTOM.has(plain) && !sure) ? "" : text;
 }

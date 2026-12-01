@@ -98,6 +98,8 @@ const MOMENTS: Moment[] = [
   { who: "grandfather", emoji: "👴", text: "You stepped on your grandfather's foot by mistake.", line: "Ouch! My foot!", good: "Sorry, Grandpa! Are you okay?", bad: "It's not my fault. Your foot was in the way." },
 ];
 const KIND_WORDS = /\b(please|thank|thanks|sorry|excuse|may i|can you|love you|good night|okay|ok|yes)\b/i;
+// A sound, not an answer yet ("Oh", "Hmm"): Tara asks again and the moment stays.
+const FILLER = /^\W*(oh+|hm+|um+|uh+|ah+|er+|eh|huh|mm+)\W*$/i;
 
 // Picture Puzzle pictures: an animal doing something somewhere, so pictures differ from child to
 // child and game to game (and the AI paints each one fresh).
@@ -398,6 +400,8 @@ ${SAFETY}`,
     if (giveUp || !m) {
       row.finished = 1;
       say = `Good practice! Remember: please, thank you and sorry are magic words.`;
+    } else if (FILLER.test(message)) {
+      say = "Hmm, I didn't catch that. Can you say it again?";
     } else {
       const reply = await ask(
         env,

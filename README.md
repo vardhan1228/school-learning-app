@@ -11,7 +11,7 @@ It runs as one Cloudflare Worker:
 - **Groq** (the `GROQ_API_KEY` secret, `worker/groq.ts`) does all the thinking:
   - `openai/gpt-oss-120b` (reasoning "low") chats, writes stories and game replies and gives Tara's feedback: about 0.5 to 1 s a reply (a story in about 1.3 s).
   - `qwen/qwen3.8-27b` looks at drawings (about 0.7 s).
-  - `whisper-large-v3-turbo` turns what the child said into text (about 0.3 s).
+  - `whisper-large-v3` turns what the child said into text. Only what it is sure it heard is kept: silence or noise it filled in with words, punctuation-only results and speech it turned into another language come back as nothing, and "Thank you" or "Bye" alone only when it is quite sure (turbo was dropped: it "hears" "Thank you." in silence and is sure of it). When the mic opened by itself and Tara can't make out the words, she says "Sorry, I didn't catch that" and listens once more.
   - Groq can't make pictures: the Picture Puzzle draws its scene in the browser, and storybook pages show their emoji (books painted earlier keep their pictures).
 - **Cost saving:** lines that come up again (lesson lines, storybook pages, the puzzle's opening and captions) are saved in D1 once they've all arrived, so they're only made once for every student; chat and game replies, which never repeat, aren't saved. Each student has daily limits.
 
@@ -31,7 +31,7 @@ It runs as one Cloudflare Worker:
 - Students can't make their own accounts. Their teacher makes them (see below) and gives each child a login slip. A student with no class, for example one removed by their teacher, only sees a "type your class code" screen until they join one. They can pick an animal avatar, and type instead when there's no microphone.
 
 **AI Studio** (for everyone, at `/studio`)
-- **Talk with Tara:** a free voice chat. The child speaks or types, and Tara answers out loud in simple English and asks a question back. It runs hands-free: Tara says hello by herself, and each time she finishes talking the mic opens on its own, stops when the child goes quiet, and closes again if they say nothing for 8 s. It comes with topic ideas, and every chat turn is saved for the teacher.
+- **Talk with Tara:** a free voice chat. The child speaks or types, and Tara answers out loud in simple English: she answers what the child said first (and explains English when asked), stays on their topic with a question about it, never repeats a question, gently says mistakes back the right way ("You can say: ..."), says goodbye without a new question, and asks them to say it again when the words make no sense. It runs hands-free: Tara says hello by herself, and each time she finishes talking the mic opens on its own, stops when the child goes quiet, and closes again if they say nothing for 8 s. It comes with topic ideas, and every chat turn is saved for the teacher.
 - **Sentence Typing:** three levels (words, short sentences, long sentences) and a "listen and type" mode. A wrong key isn't typed, so there's nothing to rub out. The on-screen keyboard lights up the next key, shows which finger to use, and can be tapped.
 - **Draw & Guess:** draw with the mouse or a finger, using colours, brush sizes, an eraser and undo. There are "draw this" ideas, or free drawing. Tara guesses the picture and says something kind. Pictures are kept in D1 as PNGs.
 - **AI Games** (`/studio/games`), with Tara talking back:

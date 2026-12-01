@@ -9,10 +9,7 @@ import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, r
 
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 
-// What Whisper "hears" in silence or noise. A recording that is only one of these counts as
-// nothing said.
-const PHANTOM = new Set(["thank you", "thanks", "thank you for watching", "thanks for watching", "you", "bye", "so", "uh", "um"]);
-
+// POST /api/transcribe: what the child said in a recording, or "" if Tara couldn't make it out.
 export async function transcribe(request: Request, env: Env, user: User): Promise<Response> {
   let form: FormData;
   try {
@@ -34,8 +31,7 @@ export async function transcribe(request: Request, env: Env, user: User): Promis
     if (aiLimit(e)) throw new HttpError(503, "Tara can't listen right now. Type your answer instead!");
     throw new HttpError(502, "I couldn't hear that. Please try again.");
   }
-  const plain = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return json({ text: PHANTOM.has(plain) ? "" : text });
+  return json({ text });
 }
 
 // GET /api/speak?text=...[&slow=1][&once=1] -> MP3 of Tara saying it, in her ElevenLabs voice.
