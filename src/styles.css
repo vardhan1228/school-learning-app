@@ -6944,3 +6944,21 @@ a.card:active {
 .chat-bubble.family .bubble-name {
   color: #c2570c;
 }
+
+/* Tara's help when the child spoke another language: say it in English. */
+.mic-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+  margin: 4px auto 0;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: #fff8e6;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.mic-tip svg {
+  flex: none;
+}

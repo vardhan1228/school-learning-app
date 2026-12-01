@@ -57,10 +57,11 @@ export const api = {
   saveAttempt: (activityId: number, score: number, detail: string) =>
     post<{ score: number; stars: number; best: ProgressRow }>("attempts", { activityId, score, detail }),
 
-  transcribe: async (audio: Blob): Promise<string> => {
+  // What the child said; `other` when it wasn't English, with Tara's reply asking for English.
+  transcribe: async (audio: Blob): Promise<{ text: string; other?: { said: string; reply: string } }> => {
     const form = new FormData();
     form.append("audio", audio, "speech.wav");
-    return (await call<{ text: string }>("transcribe", { method: "POST", body: form })).text;
+    return call("transcribe", { method: "POST", body: form });
   },
   speakUrl: (text: string, { once = false, slow = false, who = "tara" }: { once?: boolean; slow?: boolean; who?: string } = {}) =>
     `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}${who !== "tara" ? `&who=${who}` : ""}`,

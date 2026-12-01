@@ -2,11 +2,13 @@
 // again). What was heard comes back through onResult. Without a mic, the child can type.
 // Hands-free: each time `listen` goes up, the mic opens by itself (Tara has just finished
 // talking), and closes again quietly if the child says nothing. If Tara can't make out the words,
-// she asks once, out loud, and listens again.
+// she asks once, out loud, and listens again. If the child speaks another language, Tara asks for
+// English only and shows how to say it (a word, a short sentence, a full sentence), then listens.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../api";
-import { Recorder, speak, stopSpeaking } from "../speech";
+import { Recorder, speak, speakAll, stopSpeaking } from "../speech";
+import { Tara } from "./Tara";
 
 type Props = {
   onResult: (text: string) => void;
@@ -23,6 +25,8 @@ type Props = {
 // How long the mic waits, when it opened by itself, for the child to start talking.
 const WAIT_MS = 12000;
 const SAY_AGAIN = "Sorry, I didn't catch that. Can you say it again?";
+// How many times in a row Tara helps a child say it in English before she waits for a tap.
+const ENGLISH_HELPS = 3;
 
 type Phase = "idle" | "recording" | "working";
 
@@ -31,6 +35,8 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   const [level, setLevel] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [message, setMessage] = useState("");
+  // Tara's help when the child spoke another language, shown while they try in English.
+  const [tip, setTip] = useState("");
   const [typing, setTyping] = useState(!Recorder.supported());
   const [typed, setTyped] = useState("");
   const recorder = useRef<Recorder | null>(null);
@@ -38,8 +44,10 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   // The latest onResult, since a recording can end several renders after it started.
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
-  // Tara has already asked the child to say it again since she last spoke.
+  // Tara has already asked the child to say it again since she last spoke, and how many times in
+  // a row she has asked for English.
   const askedAgain = useRef(false);
+  const helped = useRef(0);
 
   useEffect(
     () => () => {
@@ -56,12 +64,16 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
     cancelAnimationFrame(frame.current);
     setPhase("working");
     let again = false;
+    let help = "";
     try {
-      const text = await api.transcribe(await rec.stop());
+      const { text, other } = await api.transcribe(await rec.stop());
       if (text) {
         askedAgain.current = false;
+        helped.current = 0;
+        setTip("");
         resultRef.current(text);
-      } else if (handsFree && !askedAgain.current) again = askedAgain.current = true;
+      } else if (other) help = other.reply;
+      else if (handsFree && !askedAgain.current) again = askedAgain.current = true;
       else setMessage("I didn't catch that. Try again, a little louder!");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -69,7 +81,10 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
       setPhase("idle");
       setLevel(0);
     }
-    if (again) {
+    if (help) {
+      setTip(help);
+      if ((await speakAll([{ text: help, once: true }])) && ++helped.current <= ENGLISH_HELPS) void start(true);
+    } else if (again) {
       if (await speak(SAY_AGAIN)) void start(true);
       else setMessage("I didn't catch that. Try again, a little louder!");
     }
@@ -127,6 +142,7 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   useEffect(() => {
     const { start, phase, disabled } = auto.current;
     askedAgain.current = false;
+    helped.current = 0;
     if (listen && phase === "idle" && !disabled) void start(true);
   }, [listen]);
 
@@ -155,6 +171,12 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
       <p className="mic-label" aria-live="polite">
         {phase === "recording" ? `Listening… tap ■ when you finish (${maxSeconds - seconds}s)` : phase === "working" ? "Checking what you said…" : label}
       </p>
+      {tip && (
+        <p className="mic-tip" role="status">
+          <Tara size={44} />
+          <span>{tip}</span>
+        </p>
+      )}
       {message && <p className="mic-message">{message}</p>}
       {!allowTyping ? null : typing ? (
         <form className="type-instead" onSubmit={submitTyped}>

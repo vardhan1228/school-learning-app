@@ -13,7 +13,7 @@ const VISION_MODEL = "qwen/qwen3.8-27b";
 const HEAR_MODEL = "whisper-large-v3";
 // What Whisper tends to "hear" in silence or noise. Kept only when it's quite sure a child said it.
 const PHANTOM = new Set(["thank you", "thanks", "thank you for watching", "thanks for watching", "you", "bye", "so", "uh", "um"]);
-// Speech it turned into another language, or into letters a child here doesn't say.
+// English that came out in letters a child here doesn't say.
 const FOREIGN = /[^\p{ASCII}‘’“”–—…]/u;
 
 // A failed call, with Groq's HTTP status: 429 is the rate or daily limit.
@@ -52,10 +52,11 @@ const strict = (s: Schema): Schema =>
       : s;
 
 // Tara's reply in words. With a schema, the reply is JSON in that shape. A picture, if given, goes
-// with the last message (and the vision model answers).
+// with the last message (and the vision model answers). `think` gives the text model more thought,
+// for a harder question.
 export async function chat(
   env: Env,
-  { system, turns, temperature = 0.7, maxTokens = 200, schema, picture }: { system: string; turns: Turn[]; temperature?: number; maxTokens?: number; schema?: object; picture?: Picture },
+  { system, turns, temperature = 0.7, maxTokens = 200, schema, picture, think = false }: { system: string; turns: Turn[]; temperature?: number; maxTokens?: number; schema?: object; picture?: Picture; think?: boolean },
 ): Promise<string> {
   const messages: unknown[] = [{ role: "system", content: system }, ...turns.map((t) => ({ role: t.role, content: t.content }))];
   if (picture) {
@@ -75,8 +76,8 @@ export async function chat(
         messages,
         temperature,
         // Its thinking counts towards the limit, so there's room for it on top of the reply.
-        max_completion_tokens: maxTokens + 600,
-        reasoning_effort: "low",
+        max_completion_tokens: maxTokens + (think ? 2000 : 600),
+        reasoning_effort: think ? "medium" : "low",
         include_reasoning: false,
         ...(schema ? { response_format: { type: "json_schema", json_schema: { name: "answer", schema: strict(schema as Schema), strict: true } } } : {}),
       };
@@ -84,23 +85,26 @@ export async function chat(
   return (out.choices?.[0]?.message?.content ?? "").trim();
 }
 
-// What the child said in a recording (Whisper), keeping only what it's sure it heard: not silence
-// or noise it filled in with words, and not speech it turned into another language. "" if nothing.
-export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promise<string> {
+export type Heard = { text: string; language: string };
+// What the child said in a recording (Whisper), and in which language: it listens for any
+// language, so Tara can tell a child who isn't speaking English to speak English. Keeps only what
+// it's sure it heard, not silence or noise it filled in with words; "" if nothing.
+export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promise<Heard> {
   const form = new FormData();
   const ext = /webm/.test(mimeType) ? "webm" : /ogg/.test(mimeType) ? "ogg" : /mp4|m4a|aac/.test(mimeType) ? "m4a" : "wav";
   form.append("file", new File([audio], `speech.${ext}`, { type: mimeType }));
   form.append("model", HEAR_MODEL);
-  form.append("language", "en");
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
   type Segment = { text: string; avg_logprob: number; no_speech_prob: number };
-  const out = (await (await post(env, "audio/transcriptions", form, false)).json()) as { text?: string; segments?: Segment[] };
+  const out = (await (await post(env, "audio/transcriptions", form, false)).json()) as { text?: string; language?: string; segments?: Segment[] };
+  const language = (out.language ?? "english").toLowerCase();
+  const english = language === "english";
   const segments = out.segments ?? (out.text ? [{ text: out.text, avg_logprob: 0, no_speech_prob: 0 }] : []);
-  const kept = segments.filter((s) => s.no_speech_prob < 0.5 && s.avg_logprob > -1 && !FOREIGN.test(s.text));
+  const kept = segments.filter((s) => s.no_speech_prob < 0.5 && s.avg_logprob > -1 && !(english && FOREIGN.test(s.text)));
   const text = kept.map((s) => s.text.trim()).join(" ").trim();
   const sure = kept.every((s) => s.no_speech_prob < 0.1 && s.avg_logprob > -0.5);
   // Only punctuation (noise) is nothing too.
   const plain = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return !plain || (PHANTOM.has(plain) && !sure) ? "" : text;
+  return { text: !plain || (english && PHANTOM.has(plain) && !sure) ? "" : text, language };
 }
