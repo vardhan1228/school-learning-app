@@ -240,7 +240,9 @@ export function GameScreen({ game }: { game: GameKind }) {
   return <TalkGame game={game} />;
 }
 
-// Guess My Secret and Talking with Parents: a chat with Tara, by voice or typing.
+// Guess My Secret and Talking with Parents: a chat with Tara, by voice or typing. With her voice
+// on it runs hands-free, like Talk with Tara: each time she finishes talking, the mic opens for
+// the child's answer.
 function TalkGame({ game }: { game: GameKind }) {
   const { user, bumpStudio } = useApp();
   const info = GAMES.find((x) => x.id === game)!;
@@ -250,6 +252,7 @@ function TalkGame({ game }: { game: GameKind }) {
   const [error, setError] = useState("");
   const [voice, setVoice] = useState(true);
   const [typed, setTyped] = useState("");
+  const [listen, setListen] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
@@ -259,8 +262,10 @@ function TalkGame({ game }: { game: GameKind }) {
   }, [turns, busy]);
   useEffect(() => stopSpeaking, []);
 
-  const say = (text: string) => {
-    if (voiceRef.current) void speak(text, { once: true });
+  // Tara says it, then the mic opens, unless she was stopped or the game is over.
+  const say = (text: string, over = false) => {
+    if (!voiceRef.current) return;
+    void speak(text, { once: true }).then((finished) => finished && !over && setListen((n) => n + 1));
   };
 
   const start = async () => {
@@ -297,7 +302,7 @@ function TalkGame({ game }: { game: GameKind }) {
       const next = await api.playGame(g.id, { message: text, giveUp });
       setG(next);
       setTurns((t) => [...t, { role: "assistant", content: next.say }]);
-      say(next.say);
+      say(next.say, next.done);
       if (next.won) {
         bumpStudio("games");
         sounds.finish();
@@ -453,7 +458,7 @@ function TalkGame({ game }: { game: GameKind }) {
 
         {g && !g.done && (
           <>
-            <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} />
+            <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
             <form className="talk-type" onSubmit={submit}>
               <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
               <button className="btn btn-primary" disabled={busy || !typed.trim()}>
