@@ -66,9 +66,10 @@ It runs as one Cloudflare Worker:
 - Student view: teachers can try every activity (their tries aren't saved).
 
 **Parents**
-- Parents sign in on the **Parent** tab with their child's username and the mobile number they gave the teacher. Their session is look-only: it can read the child's progress but can't do lessons, chat, draw or change anything (the Worker refuses every other route).
-- A parent can change one thing: their child's picture ("Change picture" on the report).
-- The parent's page is a progress report: school attendance (%, a month calendar with present, absent and holiday days, and the days absent), the **progress card** (subjects down, exams across, with total, %, grade and result), app lessons and practice, skills, badges, progress per unit, and the same history the teacher sees: every try, chats with Tara, typing and drawings.
+- The parent's sign-in is the main one: **Parent** is the first tab on the sign-in page. Parents sign in with their child's username and the mobile number they gave the teacher.
+- The session is on the child's account, so the child learns from the parent's sign-in with no login of their own. The menu has **Overview** (the report), **Learn** (the child's home at `/kids`), **AI Studio** and **Games**. Everything done there saves to the child's stars and shows in the report. Children can still sign in by themselves on the **Student** tab.
+- A parent can change their child's picture ("Change picture" on the report).
+- The overview (`/`) is a progress report, with a "Start learning" card for the child at the top: school attendance (%, a month calendar with present, absent and holiday days, and the days absent), the **progress card** (subjects down, exams across, with total, %, grade and result), app lessons and practice, skills, badges, progress per unit, and the same history the teacher sees: every try, chats with Tara, typing and drawings.
 - If the teacher changes the number, anyone signed in with the old one is signed out. A new student password doesn't sign the parent out.
 
 The teacher plans for periods 1–3 come from the "Level B Week 1" lesson plan PDF. The student activities were written for this app.

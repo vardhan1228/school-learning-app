@@ -9,11 +9,11 @@ export function UnitPage({ unitId }: { unitId: number }) {
   const unit = course.units.find((u) => u.id === unitId);
   if (!unit) return <Page><ErrorBox message="That unit doesn't exist." /></Page>;
   const up = unitProgress(unit, progress);
-  const nextId = user.role === "student" ? studentStats(course, progress, days, studio).next?.activity.id : undefined;
+  const nextId = user.role !== "teacher" ? studentStats(course, progress, days, studio).next?.activity.id : undefined;
 
   return (
     <Page>
-      <BackLink to="/" label={user.role === "teacher" ? "Classes" : "Home"} />
+      <BackLink to={user.role === "parent" ? "/kids" : "/"} label={user.role === "teacher" ? "Classes" : "Home"} />
       <header className="unit-head card">
         <span className="unit-emoji big" aria-hidden>
           {unit.emoji}
@@ -24,7 +24,7 @@ export function UnitPage({ unitId }: { unitId: number }) {
           </p>
           <h1>{unit.title}</h1>
           <p className="muted">{unit.summary}</p>
-          {user.role === "student" && (
+          {user.role !== "teacher" && (
             <>
               <Bar value={up.fraction} label="Unit progress" />
               <p className="small muted">
@@ -66,7 +66,7 @@ export function UnitPage({ unitId }: { unitId: number }) {
                             <span className="small muted">{KINDS[a.kind].label}</span>
                           </span>
                           {a.id === nextId && <span className="tag tag-next">Next</span>}
-                          {user.role === "student" && <Stars count={row?.stars ?? 0} size="sm" />}
+                          {user.role !== "teacher" && <Stars count={row?.stars ?? 0} size="sm" />}
                         </Link>
                       </li>
                     );

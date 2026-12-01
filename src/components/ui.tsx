@@ -342,6 +342,13 @@ const STUDENT_NAV: NavItem[] = [
   { to: "/maths", also: ["/maths/"], label: "Games", icon: "maths" },
   { to: "/me", label: "My profile", short: "Me", icon: "user" },
 ];
+// A parent's menu: their overview, then everything their child can do from the same sign-in.
+const PARENT_NAV: NavItem[] = [
+  { to: "/", label: "Overview", icon: "grid" },
+  { to: "/kids", also: ["/unit/", "/activity/"], label: "Learn", icon: "book" },
+  { to: "/studio", also: ["/studio/"], label: "AI Studio", short: "Studio", icon: "sparkles" },
+  { to: "/maths", also: ["/maths/"], label: "Games", icon: "maths" },
+];
 
 // A glass pill behind the current link that slides to the new one when the page changes.
 function useNavPill(path: string) {
@@ -399,8 +406,7 @@ function NavBar({ items, tabbar }: { items: NavItem[]; tabbar?: boolean }) {
 
 export function TopBar() {
   const { user, signOut } = useApp();
-  // Parents have one page, so no menu.
-  const items = user.role === "teacher" ? TEACHER_NAV : user.role === "parent" ? null : STUDENT_NAV;
+  const items = user.role === "teacher" ? TEACHER_NAV : user.role === "parent" ? PARENT_NAV : STUDENT_NAV;
   const teacher = user.role === "teacher";
   // Once the page scrolls under the bar, the bar's shadow deepens to separate it.
   const [scrolled, setScrolled] = useState(false);
@@ -420,7 +426,7 @@ export function TopBar() {
             <BrandName />
           </Link>
           {/* Teachers on wide screens use the sidebar instead (CSS hides this). */}
-          {items && <NavBar items={items} />}
+          <NavBar items={items} />
           <div className="topbar-user">
             <Avatar value={user.avatar} size="sm" />
             <span className="topbar-name">{user.role === "parent" ? `${user.name.split(" ")[0]}'s parent` : user.name}</span>
@@ -430,7 +436,7 @@ export function TopBar() {
           </div>
         </div>
       </header>
-      {items && <NavBar items={items} tabbar />}
+      <NavBar items={items} tabbar />
     </>
   );
 }

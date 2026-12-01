@@ -141,7 +141,11 @@ function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => 
 
 function Screen({ path, role }: { path: string; role: User["role"] }) {
   let m: Record<string, string> | null;
-  if (role === "parent") return <ParentHome />;
+  // A parent's home is their overview; their child learns at /kids, on the parent's sign-in.
+  if (role === "parent") {
+    if (match("/", path)) return <ParentHome />;
+    if (match("/kids", path)) return <StudentHome />;
+  }
   if (match("/studio", path)) return <StudioHome />;
   if (match("/studio/talk", path)) return <TalkScreen />;
   if (match("/studio/typing", path)) return <TypingScreen />;
@@ -163,6 +167,7 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
     if ((m = match("/student/:id", path))) return <StudentPage studentId={m.id} />;
     return <TeacherHome />;
   }
+  if (role === "parent") return <ParentHome />;
   if (match("/me", path)) return <Profile />;
   return <StudentHome />;
 }

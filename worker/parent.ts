@@ -1,6 +1,6 @@
 // The parent's page: their child's class and teacher, their progress card (marks in every exam),
 // school attendance and class holidays for the last year, and everything the child has done. Parents
-// sign in on the child's account with a look-only session (see auth.ts).
+// sign in on the child's account (see auth.ts).
 import type { User } from "./auth";
 import { json, type Env } from "./http";
 import { studentMarks } from "./marks";

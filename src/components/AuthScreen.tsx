@@ -21,7 +21,7 @@ function useTaraTyping() {
 }
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void }) {
-  const [role, setRole] = useState<Role>("student");
+  const [role, setRole] = useState<Role>("parent");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");
   const [login, setLogin] = useState("");
@@ -102,13 +102,13 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
       </section>
 
       <form className="card auth-card" onSubmit={submit}>
-        <div className="segmented three" role="tablist" aria-label="Who are you?" data-on={student ? 0 : parent ? 1 : 2}>
+        <div className="segmented three" role="tablist" aria-label="Who are you?" data-on={parent ? 0 : student ? 1 : 2}>
           <span className="segmented-thumb" aria-hidden />
-          <button type="button" role="tab" aria-selected={student} className={student ? "on" : ""} onClick={() => pickRole("student")}>
-            🎒 Student
-          </button>
           <button type="button" role="tab" aria-selected={parent} className={parent ? "on" : ""} onClick={() => pickRole("parent")}>
             👪 Parent
+          </button>
+          <button type="button" role="tab" aria-selected={student} className={student ? "on" : ""} onClick={() => pickRole("student")}>
+            🎒 Student
           </button>
           <button type="button" role="tab" aria-selected={role === "teacher"} className={role === "teacher" ? "on" : ""} onClick={() => pickRole("teacher")}>
             🧑‍🏫 Teacher
@@ -120,7 +120,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           {student
             ? "Use the username and password your teacher gave you."
             : parent
-              ? "Use your child's username and the mobile number you gave their teacher."
+              ? "Use your child's username and the mobile number you gave their teacher. Your child learns from your sign-in too."
               : mode === "login"
                 ? "Sign in with your school email."
                 : "You'll need the teacher code from your school."}

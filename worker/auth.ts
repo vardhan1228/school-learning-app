@@ -1,6 +1,6 @@
 // Accounts and sessions, all in D1. Students sign in with a username, teachers with their
-// email, and parents with their child's username and their own mobile number (a look-only
-// session on the child's account). Passwords are PBKDF2-SHA256 hashed; the session is an httpOnly cookie whose SHA-256
+// email, and parents with their child's username and their own mobile number (a session
+// on the child's account, so the child can learn from the parent's sign-in too). Passwords are PBKDF2-SHA256 hashed; the session is an httpOnly cookie whose SHA-256
 // is the sessions row id.
 import { allow, base64, HttpError, json, nowIso, readCookie, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -110,12 +110,12 @@ export async function currentUser(request: Request, env: Env): Promise<User | nu
   return row.kind === "parent" && row.role === "student" ? { ...toUser(row), role: "parent" } : toUser(row);
 }
 
-// Students must be in a class to use the app; `classless` is only for joining one. Parents can
-// only look: they get through only where `parent` says so, and those are all reads.
-export async function requireUser(request: Request, env: Env, role?: Role, { classless = false, parent = false } = {}): Promise<User> {
+// Students must be in a class to use the app; `classless` is only for joining one. A parent's
+// session is on their child's account, so it gets everywhere the child does: the child learns from
+// the parent's sign-in, and it all counts as the child's.
+export async function requireUser(request: Request, env: Env, role?: Role, { classless = false } = {}): Promise<User> {
   const user = await currentUser(request, env);
   if (!user) throw new HttpError(401, "Please sign in again.");
-  if (user.role === "parent" && !parent && role !== "parent") throw new HttpError(403, "Parents can see progress, but only your child can do the lessons.");
   if (role && user.role !== role) throw new HttpError(403, role === "teacher" ? "This part is for teachers." : "This part is for parents.");
   if (user.role === "student" && !user.classId && !classless)
     throw new HttpError(403, "Join your class first. Ask your teacher for the class code.", "no_class");
@@ -225,8 +225,7 @@ export async function joinClass(request: Request, env: Env, user: User): Promise
   return json({ user: await userById(env, user.id) });
 }
 
-// The student's picture: set by the student, or by their parent (the one thing a parent can
-// change). A parent gets their own view of the account back, not the child's.
+// The student's picture, set by the student or their parent. A parent gets their own view of the account back, not the child's.
 export async function updateAvatar(request: Request, env: Env, user: User): Promise<Response> {
   const input = await readJson<{ avatar: string }>(request);
   if (!AVATARS.includes(String(input.avatar))) throw new HttpError(422, "Pick one of the pictures.");

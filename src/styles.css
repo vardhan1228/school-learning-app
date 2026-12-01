@@ -6856,3 +6856,32 @@ a.card:active {
     transform: none;
   }
 }
+
+/* The parent's way in for their child, at the top of the overview. */
+.kids-cta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: linear-gradient(120deg, #fff 30%, #f3edff);
+}
+.kids-cta > div {
+  flex: 1;
+}
+.kids-cta h2 {
+  margin: 0 0 4px;
+}
+.kids-cta p {
+  margin: 0;
+}
+.kids-cta .btn {
+  flex: none;
+}
+@media (max-width: 640px) {
+  .kids-cta {
+    flex-direction: column;
+    text-align: center;
+  }
+  .kids-cta .btn {
+    width: 100%;
+  }
+}

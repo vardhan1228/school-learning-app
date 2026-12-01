@@ -62,12 +62,12 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       break;
     case "POST me/:id":
       if (id === "class") return joinClass(request, env, await requireUser(request, env, "student", { classless: true }));
-      if (id === "avatar") return updateAvatar(request, env, await requireUser(request, env, undefined, { classless: true, parent: true }));
+      if (id === "avatar") return updateAvatar(request, env, await requireUser(request, env, undefined, { classless: true }));
       break;
     case "GET course":
-      return course(env, await requireUser(request, env, undefined, { parent: true }));
+      return course(env, await requireUser(request, env));
     case "GET progress":
-      return progress(env, await requireUser(request, env, undefined, { parent: true }), url);
+      return progress(env, await requireUser(request, env), url);
     case "POST attempts":
       return saveAttempt(request, env, await requireUser(request, env));
     case "POST transcribe":
@@ -95,18 +95,18 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
     case "GET games/:id":
       return getGame(env, await requireUser(request, env), id);
     case "GET games/:id/page":
-      return bookPage(env, await requireUser(request, env, undefined, { parent: true }), id, url);
+      return bookPage(env, await requireUser(request, env), id, url);
     case "POST games/:id/image":
     case "POST games/:id/page":
       return keepPicture(request, env, await requireUser(request, env), id, url);
     case "GET games/:id/image":
-      return gameImage(env, await requireUser(request, env, undefined, { parent: true }), id);
+      return gameImage(env, await requireUser(request, env), id);
     case "GET studio":
       return studio(env, await requireUser(request, env));
     case "POST drawings":
       return saveDrawing(request, env, await requireUser(request, env));
     case "GET drawings/:id":
-      return drawingImage(env, await requireUser(request, env, undefined, { parent: true }), id);
+      return drawingImage(env, await requireUser(request, env), id);
     case "POST drawings/:id/delete":
       return deleteDrawing(env, await requireUser(request, env), id);
     case "GET parent":

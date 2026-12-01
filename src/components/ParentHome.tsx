@@ -1,16 +1,18 @@
 // The parent's page, laid out as a progress report: headline figures, the progress card (exam
 // marks), school attendance, app practice, skills, achievements and course units, then everything
-// the child did. Parents can look; only the child can do the lessons.
+// the child did. Above it, the way in for the child: they learn from the parent's sign-in.
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
 import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
+import { Link } from "../router";
 import { useApp } from "../state";
 import { allActivities, localDay, studentStats } from "../stats";
 import type { Kind, ParentView, StudentExam } from "../types";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { StudentActivityView } from "./StudentActivity";
-import { Bar, ErrorBox, Page, Spinner, timeAgo } from "./ui";
+import { Tara } from "./Tara";
+import { Bar, ErrorBox, Icon, Page, Spinner, timeAgo } from "./ui";
 
 // Activity kinds grouped the way a parent thinks about English.
 const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
@@ -134,10 +136,21 @@ export function ParentHome() {
         </button>
       </header>
 
+      <section className="card kids-cta no-print">
+        <Tara size={92} className="kids-cta-tara" />
+        <div>
+          <h2>{first}'s turn to learn</h2>
+          <p className="muted">Lessons, Talk with Tara, stories and games, right here on your sign-in. Everything {first} does is saved to {first}'s stars and shows up on this page.</p>
+        </div>
+        <Link to="/kids" className="btn btn-primary btn-lg">
+          Start learning <Icon name="arrow" />
+        </Link>
+      </section>
+
       {picking && (
         <section className="card no-print avatar-picker">
           <h2>Pick {first}'s picture</h2>
-          <p className="muted small">This is the only thing parents can change. {first} sees the new picture next time they open the app.</p>
+          <p className="muted small">{first} sees the new picture everywhere in the app.</p>
           <AvatarPicker value={user.avatar} onPick={(a) => void pickAvatar(a)} disabled={saving} />
           {pickError && <p className="form-error">{pickError}</p>}
         </section>

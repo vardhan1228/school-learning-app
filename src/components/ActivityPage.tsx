@@ -64,9 +64,9 @@ export function ActivityPage({ activityId }: { activityId: number }) {
     stopSpeaking();
     const stars = starsFor(score);
     const before = progress.get(activity.id)?.stars ?? 0;
-    setResult({ score, stars, best: Math.max(before, stars), saving: user.role === "student", error: "" });
+    setResult({ score, stars, best: Math.max(before, stars), saving: user.role !== "teacher", error: "" });
     if (stars >= 2) sounds.finish();
-    if (user.role !== "student") return;
+    if (user.role === "teacher") return;
     try {
       const saved = await api.saveAttempt(activity.id, score, detail);
       saveBest(saved.best);
@@ -102,7 +102,7 @@ export function ActivityPage({ activityId }: { activityId: number }) {
             <Stars count={result.stars} size="lg" />
             <h2 id="result-title">{CHEERS[result.stars]}</h2>
             <p className="score">{result.score}%</p>
-            {user.role === "student" && (
+            {user.role !== "teacher" && (
               <p className="muted">
                 {result.saving ? "Saving your stars…" : result.error ? result.error : result.best > result.stars ? `Your best is still ${result.best} stars.` : "Your stars are saved!"}
               </p>
