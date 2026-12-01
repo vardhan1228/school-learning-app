@@ -87,7 +87,7 @@ export function Roleplay({ activity, onFinish }: { activity: Activity<"roleplay"
           return (
             <div key={i} className={me ? "bubble-row me" : "bubble-row"}>
               <span className={me ? "who" : "who who-tara"} aria-hidden>
-                {me ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
+                {me ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
               </span>
               <div className={me ? "chat-bubble me" : "chat-bubble"}>
                 <span className="speaker">{me ? `You (${roles[l.speaker!]})` : `Tara (${roles[l.speaker!]})`}</span>

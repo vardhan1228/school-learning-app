@@ -412,7 +412,7 @@ function TalkGame({ game }: { game: GameKind }) {
           {turns.map((t, i) => (
             <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
               <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
-                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
+                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
                 {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
@@ -428,7 +428,7 @@ function TalkGame({ game }: { game: GameKind }) {
           {busy && g && (
             <div className="bubble-row">
               <span className="who who-tara" aria-hidden>
-                <Tara size={40} />
+                <Tara size={52} />
               </span>
               <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
                 <span />

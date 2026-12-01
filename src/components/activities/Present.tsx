@@ -82,7 +82,7 @@ export function Present({ activity, onFinish }: { activity: Activity<"present">;
       {said && (asking || feedback || tutorError || !tutor) && (
         <div className="tara-card" aria-live="polite">
           <span className="tutor-face" aria-hidden>
-            <Tara size={52} />
+            <Tara size={64} />
           </span>
           <div>
             {asking && <p className="muted">Tara is listening to your talk…</p>}

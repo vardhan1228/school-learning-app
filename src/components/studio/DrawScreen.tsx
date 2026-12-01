@@ -273,7 +273,7 @@ export function DrawScreen() {
         {result && (
           <div className={result.matched ? "draw-result good" : "draw-result"} aria-live="polite">
             <span className="tutor-face" aria-hidden>
-              <Tara size={52} />
+              <Tara size={64} />
             </span>
             <div>
               <strong>{result.guess ? verdict(result) : "I saved your picture!"}</strong>

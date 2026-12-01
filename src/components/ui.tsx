@@ -112,7 +112,7 @@ export function PartyPop({ emoji = "🏆", title, message, onDone, ms = 4500 }: 
 export function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden>
-      <Tara size={34} />
+      <Tara size={44} />
     </span>
   );
 }
@@ -442,7 +442,7 @@ function SideBar({ items }: { items: NavItem[] }) {
     <aside className="sidebar">
       <Link to="/" className="sidebar-brand" aria-label={`${APP_NAME} home`}>
         <span className="sidebar-logo" aria-hidden>
-          <Tara size={58} />
+          <Tara size={80} />
         </span>
         <strong>{APP_NAME}</strong>
         <span className="sidebar-role">Teacher Dashboard</span>

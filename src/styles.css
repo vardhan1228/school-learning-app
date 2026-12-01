@@ -366,7 +366,7 @@ select {
   overflow: hidden;
 }
 .brand-mark .tara {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 .brand-lg {
   font-size: 1.8rem;
@@ -706,7 +706,7 @@ select {
   animation: listening 2.6s ease-out infinite;
 }
 .tutor-face .tara:not(.tara-full) {
-  margin-top: 10px;
+  margin-top: 6px;
 }
 /* A soft ring pulses out from Tara, like she's listening. */
 @keyframes listening {
@@ -2661,7 +2661,7 @@ input:focus {
   overflow: hidden;
 }
 .who-tara .tara {
-  margin-top: 10px;
+  margin-top: 6px;
 }
 /* Tara talks in lavender, the child answers in mint. */
 .chat-bubble {
@@ -5706,6 +5706,27 @@ kbd {
   transform-origin: 5% 50%;
   animation: tara-ear-r 3.6s ease-in-out infinite;
 }
+.tara-wave {
+  transform-box: fill-box;
+  transform-origin: 12% 95%;
+  animation: tara-wave 2.6s ease-in-out infinite;
+}
+@keyframes tara-wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-6deg);
+  }
+  45% {
+    transform: rotate(12deg);
+  }
+}
 @keyframes tara-bob {
   50% {
     transform: translateY(-5px);
@@ -5831,7 +5852,7 @@ kbd {
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.15);
 }
 .sidebar-logo .tara {
-  margin-top: 14px;
+  margin-top: 8px;
 }
 .sidebar-brand strong {
   margin-top: 6px;
@@ -6094,8 +6115,8 @@ kbd {
 }
 .tara-talk-mic {
   position: absolute;
-  right: 0;
-  bottom: 34px;
+  right: -8px;
+  bottom: 4px;
   display: grid;
   place-items: center;
   width: 42px;

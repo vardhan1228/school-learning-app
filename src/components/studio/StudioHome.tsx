@@ -33,7 +33,7 @@ export function StudioHome() {
     <Page>
       <section className="studio-hero card">
         <span className="tutor-face big" aria-hidden>
-          <Tara size={78} />
+          <Tara size={82} />
         </span>
         <div>
           <p className="eyebrow">AI Studio</p>

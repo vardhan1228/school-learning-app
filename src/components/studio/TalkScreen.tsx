@@ -75,7 +75,7 @@ export function TalkScreen() {
       <BackLink to="/studio" label="AI Studio" />
       <header className="talk-head">
         <span className="tutor-face" aria-hidden>
-          <Tara size={52} />
+          <Tara size={64} />
         </span>
         <div>
           <h1>Talk with Tara</h1>
@@ -96,7 +96,7 @@ export function TalkScreen() {
           {turns.map((t, i) => (
             <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
               <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
-                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={40} />}
+                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
               </span>
               <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
                 {t.role === "assistant" && <span className="bubble-name">Tara 🐘</span>}
@@ -112,7 +112,7 @@ export function TalkScreen() {
           {busy && (
             <div className="bubble-row">
               <span className="who who-tara" aria-hidden>
-                <Tara size={40} />
+                <Tara size={52} />
               </span>
               <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
                 <span />
