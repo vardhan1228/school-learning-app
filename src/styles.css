@@ -6267,7 +6267,7 @@ kbd {
 @keyframes tile-pop {
   from {
     opacity: 0;
-    transform: scale(0.7) rotate(-4deg);
+    transform: translateY(14px) scale(0.94);
   }
 }
 .play-grid + .up-next {
@@ -6421,9 +6421,21 @@ kbd {
   overflow: hidden;
   pointer-events: none;
 }
-.forest-scene {
+.forest-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#b9ecff, #e6fadc 50%, #d4f3b4);
+}
+/* Each depth layer is the whole view; parts drawn past its edges show when it shifts. */
+.forest-layer {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+.forest-parallax [data-depth] {
+  will-change: translate;
 }
 /* A sunny clearing in the middle, so words stay easy to read. */
 .forest-light {
@@ -6431,32 +6443,145 @@ kbd {
   inset: 0;
   background: radial-gradient(ellipse 58% 70% at 50% 40%, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.36) 62%, transparent 86%);
 }
-.forest-sway {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: sway 7s ease-in-out infinite;
+/* The sun turns slowly; its glow and face are round, so only the rays show it. */
+.forest-sun {
+  animation: sun-turn 120s linear infinite;
 }
-@keyframes sway {
-  50% {
-    transform: rotate(1.4deg);
+@keyframes sun-turn {
+  to {
+    rotate: 360deg;
   }
 }
-.forest-sun {
-  animation: sun-pulse 4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
+/* The big trees' leaves sway about the top of the trunk, each tree in its own time. */
+.forest-canopy {
+  animation: canopy-sway 7s ease-in-out infinite alternate;
 }
-@keyframes sun-pulse {
-  50% {
-    transform: scale(1.06);
+.forest-canopy-r {
+  animation-duration: 8.5s;
+  animation-delay: -3s;
+}
+@keyframes canopy-sway {
+  from {
+    rotate: -0.8deg;
+  }
+  to {
+    rotate: 1.3deg;
+  }
+}
+/* On tall, narrow screens the big trees are off the sides of the picture. */
+@media (max-aspect-ratio: 3/4) {
+  .forest-canopy {
+    display: none;
   }
 }
 .forest-clouds {
-  animation: clouds 60s linear infinite alternate;
+  position: absolute;
+  inset: 0;
 }
-@keyframes clouds {
+.cloud {
+  position: absolute;
+  left: 0;
+  height: auto;
+  filter: drop-shadow(0 8px 10px rgb(120 170 210 / 0.18));
+  animation: cloud-drift var(--drift) linear var(--delay) infinite;
+}
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-30vw);
+  }
   to {
-    transform: translateX(120px);
+    transform: translateX(110vw);
+  }
+}
+/* Three birds cross the sky together, then the sky is quiet for a while. */
+.bird-flock {
+  position: absolute;
+  top: 11%;
+  left: 0;
+  width: 110px;
+  height: 40px;
+  animation: flock 40s linear -6s infinite;
+}
+.bird {
+  position: absolute;
+  height: auto;
+  overflow: visible;
+}
+.bird-wings {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bird-flap 0.42s ease-in-out var(--flap) infinite alternate;
+}
+@keyframes bird-flap {
+  to {
+    transform: scaleY(-0.55);
+  }
+}
+@keyframes flock {
+  0% {
+    transform: translate(-15vw, 5vh);
+  }
+  35% {
+    transform: translate(45vw, -1vh);
+  }
+  70%,
+  100% {
+    transform: translate(115vw, 3vh);
+  }
+}
+/* Leaves drifting down, swinging side to side as they fall. */
+.leaf {
+  position: absolute;
+  top: -4%;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  animation: leaf-fall var(--fall) ease-in-out var(--delay) infinite;
+}
+@keyframes leaf-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(34px, 26vh) rotate(100deg);
+  }
+  50% {
+    transform: translate(-22px, 52vh) rotate(210deg);
+  }
+  75% {
+    transform: translate(28px, 78vh) rotate(300deg);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-8px, 104vh) rotate(390deg);
+    opacity: 0;
+  }
+}
+/* Fireflies twinkling in the grass. */
+.sparkle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 28%, rgb(255 240 160 / 0.9) 42%, transparent 70%);
+  opacity: 0;
+  animation: twinkle 3.6s ease-in-out var(--delay) infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-12px) scale(1.15);
   }
 }
 .butterfly {
@@ -6495,6 +6620,24 @@ kbd {
 @media print {
   .forest {
     display: none;
+  }
+}
+/* Less motion: a still forest. The clouds rest in place; birds, leaves, fireflies and
+   butterflies stay home. */
+@media (prefers-reduced-motion: reduce) {
+  .bird-flock,
+  .leaf,
+  .sparkle,
+  .butterfly {
+    display: none;
+  }
+  .cloud {
+    animation: none;
+    transform: translateX(var(--rest));
+  }
+  .forest-sun,
+  .forest-canopy {
+    animation: none;
   }
 }
 
@@ -6656,5 +6799,60 @@ textarea:focus {
     left: 50%;
     top: -11px;
     transform: translateX(-50%) rotate(135deg);
+  }
+}
+
+/* Opening a page: its sections rise into place one after another. */
+.page > * {
+  animation: page-rise 0.28s var(--ease-out) backwards;
+}
+.page > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.page > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.page > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.page > :nth-child(5) {
+  animation-delay: 160ms;
+}
+.page > :nth-child(6) {
+  animation-delay: 200ms;
+}
+.page > :nth-child(n + 7) {
+  animation-delay: 240ms;
+}
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* Cards that open something lift a little under the mouse and press down when clicked. */
+a.card {
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 7px 0 var(--line-strong),
+      0 24px 36px -24px rgb(42 34 84 / 0.45);
+  }
+}
+a.card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--line-strong);
+  transition-duration: 0.08s;
+}
+/* Touch screens keep a "hover" after a tap: no lifting tiles there. */
+@media (hover: none) {
+  .play-tile:hover,
+  .play-tile:hover .play-emoji {
+    transform: none;
   }
 }
