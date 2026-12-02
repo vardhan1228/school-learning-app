@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { api } from "../../api";
 import { Link } from "../../router";
 import { useApp } from "../../state";
-import type { AttendanceMonth, ClassDrawing, ClassSummary } from "../../types";
-import { Avatar } from "../Avatar";
+import type { ClassDrawing, ClassSummary } from "../../types";
 import { Bar, ErrorBox, Icon, Page, Spinner } from "../ui";
+import { ClassRoll } from "./ClassRoll";
 import { lastClass, rememberClass } from "./OpenClass";
 
 function greeting(): string {
@@ -18,7 +18,6 @@ function greeting(): string {
 // "Ms Rao" stays "Ms Rao"; "Anita Rao" becomes "Anita".
 const callName = (name: string) => (/^(mr|mrs|ms|miss|dr|sir|madam)\.?$/i.test(name.split(" ")[0]) ? name : name.split(" ")[0]);
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
-const localDay = () => new Date().toLocaleDateString("en-CA");
 
 export function TeacherHome() {
   const { user } = useApp();
@@ -213,7 +212,7 @@ export function TeacherHome() {
                 </section>
               </div>
 
-              {cls.students > 0 && <ClassRoll key={cls.id} cls={cls} />}
+              {cls.students > 0 && <ClassRoll key={cls.id} classId={cls.id} />}
             </>
           )}
 
@@ -300,7 +299,7 @@ function TodayUpdate({
     setBusy(true);
     setError("");
     try {
-      const r = await api.saveNote(cls.id, localDay(), text);
+      const r = await api.saveNote(cls.id, new Date().toLocaleDateString("en-CA"), text);
       onSaved(r.text);
       setWriting(false);
     } catch (err) {
@@ -376,74 +375,6 @@ function TodayUpdate({
           </p>
         )}
       </div>
-    </section>
-  );
-}
-
-// Today's attendance for one class as a row of faces, like a class photo. The arrow scrolls along
-// when there are more faces than fit.
-function ClassRoll({ cls }: { cls: ClassSummary }) {
-  const [month, setMonth] = useState<AttendanceMonth | null>(null);
-  const [more, setMore] = useState(false);
-  const row = useRef<HTMLUListElement>(null);
-  const today = localDay();
-  useEffect(() => {
-    api.attendance(cls.id, today.slice(0, 7)).then(setMonth, () => setMonth(null));
-  }, [cls.id, today]);
-  useEffect(() => {
-    const el = row.current;
-    if (!el) return;
-    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-    check();
-    el.addEventListener("scroll", check, { passive: true });
-    const resize = new ResizeObserver(check);
-    resize.observe(el);
-    return () => {
-      el.removeEventListener("scroll", check);
-      resize.disconnect();
-    };
-  }, [month]);
-  const next = () => {
-    const el = row.current;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el?.scrollBy({ left: el.clientWidth * 0.8, behavior: still ? "auto" : "smooth" });
-  };
-  const status = new Map(month?.marks.filter((m) => m.day === today).map((m) => [m.studentId, m.status]));
-  return (
-    <section className="card class-roll">
-      <header className="class-roll-head">
-        <h2>
-          <Icon name="classes" /> Class attendance
-        </h2>
-        <Link to={`/class/${cls.id}/attendance`} className="roll-link">
-          View attendance <Icon name="arrow" />
-        </Link>
-      </header>
-      {!month ? (
-        <Spinner />
-      ) : (
-        <div className="roll-wrap">
-          <ul className="roll" ref={row}>
-            {month.students.map((st) => {
-              const s = status.get(st.id);
-              return (
-                <li key={st.id}>
-                  <Link to={`/student/${st.id}`}>
-                    <Avatar value={st.avatar} size="lg" />
-                    <strong>{st.name.split(" ")[0]}</strong>
-                    <span className={s === "present" ? "tag good" : s === "absent" ? "tag bad" : "tag"}>{s === "present" ? "Present" : s === "absent" ? "Absent" : "Not marked"}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {more && (
-            <button type="button" className="roll-next" onClick={next} aria-label="More students">
-              <Icon name="arrow" />
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }

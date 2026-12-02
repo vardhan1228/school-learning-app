@@ -5695,7 +5695,10 @@ kbd {
   --tile-side: var(--orange-side);
 }
 
-/* ---- Teacher: the purple sidebar (wide screens) ---- */
+/* ---- Teacher: a plain white page (no forest), and the purple sidebar (wide screens) ---- */
+body:has(.sidebar) {
+  background: #fff;
+}
 .sidebar {
   display: none;
 }

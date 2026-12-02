@@ -1,10 +1,11 @@
 // Signs the user in, loads the course and progress from D1, and picks the screen for the path.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, setNoClassHandler, setSignedOutHandler } from "./api";
 import { ActivityPage } from "./components/ActivityPage";
 import { AuthScreen } from "./components/AuthScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Forest } from "./components/Forest";
 import { JoinClass } from "./components/JoinClass";
 import { MathsGame } from "./components/maths/MathsGame";
 import { MathsHome } from "./components/maths/MathsHome";
@@ -46,9 +47,10 @@ export function App() {
     );
   }, []);
 
-  if (user === undefined) return <Spinner label="Getting ready…" />;
-  if (!user)
-    return (
+  let screen: ReactNode;
+  if (user === undefined) screen = <Spinner label="Getting ready…" />;
+  else if (!user)
+    screen = (
       <AuthScreen
         onSignedIn={(u) => {
           navigate("/", { replace: true });
@@ -56,8 +58,8 @@ export function App() {
         }}
       />
     );
-  if (user.role === "student" && !user.classId)
-    return (
+  else if (user.role === "student" && !user.classId)
+    screen = (
       <JoinClass
         user={user}
         onJoined={(u) => {
@@ -67,7 +69,15 @@ export function App() {
         onSignOut={() => void api.logout().finally(() => setUser(null))}
       />
     );
-  return <SignedIn key={user.id} user={user} setUser={setUser} />;
+  else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
+  // The forest is for children and parents (and the sign-in page); teachers get a plain white
+  // page. Not drawn until we know who it is, so a teacher never sees it flash.
+  return (
+    <>
+      {user !== undefined && user?.role !== "teacher" && <Forest />}
+      {screen}
+    </>
+  );
 }
 
 function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => void }) {

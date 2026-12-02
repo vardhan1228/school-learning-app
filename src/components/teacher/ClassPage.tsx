@@ -1,5 +1,5 @@
-// One class's overview: today's attendance, the 30-day rate and latest exam at a glance, adding
-// students, the roster with totals, and a progress grid.
+// One class's overview: today's attendance, the 30-day rate and latest exam at a glance, today's
+// attendance as a row of faces, adding students, the roster with totals, and a progress grid.
 import { useEffect, useState } from "react";
 
 import { api } from "../../api";
@@ -10,6 +10,7 @@ import { Avatar } from "../Avatar";
 import { BackLink, ErrorBox, Icon, Page, Spinner, timeAgo } from "../ui";
 import { AddStudents, showMobile } from "./AddStudents";
 import { ClassHeader } from "./ClassHeader";
+import { ClassRoll } from "./ClassRoll";
 
 export function ClassPage({ classId }: { classId: string }) {
   const { course } = useApp();
@@ -71,6 +72,7 @@ export function ClassPage({ classId }: { classId: string }) {
             <span className="kpi-sub">{latestExam ? (latestExam.pct != null ? "Class average so far" : "No marks typed yet") : "Make an exam →"}</span>
           </Link>
         </section>
+        {data.students.length > 0 && <ClassRoll classId={classId} />}
       </div>
 
       <AddStudents key={classId} classId={classId} className={data.class.name} open={data.students.length === 0} onAdded={load} onSlips={setSlips} />
