@@ -23,6 +23,7 @@ import { ClassPage } from "./components/teacher/ClassPage";
 import { ExamPage } from "./components/teacher/ExamPage";
 import { LessonPlans } from "./components/teacher/LessonPlans";
 import { MarksPage } from "./components/teacher/MarksPage";
+import { OpenClass } from "./components/teacher/OpenClass";
 import { StudentPage } from "./components/teacher/StudentPage";
 import { TeacherHome } from "./components/teacher/TeacherHome";
 import { ErrorBox, Spinner, TopBar } from "./components/ui";
@@ -160,6 +161,9 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if ((m = match("/activity/:id", path))) return <ActivityPage activityId={Number(m.id)} />;
   if (role === "teacher") {
     if (match("/plans", path)) return <LessonPlans />;
+    if (match("/my-class", path)) return <OpenClass page="" />;
+    if (match("/attendance", path)) return <OpenClass page="/attendance" />;
+    if (match("/marks", path)) return <OpenClass page="/marks" />;
     if ((m = match("/class/:id", path))) return <ClassPage classId={m.id} />;
     if ((m = match("/class/:id/attendance", path))) return <AttendancePage classId={m.id} />;
     if ((m = match("/class/:id/marks", path))) return <MarksPage classId={m.id} />;

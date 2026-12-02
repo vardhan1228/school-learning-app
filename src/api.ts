@@ -1,5 +1,5 @@
 // Talks to the Worker's /api. Errors carry the server's friendly message.
-import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, Relative, StudentDetail, Studio, User } from "./types";
+import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassDrawing, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, Relative, StudentDetail, Studio, User } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -85,8 +85,9 @@ export const api = {
   keepPuzzlePicture: (id: string, image: string) => post<{ ok: true }>(`games/${encodeURIComponent(id)}/image`, { image }),
   keepBookPage: (id: string, page: number, image: string) => post<{ ok: true }>(`games/${encodeURIComponent(id)}/page?n=${page}`, { image }),
 
-  // With the teacher's date, so "today" in attendance is their today.
-  classes: () => call<{ classes: ClassSummary[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}`),
+  // With the teacher's date and time zone, so "today" is their today.
+  classes: () => call<{ classes: ClassSummary[]; drawings: ClassDrawing[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}&tz=${new Date().getTimezoneOffset()}`),
+  saveNote: (classId: string, day: string, text: string) => post<{ ok: true; text: string }>(`classes/${encodeURIComponent(classId)}/note`, { day, text }),
   createClass: (name: string) => post<{ class: ClassSummary }>("classes", { name }),
   classDetail: (id: string) => call<ClassDetail>(`classes/${encodeURIComponent(id)}?day=${new Date().toLocaleDateString("en-CA")}`),
   attendance: (classId: string, month: string) => call<AttendanceMonth>(`classes/${encodeURIComponent(classId)}/attendance?month=${month}`),

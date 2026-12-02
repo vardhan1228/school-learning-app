@@ -149,7 +149,20 @@ export type ClassStats = {
   latestExam: { id: string; name: string; heldOn: string | null; pct: number | null } | null;
 };
 
-export type ClassSummary = { id: string; name: string; code: string; students: number; createdAt?: string; stats?: ClassStats };
+export type ClassSummary = {
+  id: string;
+  name: string;
+  code: string;
+  students: number;
+  createdAt?: string;
+  stats?: ClassStats;
+  // Today's note to parents, and how many students used the app today (the dashboard only).
+  note?: string;
+  activeToday?: number;
+};
+
+// A student's drawing from AI Studio, on the teacher's dashboard.
+export type ClassDrawing = { id: string; title: string; createdAt: string; studentId: string; studentName: string; classId: string };
 
 export type StudentSummary = {
   id: string;
@@ -222,6 +235,8 @@ export type ParentView = StudentActivity & {
   // School attendance marked by the teacher, the last year, newest first.
   attendance: { day: string; status: AttendanceStatus }[];
   holidays: { day: string; name: string }[];
+  // The class teacher's latest notes to parents, newest first.
+  notes: { day: string; text: string }[];
   // The progress card: every exam of their class, newest first.
   marks: StudentExam[];
   child: { name: string; login: string; avatar: string; className: string | null; teacherName: string | null };

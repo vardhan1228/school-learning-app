@@ -1,9 +1,10 @@
 // The top of every class page: back to classes, the class name (and its join code on the
 // overview), page actions, and tabs for the class's overview, attendance and marks.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Link } from "../../router";
 import { BackLink, Icon } from "../ui";
+import { rememberClass } from "./OpenClass";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: "grid", path: "" },
@@ -25,6 +26,7 @@ export function ClassHeader({
   children?: ReactNode;
 }) {
   const [copied, setCopied] = useState(false);
+  useEffect(() => rememberClass(classId), [classId]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code ?? "");

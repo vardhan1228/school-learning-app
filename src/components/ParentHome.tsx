@@ -96,6 +96,8 @@ export function ParentHome() {
   const earned = s.badges.filter((b) => b.earned);
   const upcoming = s.badges.filter((b) => !b.earned).slice(0, 3);
   const teacher = data?.child.teacherName;
+  // The teacher's latest note to parents, if it's from the last week.
+  const note = data?.notes.find((n) => n.day >= localDay(new Date(Date.now() - 6 * 86_400_000)));
   const presentDays = data?.attendance.filter((a) => a.status === "present").length ?? 0;
   const latestExam = data?.marks.find((e) => e.subjects.some((x) => x.marks !== null || x.absent));
   const latestResult = latestExam && resultFor(latestExam.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => latestExam.subjects[i]);
@@ -146,6 +148,19 @@ export function ParentHome() {
           Start learning <Icon name="arrow" />
         </Link>
       </section>
+
+      {note && (
+        <section className="card teacher-note">
+          <span className="teacher-note-icon" aria-hidden>
+            <Icon name="pencil" />
+          </span>
+          <div>
+            <h2>Note from {teacher ?? "the teacher"}</h2>
+            <p className="small muted">{dateLabel(new Date(`${note.day}T12:00:00`))}</p>
+            <p className="teacher-note-text">{note.text}</p>
+          </div>
+        </section>
+      )}
 
       {picking && (
         <section className="card no-print avatar-picker">

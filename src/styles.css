@@ -840,27 +840,6 @@ select {
   margin-top: 10px;
   max-width: 620px;
 }
-.dash-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 20px;
-  align-items: start;
-}
-.dash-title {
-  margin-top: 6px;
-}
-.dash-side {
-  display: grid;
-  gap: 16px;
-  padding-top: 52px;
-}
-.dash-side .card {
-  margin: 0;
-}
-.dash-side h2 {
-  font-size: 1.1rem;
-  margin-bottom: 10px;
-}
 .class-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -964,60 +943,6 @@ select {
 .tag.bad {
   background: var(--bad-soft);
   color: var(--bad);
-}
-.todo-list {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.todo-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-}
-.todo-list li:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-.todo-list li > span:first-child {
-  display: grid;
-}
-.done-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-weight: 700;
-  color: var(--good);
-}
-.shortcut-list {
-  display: grid;
-  gap: 4px;
-}
-.shortcut-list a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px;
-  margin: 0 -10px;
-  border-radius: 12px;
-  color: inherit;
-  text-decoration: none;
-}
-.shortcut-list a:hover {
-  background: var(--surface-2);
-}
-.shortcut-list a > span {
-  display: grid;
-}
-.shortcut-list .icon {
-  width: 22px;
-  height: 22px;
-  color: var(--primary);
 }
 .class-header {
   margin-bottom: 16px;
@@ -1145,13 +1070,8 @@ select {
   border-color: var(--bad-soft);
 }
 @media (max-width: 1000px) {
-  .dash-grid,
   .manage-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .dash-side {
-    order: -1;
-    padding-top: 0;
   }
 }
 
@@ -5878,16 +5798,17 @@ kbd {
   position: relative;
   justify-content: center;
   min-height: 116px;
-  padding-left: 94px;
+  padding-left: 86px;
+  padding-right: 14px;
 }
 .kpi-icon {
   position: absolute;
   top: 50%;
-  left: 20px;
+  left: 18px;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   border-radius: 18px;
   background: color-mix(in srgb, var(--tile) 14%, #fff);
   color: var(--tile);
@@ -5961,8 +5882,215 @@ kbd {
   border-radius: 16px;
   font-family: var(--heading);
 }
+.dash-class-tabs {
+  margin: 0 0 14px;
+}
+.dash-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.dash-today > .card {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .dash-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .today-pics {
+    gap: 8px;
+  }
+  .kpi.has-icon {
+    padding-left: 64px;
+    padding-right: 10px;
+  }
+  .kpi-icon {
+    left: 12px;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+  .kpi-icon .icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+.today-update-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.today-update-head h2,
+.quick-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.3rem;
+}
+.today-update-head h2 .icon {
+  width: 24px;
+  height: 24px;
+  color: var(--primary);
+}
+.quick-card h2 {
+  margin-bottom: 14px;
+}
+.note-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pink-side);
+  font-family: var(--heading);
+  font-size: 1.08rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.note-title .icon {
+  width: 17px;
+  height: 17px;
+}
+.note-text {
+  max-width: 62ch;
+  margin: 6px 0 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.note-form {
+  display: grid;
+  gap: 8px;
+}
+.note-form textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+}
+.note-actions {
+  display: flex;
+  gap: 8px;
+}
+.today-pics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.today-pic {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.today-pic img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  transition: transform 0.2s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .today-pic:hover img {
+    transform: translateY(-3px);
+  }
+}
+.today-pic span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-pics-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.today-pics-empty .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+button.quick {
+  width: 100%;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
 .class-roll {
   margin-top: 20px;
+}
+.roll-wrap {
+  position: relative;
+}
+.roll-next {
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 6px 14px -6px rgb(42 34 84 / 0.4);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: transform 0.12s var(--ease-out);
+}
+.roll-next:active {
+  transform: translateY(-50%) scale(0.94);
+}
+.roll-next .icon {
+  width: 20px;
+  height: 20px;
+}
+.dash-classes {
+  margin-top: 24px;
+}
+/* The teacher's daily note, on the parent's page. */
+.teacher-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.teacher-note-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--pink) 14%, #fff);
+  color: var(--pink-side);
+}
+.teacher-note-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+.teacher-note h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.teacher-note-text {
+  margin: 8px 0 0;
+  line-height: 1.6;
+  white-space: pre-line;
 }
 .class-roll-head {
   display: flex;

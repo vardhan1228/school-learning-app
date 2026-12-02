@@ -1,5 +1,6 @@
-// The parent's page: their child's class and teacher, their progress card (marks in every exam),
-// school attendance and class holidays for the last year, and everything the child has done. Parents
+// The parent's page: their child's class and teacher, the teacher's latest notes to parents, their
+// progress card (marks in every exam), school attendance and class holidays for the last year, and
+// everything the child has done. Parents
 // sign in on the child's account (see auth.ts).
 import type { User } from "./auth";
 import { json, type Env } from "./http";
@@ -20,8 +21,12 @@ export async function parentHome(env: Env, parent: User): Promise<Response> {
   const { results: holidays } = await env.DB.prepare("SELECT day, name FROM holidays WHERE class_id = ?1 AND day >= date('now', '-365 days') ORDER BY day DESC")
     .bind(parent.classId)
     .all<{ day: string; name: string }>();
+  const { results: notes } = await env.DB.prepare("SELECT day, text FROM class_notes WHERE class_id = ?1 ORDER BY day DESC LIMIT 5")
+    .bind(parent.classId)
+    .all<{ day: string; text: string }>();
   return json({
     ...(await studentActivity(env, parent.id)),
+    notes,
     attendance,
     holidays,
     marks: parent.classId ? await studentMarks(env, parent.id, parent.classId) : [],

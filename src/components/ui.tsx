@@ -287,6 +287,20 @@ const ICONS = {
     </>
   ),
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  pencil: (
+    <>
+      <path d="M4.5 19.5 5.4 15 15.8 4.6a2.1 2.1 0 0 1 3 3L8.4 18z" />
+      <path d="m13.8 6.6 3 3" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <circle cx="9" cy="10" r="1.7" />
+      <path d="m4 17.5 5-4.5 3.5 3 3-2.5 4.5 4" />
+    </>
+  ),
+  chart: <path d="M6 19.5v-6M12 19.5v-11M18 19.5v-15" />,
 };
 type IconName = keyof typeof ICONS;
 
@@ -329,9 +343,14 @@ export function Rings({ rings, size = 116 }: { rings: { value: number; color: st
   );
 }
 
-type NavItem = { to: string; also?: string[]; label: string; short?: string; icon: IconName };
+// `also`: paths in the same section. `on`: the exact pages this item is for, which wins over a
+// section match. `side`: in the teacher's sidebar only, not the top bar or the phone tab bar.
+type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; label: string; short?: string; icon: IconName };
 const TEACHER_NAV: NavItem[] = [
   { to: "/", also: ["/class/", "/student/", "/exam/"], label: "Home", icon: "home" },
+  { to: "/my-class", on: /^\/class\/[^/]+$/, side: true, label: "My class", icon: "classes" },
+  { to: "/attendance", on: /^\/class\/[^/]+\/attendance$/, side: true, label: "Attendance", icon: "calendar" },
+  { to: "/marks", on: /^\/(class\/[^/]+\/marks$|exam\/)/, side: true, label: "Marks", icon: "chart" },
   { to: "/plans", label: "Lesson plans", short: "Plans", icon: "book" },
   { to: "/unit/1", also: ["/unit/", "/activity/"], label: "Student view", short: "Student", icon: "cap" },
   { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
@@ -349,6 +368,10 @@ const PARENT_NAV: NavItem[] = [
   { to: "/studio", also: ["/studio/"], label: "AI Studio", short: "Studio", icon: "sparkles" },
   { to: "/maths", also: ["/maths/"], label: "Games", icon: "maths" },
 ];
+
+// The menu item for the page you're on.
+const currentItem = (items: NavItem[], path: string) =>
+  items.find((i) => i.on?.test(path)) ?? items.find((i) => path === i.to || (i.also ?? []).some((p) => path.startsWith(p)));
 
 // A glass pill behind the current link that slides to the new one when the page changes.
 function useNavPill(path: string) {
@@ -385,14 +408,16 @@ function useNavPill(path: string) {
 
 // The menu, as links in the top bar on wide screens and as a floating tab bar on phones. The link
 // for the section you're in gets aria-current.
-function NavBar({ items, tabbar }: { items: NavItem[]; tabbar?: boolean }) {
+function NavBar({ items: all, tabbar }: { items: NavItem[]; tabbar?: boolean }) {
   const path = usePath();
   const { nav, pill } = useNavPill(path);
+  const items = all.filter((i) => !i.side);
+  const current = currentItem(items, path);
   return (
     <nav className={tabbar ? "tabbar" : "topnav"} aria-label="Main" ref={nav}>
       <span className="nav-pill" ref={pill} aria-hidden />
       {items.map((item) => {
-        const here = path === item.to || (item.also ?? []).some((p) => path.startsWith(p));
+        const here = item === current;
         return (
           <Link key={item.to} to={item.to} aria-current={here ? "page" : undefined}>
             <Icon name={item.icon} />
@@ -444,6 +469,7 @@ export function TopBar() {
 // The teacher's menu down the left on wide screens: the brand, the links, and Tara reading.
 function SideBar({ items }: { items: NavItem[] }) {
   const path = usePath();
+  const current = currentItem(items, path);
   return (
     <aside className="sidebar">
       <Link to="/" className="sidebar-brand" aria-label={`${APP_NAME} home`}>
@@ -455,7 +481,7 @@ function SideBar({ items }: { items: NavItem[] }) {
       </Link>
       <nav aria-label="Main">
         {items.map((item) => {
-          const here = path === item.to || (item.also ?? []).some((p) => path.startsWith(p));
+          const here = item === current;
           return (
             <Link key={item.to} to={item.to} aria-current={here ? "page" : undefined}>
               <Icon name={item.icon} />

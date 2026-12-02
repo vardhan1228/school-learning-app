@@ -7,6 +7,7 @@
 //   POST /api/students/:id/parent    a teacher changes a student's parent mobile
 //   GET|POST /api/classes/:id/attendance   a month's register (?month=YYYY-MM) | mark a day present or absent
 //   POST /api/classes/:id/holiday    make a day a holiday for the class, or a school day again
+//   POST /api/classes/:id/note       the teacher's note to parents for a day ("Today's update")
 //   GET|POST /api/classes/:id/exams        a class's exams | a new exam with its subjects and maximum marks
 //   GET|POST /api/exams/:id   an exam's marks sheet | change its name, date and subjects
 //   POST /api/exams/:id/marks   save marks (or AB for absent)      POST /api/exams/:id/delete
@@ -36,7 +37,7 @@ import { listMaths, saveMaths } from "./maths";
 import { parentHome } from "./parent";
 import { bookPage, gameImage, getGame, keepPicture, listGames, playGame, startGame } from "./games";
 import { deleteDrawing, drawingImage, saveDrawing, saveTyping, studio, talk } from "./studio";
-import { addStudents, classDetail, createClass, deleteStudent, listClasses, removeStudent, resetStudentPassword, setParentPhone, studentDetail } from "./teacher";
+import { addStudents, classDetail, createClass, deleteStudent, listClasses, removeStudent, resetStudentPassword, saveNote, setParentPhone, studentDetail } from "./teacher";
 import { speak, transcribe, tutor, voiceLog } from "./voice";
 
 async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
@@ -123,6 +124,8 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return saveAttendance(request, env, await requireUser(request, env, "teacher"), id);
     case "POST classes/:id/holiday":
       return setHoliday(request, env, await requireUser(request, env, "teacher"), id);
+    case "POST classes/:id/note":
+      return saveNote(request, env, await requireUser(request, env, "teacher"), id);
     case "GET classes/:id/exams":
       return listExams(env, await requireUser(request, env, "teacher"), id);
     case "POST classes/:id/exams":

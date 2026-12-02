@@ -6,8 +6,10 @@ import { gameRecord, recentGames, type GameRow } from "./games";
 import { mathsRecord, recentMaths, type MathsRow } from "./maths";
 import { latestExams, studentMarks, type LatestExam } from "./marks";
 
-// The teacher's classes, each with today's attendance, the last 30 days' attendance and its
-// latest exam, for the dashboard.
+// The teacher's classes, each with today's attendance, the last 30 days' attendance, its latest
+// exam, today's note to parents and how many students used the app today; and each class's three
+// newest drawings from AI Studio. For the dashboard. `day` and `tz` are the teacher's date and time
+// zone (minutes, as the browser's getTimezoneOffset gives them).
 export async function listClasses(env: Env, teacher: User, url: URL): Promise<Response> {
   const { results } = await env.DB.prepare(
     `SELECT c.id, c.name, c.code, c.created_at, COUNT(u.id) AS students
@@ -16,7 +18,39 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
   )
     .bind(teacher.id)
     .all<{ id: string; name: string; code: string; created_at: string; students: number }>();
-  const [attendance, exams] = await Promise.all([attendanceByClass(env, teacher.id, dayParam(url)), latestExams(env, teacher.id)]);
+  const day = dayParam(url);
+  const tz = Math.max(-840, Math.min(840, Math.round(Number(url.searchParams.get("tz")) || 0)));
+  // The start of the teacher's day, as the UTC time the activity tables keep.
+  const dayStart = new Date(Date.parse(`${day}T00:00:00Z`) + tz * 60_000).toISOString();
+  const [attendance, exams, [notes, active, drawings]] = await Promise.all([
+    attendanceByClass(env, teacher.id, day),
+    latestExams(env, teacher.id),
+    env.DB.batch([
+      env.DB.prepare("SELECT n.class_id, n.text FROM class_notes n JOIN classes c ON c.id = n.class_id WHERE c.teacher_id = ?1 AND n.day = ?2").bind(teacher.id, day),
+      // Students who did anything in the app today: a lesson, a chat, typing, a drawing or a game.
+      env.DB.prepare(
+        `SELECT u.class_id, COUNT(*) AS n FROM users u JOIN classes c ON c.id = u.class_id
+         WHERE c.teacher_id = ?1 AND u.role = 'student' AND (
+           EXISTS (SELECT 1 FROM learning_attempts WHERE user_id = u.id AND created_at >= ?2)
+           OR EXISTS (SELECT 1 FROM ai_talks WHERE user_id = u.id AND created_at >= ?2)
+           OR EXISTS (SELECT 1 FROM typing_results WHERE user_id = u.id AND created_at >= ?2)
+           OR EXISTS (SELECT 1 FROM drawings WHERE user_id = u.id AND created_at >= ?2)
+           OR EXISTS (SELECT 1 FROM ai_games WHERE user_id = u.id AND updated_at >= ?2)
+           OR EXISTS (SELECT 1 FROM maths_results WHERE user_id = u.id AND created_at >= ?2))
+         GROUP BY u.class_id`,
+      ).bind(teacher.id, dayStart),
+      env.DB.prepare(
+        `SELECT id, prompt, guess, created_at, student_id, name, class_id FROM (
+           SELECT d.id, d.prompt, d.guess, d.created_at, u.id AS student_id, u.name, u.class_id,
+                  ROW_NUMBER() OVER (PARTITION BY u.class_id ORDER BY d.created_at DESC) AS n
+           FROM drawings d JOIN users u ON u.id = d.user_id JOIN classes c ON c.id = u.class_id
+           WHERE c.teacher_id = ?1)
+         WHERE n <= 3 ORDER BY created_at DESC`,
+      ).bind(teacher.id),
+    ]),
+  ]);
+  const note = new Map((notes.results as { class_id: string; text: string }[]).map((r) => [r.class_id, r.text]));
+  const activeToday = new Map((active.results as { class_id: string; n: number }[]).map((r) => [r.class_id, r.n]));
   return json({
     classes: results.map((c) => ({
       id: c.id,
@@ -25,8 +59,35 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
       createdAt: c.created_at,
       students: c.students,
       stats: classStats(attendance.get(c.id), exams.get(c.id)),
+      note: note.get(c.id) ?? "",
+      activeToday: activeToday.get(c.id) ?? 0,
+    })),
+    drawings: (drawings.results as { id: string; prompt: string; guess: string; created_at: string; student_id: string; name: string; class_id: string }[]).map((d) => ({
+      id: d.id,
+      // What they meant to draw, or what Tara thought it was.
+      title: d.prompt || d.guess,
+      createdAt: d.created_at,
+      studentId: d.student_id,
+      studentName: d.name,
+      classId: d.class_id,
     })),
   });
+}
+
+// POST /api/classes/:id/note {day, text}: the teacher's note to parents for that day ("Today's
+// update"). An empty note removes it.
+export async function saveNote(request: Request, env: Env, teacher: User, classId: string): Promise<Response> {
+  await ownClass(env, teacher, classId);
+  const input = await readJson<{ day: string; text: string }>(request);
+  const day = String(input.day ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new HttpError(422, "Pick a date.");
+  const text = str(input.text, 1000);
+  await (text
+    ? env.DB.prepare("INSERT INTO class_notes (class_id, day, text, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (class_id, day) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at")
+        .bind(classId, day, text, nowIso())
+        .run()
+    : env.DB.prepare("DELETE FROM class_notes WHERE class_id = ?1 AND day = ?2").bind(classId, day).run());
+  return json({ ok: true, text });
 }
 
 const classStats = (a: ClassAttendance | undefined, exam: LatestExam | undefined) => ({
