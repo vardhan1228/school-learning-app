@@ -1,9 +1,11 @@
-// What the student said (Whisper, through Groq), Tara's voice (ElevenLabs only) and Tara's
+// What the student said (Whisper, through Groq), Tara's voice (ZONOS3-Mini, or ElevenLabs until its key is set) and Tara's
 // feedback on a presentation (Groq).
 // Spoken lines are cached in D1, so each sentence is only turned into speech once for every
 // student.
 import type { User } from "./auth";
-import { elevenStream, isSpeaker, voiceKey } from "./eleven";
+import { elevenStream, voiceKey as elevenKey } from "./eleven";
+import { geminiKey, geminiSpeak } from "./gemini";
+import { isSpeaker, voiceKey as zonosKey, zonosStream } from "./zonos";
 import { chat, hear, type Heard } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -18,7 +20,7 @@ async function inEnglish(env: Env, { text, language }: Heard): Promise<{ text: s
   try {
     const out = parseJson<{ english?: unknown; heard?: unknown; reply?: unknown }>(
       await chat(env, {
-        system: `You are Tara, a kind English teacher for young children in India (LKG to class 4) in the BrightClass app. Speech recognition heard the child say the user message, and thinks it is ${language}.
+        system: `You are Tara, a kind English teacher for young children in India (LKG to class 4) in the Vins Spark app. Speech recognition heard the child say the user message, and thinks it is ${language}.
 Speech recognition often names the wrong language, writes words in another language's letters, or mishears a sound: the child most likely spoke Hindi, Telugu, Tamil, Kannada, Malayalam, Bengali, Marathi or another Indian language. Work out what they most likely meant (for example, "जॉल" in Bengali is water, not tea).
 If the child really spoke English (only written oddly, or in another script), set "english" to true, put their words in plain English in "heard", and leave "reply" empty.
 Otherwise set "english" to false, put what they meant in simple English in "heard", and write "reply", what you say out loud: kindly tell them to speak in English only, then teach them to say it in English step by step, first the key word, then a short sentence, then a proper full sentence that says what they meant (with please only when they're asking for something), and end by asking them to say it. Under 40 words, in easy words. Example, for "मुझे पानी चाहिए": Please speak in English only! Let's say it in English. Water. I want water. May I have some water, please? Now you say it!
@@ -66,45 +68,76 @@ export async function transcribe(request: Request, env: Env, user: User): Promis
   return json(!heard.text || heard.language === "english" ? { text: heard.text } : await inEnglish(env, heard));
 }
 
-// GET /api/speak?text=...[&slow=1][&once=1] -> MP3 of Tara saying it, in her ElevenLabs voice.
-// The browser keeps it too, so repeat plays don't reach the Worker.
+const CACHE_CONTROL = "private, max-age=2592000, immutable";
+// MP3 from her main voice, WAV from the backup.
+const audioType = (audio: Uint8Array): string => (String.fromCharCode(...audio.subarray(0, 4)) === "RIFF" ? "audio/wav" : "audio/mpeg");
+const kept = async (env: Env, key: string): Promise<Uint8Array | null> => {
+  const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1").bind(key).first<{ audio: number[] | ArrayBuffer }>();
+  return hit ? new Uint8Array(hit.audio as ArrayBuffer) : null;
+};
+const keep = (env: Env, key: string, audio: Uint8Array) =>
+  env.DB.prepare("INSERT OR IGNORE INTO speech_cache (key, audio, created_at) VALUES (?1, ?2, ?3)").bind(key, audio, nowIso()).run();
+
+// GET /api/speak?text=...[&slow=1][&once=1] -> Tara saying it. Her voice is ZONOS3-Mini once the
+// ZYPHRA_API_KEY secret is set; until then it's ElevenLabs (the user asked for this on
+// 2026-12-03, while the Zyphra key was on its way). When that voice can't make the line (out of
+// credits, busy or down), Gemini says it instead (gemini.ts). The browser keeps it too, so repeat
+// plays don't reach the Worker.
 export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContext): Promise<Response> {
   const text = str(url.searchParams.get("text"), 400);
   if (!text) throw new HttpError(400, "Nothing to say.");
-  if (!env.ELEVENLABS_API_KEY) throw new HttpError(503, "Tara's voice isn't set up yet.");
-  // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1.
-  const once = url.searchParams.get("once") === "1";
+  const zonos = !!env.ZYPHRA_API_KEY;
+  const main = zonos || !!env.ELEVENLABS_API_KEYS;
+  if (!main && !env.GEMINI_API_KEY) throw new HttpError(503, "Tara's voice isn't set up yet.");
+  // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1, unless they're
+  // short: those ("Yes, it is!", "Well done!") come up again, and then cost no voice credits.
+  const once = url.searchParams.get("once") === "1" && text.length > 60;
   const slow = url.searchParams.get("slow") === "1";
   // Tara, or the family member talking in Talking with Parents.
   const who = url.searchParams.get("who");
   const speaker = isSpeaker(who) ? who : "tara";
-  const key = await sha256Hex(`${voiceKey(env, slow, speaker)}|${text}`);
-  const headers = { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=2592000, immutable" };
+  const key = await sha256Hex(`${zonos ? zonosKey(env, slow, speaker) : elevenKey(env, slow, speaker)}|${text}`);
+  // A line Gemini said is kept under its own key, so her main voice says it once it's back.
+  const backupKey = await sha256Hex(`${geminiKey(slow, speaker)}|${text}`);
 
-  const hit = await env.DB.prepare("SELECT audio FROM speech_cache WHERE key = ?1").bind(key).first<{ audio: number[] | ArrayBuffer }>();
-  if (hit) return new Response(new Uint8Array(hit.audio as ArrayBuffer), { headers });
+  const hit = main ? await kept(env, key) : null;
+  if (hit) return new Response(hit, { headers: { "Content-Type": audioType(hit), "Cache-Control": CACHE_CONTROL } });
 
   if (!(await allow(env.DB, `tts:${user.id}`, 600))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
-  let sound: ReadableStream<Uint8Array>;
+  if (main) {
+    try {
+      const sound = await (zonos ? zonosStream : elevenStream)(env, text, slow, speaker);
+      const headers = { "Content-Type": "audio/mpeg", "Cache-Control": CACHE_CONTROL };
+      if (once) return new Response(sound, { headers });
+      // A line that comes up again (a lesson line, a storybook page) is also saved once it has
+      // all arrived, so next time it costs nothing.
+      const [play, save] = sound.tee();
+      ctx.waitUntil(
+        new Response(save)
+          .arrayBuffer()
+          .then(async (all) => {
+            if (all.byteLength > 0) await keep(env, key, new Uint8Array(all));
+          })
+          .catch((e) => console.error("keep voice", e)),
+      );
+      return new Response(play, { headers });
+    } catch (e) {
+      console.error("voice", e);
+      if (!env.GEMINI_API_KEY) throw new HttpError(502, "Tara lost her voice. Try again.");
+    }
+  }
+
+  const before = await kept(env, backupKey);
+  if (before) return new Response(before, { headers: { "Content-Type": "audio/wav", "Cache-Control": CACHE_CONTROL } });
+  let audio: Uint8Array;
   try {
-    sound = await elevenStream(env, text, slow, speaker);
+    audio = await geminiSpeak(env, text, slow, speaker);
   } catch (e) {
-    console.error("voice", e);
+    console.error("backup voice", e);
     throw new HttpError(502, "Tara lost her voice. Try again.");
   }
-  if (once) return new Response(sound, { headers });
-  // A line that comes up again (a lesson line, a storybook page) is also saved once it has all
-  // arrived, so next time it costs nothing.
-  const [play, keep] = sound.tee();
-  ctx.waitUntil(
-    new Response(keep)
-      .arrayBuffer()
-      .then(async (all) => {
-        if (all.byteLength > 0) await env.DB.prepare("INSERT OR IGNORE INTO speech_cache (key, audio, created_at) VALUES (?1, ?2, ?3)").bind(key, new Uint8Array(all), nowIso()).run();
-      })
-      .catch((e) => console.error("keep voice", e)),
-  );
-  return new Response(play, { headers });
+  if (!once) ctx.waitUntil(keep(env, backupKey, audio).catch((e) => console.error("keep voice", e)));
+  return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": CACHE_CONTROL } });
 }
 
 // POST /api/voice-log: the app couldn't play one of Tara's lines. Why, and on which browser, go to

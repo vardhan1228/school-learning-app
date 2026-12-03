@@ -152,7 +152,7 @@ export function TalkScreen() {
 
         {error && <p className="feedback bad">{error}</p>}
 
-        <MicButton onResult={(text) => void send(text)} disabled={busy} maxSeconds={15} quietMs={1100} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
+        <MicButton onResult={(text) => void send(text)} disabled={busy} maxSeconds={15} quietMs={1600} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
         <form className="talk-type" onSubmit={submit}>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a message…" aria-label="Type a message to Tara" maxLength={600} />
           <button className="btn btn-primary" disabled={busy || !typed.trim()}>

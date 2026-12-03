@@ -1,4 +1,4 @@
-# BrightClass: school learning app
+# Vins Spark: school learning app
 
 An English speaking app for school students. Kids listen, repeat, speak and present to Tara, a friendly AI tutor. They earn stars, badges and streaks. Teachers make classes, follow every student's progress and read the lesson plans.
 
@@ -7,7 +7,8 @@ It runs as one Cloudflare Worker:
 - **React app** (`src/`, built into `dist/`): the student and teacher screens.
 - **API** (`worker/`, at `/api/*`): accounts, lessons, progress, voice, tutor.
 - **Cloudflare D1** (`school-learning-db`): all the data. That covers accounts, sessions, classes, the lesson plans, the activities, every attempt, the best stars per activity, chats with Tara, typing results, drawings, rate limits, and the cached tutor voice.
-- **ElevenLabs** (the `ELEVENLABS_API_KEY` secret, `worker/eleven.ts`) gives Tara her voice: `eleven_v3` with "Laura" (young, bright, female) speaking with an Indian accent: every line starts with the hidden direction `[Indian accent][cheerful]`, which v3 acts out without saying. The free plan can't use the library's real Indian voices (the user liked "Monika Sogam", `ZUrEGyu8GFMwnHbvLhv2`; on a paid plan set `ELEVENLABS_VOICE_ID` to her and drop the accent direction). A line takes about 4 s to make and costs a credit a character. Set the `ELEVENLABS_VOICE_ID` var for another voice. It is her only voice: there is no browser or Groq voice. Without the key, or when ElevenLabs fails (out of credits, say), Tara stays quiet, and the app reports why to the Worker's logs (`POST /api/voice-log`, "voice not played").
+- **ZONOS3-Mini** ([Zyphra's open text-to-speech model](https://github.com/Zyphra/ZONOS3-Mini), run on Zyphra Cloud: the `ZYPHRA_API_KEY` secret, `worker/zonos.ts`) gives Tara her voice: "Ananya", one of the model's own Hindi voices, so her English has an Indian accent. It costs $10 a million characters (the free tier makes 5 lines a minute). Set the `ZONOS_VOICE` var for another voice (a voice id from cloud.zyphra.com, such as one cloned there). Until the `ZYPHRA_API_KEY` secret is set, ElevenLabs speaks instead (the `ELEVENLABS_API_KEYS` secret: several keys, one per line, each used in turn when the one before is out of characters or busy; `worker/eleven.ts`: `eleven_v3` with "Laura" and an `[Indian accent]` direction); setting the key switches her over, with no deploy. There is no browser or Groq voice. Without either key, or when the voice service fails (out of credit, say), Tara stays quiet, and the app reports why to the Worker's logs (`POST /api/voice-log`, "voice not played").
+- **Gemini** (the `GEMINI_API_KEY` secret, `worker/gemini.ts`) is Tara's backup voice: when her main voice can't make a line (every ElevenLabs key used up, busy or down), `gemini-2.5-flash-preview-tts` says it instead, as a WAV file, with its own voices (Tara is "Leda", told to sound like a cheerful young Indian teacher; the family are Sulafat, Iapetus, Vindemiatrix and Algenib). Its lines are kept in D1 under their own key, so her main voice says them again once it's back. The newer `gemini-3.8-flash-tts` models read the style direction aloud and refuse a system instruction, so they aren't used. When Gemini sends no audio (it does for some mixes of words and direction), it's asked once more with a plain one. A used-up ElevenLabs key is skipped for an hour, so lines go straight to Gemini meanwhile.
 - **Groq** (the `GROQ_API_KEY` secret, `worker/groq.ts`) does all the thinking:
   - `openai/gpt-oss-120b` (reasoning "low") chats, writes stories and game replies and gives Tara's feedback: about 0.5 to 1 s a reply (a story in about 1.3 s).
   - `qwen/qwen3.8-27b` looks at drawings (about 0.7 s).
@@ -29,6 +30,8 @@ It runs as one Cloudflare Worker:
   - presentation with AI feedback
   - a skills checklist
 - Stars (0–3) per activity, with the best result kept. Also points and levels, a daily streak, a 7-day practice strip and 13 badges.
+- **Lessons** (the 📖 tile and "Up next", `/lessons`, `src/lessons.ts`): the next 8 activities the child hasn't finished, played one after another, with "Lesson 3 of 8" and a row of dots at the top. After the eighth, a pop-up asks "Do you want more lessons?": Yes starts the next 8, No goes home. An activity with at least 1 star is finished and never comes back in a set (or as "Next"); once all are, the page says so and offers the lesson path and games. The set is kept for the browser tab, so a reload carries on.
+- **Lesson path** (`/unit/:id`): the unit's progress ring, stars, activities and weeks won, a Continue button and week shortcuts, then each week as a winding trail of stepping stones in each activity type's colour, ending in the week's 🏆 and the unit's 🎓. Done stones show a tick and their stars; the next one is bigger, pulses and says "Next". Finished stones can still be tapped there to go for 3 stars.
 - Students can't make their own accounts. Their teacher makes them (see below) and gives each child a login slip. A student with no class, for example one removed by their teacher, only sees a "type your class code" screen until they join one. They can pick an animal avatar, and type instead when there's no microphone.
 
 **AI Studio** (for everyone, at `/studio`)
@@ -39,8 +42,8 @@ It runs as one Cloudflare Worker:
   - **Picture Puzzle:** a new scene for each game (an animal, doing something, somewhere: 22 × 12 × 8 of them, avoiding the child's last 12 animals), drawn by the browser from emoji and cut into 6 pieces; tap two pieces to swap them. When it's whole, two party poppers go off across the whole screen with confetti and a "You did it!" card, then Tara says what it is and the child says it back.
   - **Guess My Secret:** the child asks up to 10 yes/no questions; the first letter comes after 5.
   - **Storybook:** pick a theme; Tara writes an 8-page story (strict JSON mode), each page with its own emoji. Pages turn with an animation, Tara reads each page aloud with the words lighting up, and turns the page by herself unless "I turn pages" is on. Finished books can be read again from the games page.
-  - **Talking with Parents:** the child first picks who to talk to: Mummy, Papa, Grandma or Grandpa (7 everyday moments each, 5 per game). That person says each moment's line in their own ElevenLabs voice (Sarah, Brian, Matilda and Bill, all with an Indian accent; `SPEAKERS` in `worker/eleven.ts`). Tara then says whether the child's answer was a good way to talk, showing a good way and a not-good way for each. The mic opens after every line, even if a voice couldn't play, so the game never gets stuck.
-  - The free ElevenLabs plan makes 2 lines at a time; when it's busy, the Worker waits a moment and asks again (up to 5 tries).
+  - **Talking with Parents:** the child first picks who to talk to: Mummy, Papa, Grandma or Grandpa (7 everyday moments each, 5 per game). That person says each moment's line in their own ZONOS3-Mini voice (Indian voices: Sravya, Arjun, Sravya and Chaitanya; `SPEAKERS` in `worker/zonos.ts`). Tara then says whether the child's answer was a good way to talk, showing a good way and a not-good way for each. The mic opens after every line, even if a voice couldn't play, so the game never gets stuck.
+  - When Zyphra is busy (429), the Worker waits as long as it says (or a moment) and asks again (up to 5 tries).
   - The puzzle's drawn picture (about 50 KB) is sent back and kept (`ai_games.image`), so teachers and parents see it; `story_pages` holds pictures from books painted earlier.
   - Secrets stay on the server (`ai_games` table). Wins (a finished storybook counts) go towards the "Game Champ" badge, and teachers and parents see the games, stories and answers.
 
@@ -54,8 +57,8 @@ It runs as one Cloudflare Worker:
 - Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
 
 - **When Groq says no** (429): the free plan gives each model 8,000 tokens a minute and 1,000 requests a day, and a chat turn is about 1,500 tokens. When `gpt-oss-120b` is used up, the smaller `openai/gpt-oss-20b` (with its own allowance) answers instead; if both are, the Worker waits up to 6 s for the minute's allowance to come back (Whisper too). Only after that does Tara say "Tara is resting right now".
-- **Tara's voice:** ElevenLabs "Laura" (female) with an Indian accent, nothing else. The app fetches each whole clip and plays it through Web Audio, which the first tap anywhere starts, so phones and Safari let Tara talk after an AI reply arrives (an `<audio>` player, also unlocked by that tap, is the backup; it loops silence while she talks so iPhones on silent still play her). "Slow" adds the direction `[speaking slowly and clearly]`.
-- **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.1 s after the child stops talking in chat and games.
+- **Tara's voice:** ZONOS3-Mini "Ananya" (female, Indian accent), nothing else. The app fetches each whole clip and plays it through Web Audio, which the first tap anywhere starts, so phones and Safari let Tara talk after an AI reply arrives (an `<audio>` player, also unlocked by that tap, is the backup; it loops silence while she talks so iPhones on silent still play her). "Slow" asks ZONOS3-Mini for its slow speaking rate.
+- **Speed:** a long line's pieces are all asked for at once and sent as each is ready, so Tara starts talking once the first piece is made; saved lines play at once after the first time. The mic stops listening 1.6 s after the child stops talking in chat and games (1.4 s in the puzzle): children pause mid-sentence, and a shorter wait cut them off. When Whisper names a language no child here speaks (Tagalog or Norwegian for quiet English, or for a fan's hum), it counts as English, so noise it turned into words ("Thank you for watching.") is dropped like any other.
 
 **Teachers**
 - Teacher pages are plain white (children, parents and the sign-in page have the cartoon forest).
@@ -90,7 +93,9 @@ npm run db:migrate         # apply migrations to the real D1
 npm run deploy             # build + deploy the Worker
 npx wrangler secret put TEACHER_CODE   # the code teachers type to make an account
 npx wrangler secret put GROQ_API_KEY   # the Groq key for all of Tara's AI
-npx wrangler secret put ELEVENLABS_API_KEY   # the ElevenLabs key for Tara's voice
+npx wrangler secret put ZYPHRA_API_KEY       # the Zyphra Cloud key for Tara's voice (ZONOS3-Mini)
+npx wrangler secret put ELEVENLABS_API_KEYS  # ElevenLabs keys, one per line (her voice until the Zyphra key is set)
+npx wrangler secret put GEMINI_API_KEY       # Google Gemini key for her backup voice
 ```
 
 For local development, put `TEACHER_CODE="something"` and `GROQ_API_KEY="..."` in `.dev.vars`.
@@ -109,7 +114,9 @@ worker/auth.ts      sign-up, sign-in, sessions (PBKDF2 passwords, httpOnly cooki
 worker/learn.ts     course, progress, attempts
 worker/teacher.ts   classes, class progress, student history
 worker/groq.ts      every Groq call: chat, drawings, hearing
-worker/eleven.ts    Tara's voice through ElevenLabs (MP3)
+worker/zonos.ts     Tara's voice through ZONOS3-Mini on Zyphra Cloud (MP3)
+worker/eleven.ts    Tara's voice through ElevenLabs until the Zyphra key is set (MP3, several keys)
+worker/gemini.ts    Tara's backup voice through Gemini (WAV)
 worker/voice.ts     what the child said, Tara's voice (cached in D1), Tara's feedback
 worker/studio.ts    AI Studio: chat, typing results, drawings + vision guess
 worker/games.ts     AI games: picture puzzle, guess my secret, storybook, talking with parents
@@ -119,5 +126,6 @@ src/App.tsx         sign-in, loading, routes
 src/components/     screens; activities/ has one file per activity type, studio/ the AI Studio, maths/ the maths & typing games
 src/score.ts        how spoken answers are scored
 src/stats.ts        stars, streaks, "up next", badges
+src/lessons.ts      lesson sets: the next 8 unfinished activities
 migrations/         D1 schema + Unit 1 content
 ```

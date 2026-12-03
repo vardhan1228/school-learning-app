@@ -7,7 +7,7 @@ import "./styles.css";
 
 // The app started, so a later missing file may reload the page again (see index.html).
 try {
-  sessionStorage.removeItem("brightclass-reloaded");
+  sessionStorage.removeItem("vinspark-reloaded");
 } catch {
   // Private mode: the reload guard just stays off.
 }

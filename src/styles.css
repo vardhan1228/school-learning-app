@@ -1,4 +1,4 @@
-/* BrightClass: a bright, playful kids' look in a sunny cartoon forest (Forest.tsx). Chunky
+/* Vins Spark: a bright, playful kids' look in a sunny cartoon forest (Forest.tsx). Chunky
    rounded type, big colourful tiles, Tara the cartoon teacher standing free, cartoon avatars, and
    buttons that press down like toys. Always light, on every device. */
 :root {
@@ -589,10 +589,6 @@ select {
   background: var(--sun-soft);
   font-size: 0.8rem;
   font-weight: 800;
-}
-.tag-next {
-  background: var(--accent);
-  color: #fff;
 }
 .chips,
 .target-chips {
@@ -2881,89 +2877,629 @@ input:focus {
   font-size: 2.2rem;
 }
 
-/* ---- Unit page ---- */
-.unit-head {
+/* ---- Lesson path (UnitPage): a header card, then each week on a soft white panel as a winding
+   trail of stepping stones, one per activity in its kind's toy colour (--tile), ending in a
+   trophy. --x (-1 to 1) is where a stone sits across the trail; --swing-n is how far the wave
+   swings, in % of the trail's width, and the trail's curve (drawn for 26) is stretched to match. ---- */
+.path-hero {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+}
+.path-hero-main {
   display: flex;
   gap: 18px;
   align-items: flex-start;
 }
-.unit-head > div {
-  flex: 1;
+.path-hero-emoji {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: var(--sun-soft);
+  box-shadow: 0 5px 0 #f3d98a;
+  font-size: 3rem;
 }
-.week {
+.path-hero h1 {
+  margin: 2px 0 6px;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  line-height: 1.1;
+}
+.path-hero-main p.muted,
+.path-hero-note {
+  margin: 0;
+}
+.path-hero-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+.path-hero-stats ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-hero-stats li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
+}
+.path-hero-stats li strong {
+  color: var(--text);
+  font-size: 1.05rem;
+}
+.path-ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 92px;
+  height: 92px;
+}
+.path-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.path-ring circle {
+  fill: none;
+  stroke-width: 10;
+}
+.path-ring-track {
+  stroke: var(--surface-3);
+}
+.path-ring-fill {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.8s var(--ease-out);
+}
+.path-ring > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1;
+}
+.path-ring strong {
+  font-family: var(--heading);
+  font-size: 1.45rem;
+}
+.path-ring small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.path-continue {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+}
+.path-continue > span:first-child {
+  display: grid;
+  line-height: 1.15;
+}
+.path-continue small {
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.path-weeks {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.path-week-chip {
+  flex: 1 0 auto;
+  display: grid;
+  justify-items: start;
+  padding: 8px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: #fff;
+  box-shadow: 0 3px 0 var(--line-strong);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.path-week-chip span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.path-week-chip.won {
+  border-color: #f3d98a;
+  background: var(--sun-soft);
+  box-shadow: 0 3px 0 #f3d98a;
+}
+.path-week-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line-strong);
+}
+
+.path-week {
   margin-top: 26px;
+  padding-bottom: 18px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: rgb(255 255 255 / 0.86);
+  box-shadow: 0 5px 0 var(--line-strong);
+  scroll-margin-top: 90px;
 }
-.week-head {
+.path-week-head {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 12px;
+  padding: 16px 20px;
+  border-bottom: 2px solid var(--line);
+  background: linear-gradient(90deg, var(--primary-soft), #fff);
 }
-.week-head h2 {
+.path-week-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.path-week-head h2 {
   margin: 0;
+  font-size: 1.3rem;
 }
-.week-head p {
-  margin: 0;
+.path-week-head p {
+  margin: 2px 0 0;
 }
-.week-no {
+.path-week-no {
   flex-shrink: 0;
   padding: 8px 14px;
   border-radius: 14px;
   background: var(--violet);
+  box-shadow: 0 4px 0 var(--primary-deep);
   color: #fff;
   font-weight: 900;
 }
-.period-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+.path-week-count {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--primary);
+  font-weight: 900;
 }
-.period {
-  margin: 0;
-  padding: 16px;
+.path-week-count.won {
+  border-color: #f3d98a;
+  background: var(--sun-soft);
 }
-.period-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.activity-list {
+
+.path-trail {
+  --node: 74px;
+  --step: 124px;
+  --swing-n: 26;
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 26px 0 6px;
   list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 6px;
 }
-.activity-row {
+.path-step {
+  position: relative;
+  height: var(--step);
+}
+.path-step.now {
+  --node: 88px;
+}
+.path-step.trophy {
+  --node: 84px;
+}
+/* From the stone before to this one: the curve's box spans the gap between their centres. */
+.trail {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--step) * -0.5);
+  left: calc((100% - var(--swing-n) / 26 * 100%) / 2);
+  width: calc(var(--swing-n) / 26 * 100%);
+  height: var(--step);
+  overflow: visible;
+  pointer-events: none;
+}
+.trail path {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 18;
+}
+.trail.walked path {
+  stroke: var(--sun);
+}
+.path-hit {
+  position: absolute;
+  z-index: 2;
+  top: calc((var(--step) - var(--node)) / 2);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-2);
+  gap: 14px;
   color: inherit;
   text-decoration: none;
-  border: 2px solid transparent;
 }
-.activity-row:hover {
-  border-color: var(--primary);
+.path-step.right .path-hit,
+.path-step.trophy .path-hit {
+  left: calc(50% + var(--x) * var(--swing-n) * 1% - var(--node) / 2);
+  right: 10px;
 }
-.activity-row.next {
-  border-color: var(--accent);
-  background: var(--surface-3);
+.path-step.left .path-hit {
+  left: 10px;
+  right: calc(50% - var(--x) * var(--swing-n) * 1% - var(--node) / 2);
+  flex-direction: row-reverse;
+  text-align: right;
 }
-.activity-row.done .kind-icon {
+.path-stone {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  height: var(--node);
+  border-radius: 50%;
+  border: 3px solid var(--line-strong);
+  background: #fff;
+  box-shadow: 0 6px 0 var(--line-strong);
+  font-size: calc(var(--node) * 0.42);
+  transition:
+    transform 0.18s var(--bounce),
+    box-shadow 0.18s var(--ease-out);
+}
+.path-step.done .path-stone,
+.path-step.now .path-stone,
+.path-step.open .path-stone {
+  border-color: var(--tile-side);
+  background: var(--tile);
+  box-shadow:
+    0 6px 0 var(--tile-side),
+    inset 0 -6px 0 rgb(0 0 0 / 0.08),
+    inset 0 4px 0 rgb(255 255 255 / 0.35);
+}
+.path-step.ahead .path-stone > span:first-child {
+  filter: grayscale(0.35);
+  opacity: 0.75;
+}
+@media (hover: hover) {
+  .path-hit:hover .path-stone {
+    transform: translateY(-3px);
+  }
+  .path-week-chip:hover {
+    border-color: var(--primary);
+  }
+}
+a.path-hit:active .path-stone {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--tile-side, var(--line-strong));
+}
+.path-hit:focus-visible {
+  outline: none;
+}
+.path-hit:focus-visible .path-stone {
+  outline: 3px solid var(--primary);
+  outline-offset: 5px;
+}
+.path-tick {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--good);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+/* The next stone: a ring that keeps pulsing out, and a flag above it. */
+.path-step.now .path-stone::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 4px solid var(--tile);
+  animation: path-pulse 1.8s var(--ease-out) infinite;
+}
+@keyframes path-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+.path-flag {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--text);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: path-bob 1.6s ease-in-out infinite;
+}
+.path-flag::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--text);
+  border-bottom: 0;
+}
+@keyframes path-bob {
+  50% {
+    transform: translate(-50%, -4px);
+  }
+}
+.path-label {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.path-label strong {
+  color: var(--text);
+  font-size: 1.02rem;
+}
+.path-kind {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.path-period {
+  justify-self: start;
+  margin-bottom: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.path-label .stars {
+  justify-self: start;
+  margin-top: 2px;
+}
+.path-step.left .path-period,
+.path-step.left .path-label .stars {
+  justify-self: end;
+}
+.path-step.now .path-label strong {
+  color: var(--primary-deep);
+  font-size: 1.1rem;
+}
+.path-step.ahead .path-label {
+  opacity: 0.82;
+}
+.path-step.trophy .path-stone {
+  border-style: dashed;
+  box-shadow: none;
+}
+.path-step.trophy .path-stone > span {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.path-step.trophy.earned .path-stone {
+  border: 3px solid var(--yellow-side);
+  background: var(--sun);
+  box-shadow:
+    0 6px 0 var(--yellow-side),
+    inset 0 4px 0 rgb(255 255 255 / 0.4);
+}
+.path-step.trophy.earned .path-stone > span {
   filter: none;
+  opacity: 1;
 }
-.kind-icon {
-  font-size: 1.5rem;
+
+.path-more {
+  margin-top: 30px;
 }
-.activity-name {
+.path-more-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.path-more-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+.path-more-card > span:nth-child(2) {
   flex: 1;
   display: grid;
+  gap: 2px;
+}
+.path-more-emoji {
+  font-size: 2.4rem;
+}
+.path-more-go {
+  color: var(--primary);
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+@media (max-width: 560px) {
+  .path-hero {
+    padding: 18px;
+  }
+  .path-hero-main {
+    gap: 14px;
+  }
+  .path-hero-emoji {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    font-size: 2.2rem;
+  }
+  .path-hero-stats li {
+    padding: 6px 10px;
+    font-size: 0.88rem;
+  }
+  .path-ring {
+    width: 78px;
+    height: 78px;
+  }
+  .path-continue {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+  .path-week-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    padding: 14px;
+  }
+  .path-week-head > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .path-week-count {
+    grid-column: 3;
+  }
+  .path-week-head h2 {
+    font-size: 1.12rem;
+  }
+  .path-trail {
+    --node: 62px;
+    --step: 116px;
+    --swing-n: 22;
+  }
+  .path-step.now {
+    --node: 74px;
+  }
+  .path-step.trophy {
+    --node: 70px;
+  }
+  .path-hit {
+    gap: 10px;
+  }
+  .path-label strong {
+    font-size: 0.95rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .path-step.now .path-stone::after,
+  .path-flag {
+    animation: none;
+  }
+  .path-step.now .path-stone::after {
+    opacity: 0.35;
+    transform: scale(1.12);
+  }
+}
+
+/* ---- Lesson sets (lessons.ts): "Lesson 3 of 8" on the activity, the end-of-set pop-up, and the
+   page shown when every lesson is finished. ---- */
+.set-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #fff;
+  vertical-align: middle;
+}
+.set-progress strong {
+  color: var(--primary);
+  font-size: 0.85rem;
+}
+.set-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.set-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+.set-dots .on {
+  background: var(--sun);
+}
+.set-dots .now {
+  width: 20px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.set-done h2 {
+  margin: 10px 0 4px;
+}
+.set-stars {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--sun-soft);
+  font-weight: 900;
+}
+.set-ask {
+  margin: 18px 0 0;
+  font-family: var(--heading);
+  font-size: 1.35rem;
   font-weight: 800;
-  line-height: 1.25;
+}
+.lessons-done {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 26px;
+}
+.lessons-done h1 {
+  margin: 2px 0 6px;
+}
+.lessons-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (max-width: 560px) {
+  .set-progress {
+    margin: 8px 0 0;
+  }
+  .lessons-done {
+    flex-direction: column;
+    text-align: center;
+  }
+  .lessons-done-actions {
+    justify-content: center;
+  }
 }
 
 /* ---- Profile, forms ---- */
@@ -6761,7 +7297,6 @@ button.quick {
 .talk-head,
 .studio-hero,
 .kid-hero,
-.unit-head,
 .auth-hero,
 .back-link,
 .section-title,

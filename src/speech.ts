@@ -127,7 +127,7 @@ async function toWav(blob: Blob): Promise<Blob> {
 
 // ---- Tara's voice ---------------------------------------------------------------------------
 
-// Tara speaks only with her ElevenLabs voice. Each clip is fetched whole, then played through the
+// Tara speaks only with her ZONOS3-Mini voice. Each clip is fetched whole, then played through the
 // page's Web Audio engine. Phones and Safari only let a page make sound that a tap started, so
 // the first tap anywhere starts that engine; from then on Tara can talk whenever the app likes,
 // such as right after an AI reply arrives. If Web Audio can't play a clip, one shared <audio>
@@ -356,7 +356,7 @@ async function play(clip: Promise<Blob>, me: number, onProgress: Progress): Prom
 }
 
 // Says a line in Tara's voice. Resolves when she stops: true if she said it all, false if she was
-// stopped (or couldn't speak). `slow` asks ElevenLabs for a slower reading; `once` is for lines
+// stopped (or couldn't speak). `slow` asks ZONOS3-Mini for a slower reading; `once` is for lines
 // that won't come up again, so the Worker doesn't keep them. onProgress gets how far through the
 // line she is (0 to 1), for highlighting words as she reads.
 export function speak(text: string, { slow = false, once = false, onProgress }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {

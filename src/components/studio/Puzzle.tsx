@@ -321,7 +321,7 @@ export function PuzzleGame() {
           <p className="muted">
             Now you say it, like “I see {/^[aeiou]/i.test(animal) ? "an" : "a"} {animal}!”
           </p>
-          <MicButton onResult={check} maxSeconds={10} quietMs={1100} label="Tap and say what you see" />
+          <MicButton onResult={check} maxSeconds={10} quietMs={1400} label="Tap and say what you see" />
           {heard && (
             <p className={heard.ok ? "feedback good" : "feedback bad"}>
               {heard.ok ? `🌟 Great speaking! You said “${heard.text}”.` : `I heard “${heard.text}”. Try again and say “${animal}”.`}

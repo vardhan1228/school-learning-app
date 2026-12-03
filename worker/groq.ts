@@ -1,6 +1,6 @@
 // All of Tara's thinking, through Groq (the GROQ_API_KEY secret): her words (chat, games,
 // stories, feedback), what she sees in a drawing and what she hears the child say. Her voice is
-// ElevenLabs (eleven.ts). Groq can't make pictures, so the Picture Puzzle draws its own and storybook pages show their emoji.
+// ZONOS3-Mini (zonos.ts). Groq can't make pictures, so the Picture Puzzle draws its own and storybook pages show their emoji.
 import { type Env } from "./http";
 
 const API = "https://api.groq.com/openai/v1";
@@ -21,6 +21,11 @@ const HEAR_MODEL = "whisper-large-v3";
 const PHANTOM = new Set(["thank you", "thanks", "thank you for watching", "thanks for watching", "you", "bye", "so", "uh", "um"]);
 // English that came out in letters a child here doesn't say.
 const FOREIGN = /[^\p{ASCII}‘’“”–—…]/u;
+// The languages children here speak besides English. Whisper names others (Tagalog, Norwegian,
+// Welsh) for quiet or short English and for noise: "I am feeling sleepy, Tara." came back as
+// Tagalog, and a fan's hum as "Thank you for watching." in Norwegian, so those count as English
+// and go through the same checks for made-up words.
+const HOME_LANGUAGES = new Set(["hindi", "telugu", "tamil", "kannada", "malayalam", "bengali", "marathi", "gujarati", "punjabi", "urdu", "nepali", "assamese", "sanskrit", "sindhi"]);
 
 // A failed call, with Groq's HTTP status: 429 is the rate or daily limit, and `retryAfter` says
 // how many seconds until that model can be asked again.
@@ -133,7 +138,8 @@ export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promi
   type Segment = { text: string; avg_logprob: number; no_speech_prob: number };
   const res = await firstFree([HEAR_MODEL], (model) => post(env, "audio/transcriptions", form(model), false));
   const out = (await res.json()) as { text?: string; language?: string; segments?: Segment[] };
-  const language = (out.language ?? "english").toLowerCase();
+  const named = (out.language ?? "english").toLowerCase();
+  const language = HOME_LANGUAGES.has(named) ? named : "english";
   const english = language === "english";
   const segments = out.segments ?? (out.text ? [{ text: out.text, avg_logprob: 0, no_speech_prob: 0 }] : []);
   const kept = segments.filter((s) => s.no_speech_prob < 0.5 && s.avg_logprob > -1 && !(english && FOREIGN.test(s.text)));

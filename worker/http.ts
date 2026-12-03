@@ -7,10 +7,17 @@ export interface Env {
   ASSETS: Fetcher;
   // Teachers enter this to create a teacher account (a Worker secret).
   TEACHER_CODE?: string;
-  // ElevenLabs key for Tara's voice (a secret). Without it she speaks through Groq instead.
-  ELEVENLABS_API_KEY?: string;
+  // Zyphra Cloud key for Tara's voice, ZONOS3-Mini (a secret). Without it she speaks with ElevenLabs.
+  ZYPHRA_API_KEY?: string;
+  // ElevenLabs keys for Tara's voice until the Zyphra key is set (a secret): several, one per line
+  // or comma-separated, used in turn as each runs out.
+  ELEVENLABS_API_KEYS?: string;
+  // Google Gemini key for Tara's backup voice, when her main one can't speak (a secret).
+  GEMINI_API_KEY?: string;
   // Another ElevenLabs voice than the default (a var).
   ELEVENLABS_VOICE_ID?: string;
+  // Another Zyphra voice for Tara than the default (a var).
+  ZONOS_VOICE?: string;
 }
 
 export class HttpError extends Error {

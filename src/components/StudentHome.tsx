@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 import { Link } from "../router";
 import { speak, stopSpeaking } from "../speech";
+import { SET_SIZE } from "../lessons";
 import { useApp } from "../state";
 import { KINDS, localDay, studentStats, unitProgress, XP_PER_LEVEL } from "../stats";
 import { Avatar } from "./Avatar";
@@ -34,11 +35,13 @@ export function StudentHome() {
   useEffect(() => stopSpeaking, []);
   const sayHello = () => {
     setTalking(true);
-    void speak(hello, { once: true }).finally(() => setTalking(false));
+    void speak(hello).finally(() => setTalking(false));
   };
-  const firstUnit = course.units[0];
+  // Lessons plays the next 8 activities not done yet (lessons.ts), never finished ones again.
+  const left = s.total - s.done;
+  const setSize = Math.min(SET_SIZE, left);
   const tiles = [
-    { to: next ? `/activity/${next.activity.id}` : firstUnit ? `/unit/${firstUnit.id}` : "/", name: "Lessons", emoji: "📖", tone: "orange" },
+    { to: "/lessons", name: "Lessons", emoji: "📖", tone: "orange" },
     { to: "/studio/talk", name: "Talk to Tara", emoji: "💬", tone: "blue" },
     { to: "/maths", name: "Maths games", emoji: "🎈", tone: "green" },
     { to: "/studio/draw", name: "Drawing", emoji: "🖍️", tone: "purple" },
@@ -88,10 +91,12 @@ export function StudentHome() {
         ))}
       </section>
 
-      {next && (
+      {next && left > 0 && (
         <section className="up-next card">
           <div>
-            <p className="eyebrow">{s.done === 0 ? "Start here" : s.done === s.total ? "Go for 3 stars" : "Up next"}</p>
+            <p className="eyebrow">
+              {s.done === 0 ? "Start here" : "Up next"} · {setSize} {setSize === 1 ? "lesson" : "lessons"} ready
+            </p>
             <h2>
               <span aria-hidden>{KINDS[next.activity.kind].emoji}</span> {next.activity.title}
             </h2>
@@ -100,8 +105,8 @@ export function StudentHome() {
               {next.period.lab && " · 🎧 Lab day"}
             </p>
           </div>
-          <Link to={`/activity/${next.activity.id}`} className="btn btn-primary btn-lg">
-            Let's go! →
+          <Link to="/lessons" className="btn btn-primary btn-lg">
+            Start {setSize} {setSize === 1 ? "lesson" : "lessons"} →
           </Link>
         </section>
       )}

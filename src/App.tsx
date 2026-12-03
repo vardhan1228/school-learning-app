@@ -28,6 +28,7 @@ import { OpenClass } from "./components/teacher/OpenClass";
 import { StudentPage } from "./components/teacher/StudentPage";
 import { TeacherHome } from "./components/teacher/TeacherHome";
 import { ErrorBox, Spinner, TopBar } from "./components/ui";
+import { LessonsStart } from "./components/LessonsStart";
 import { UnitPage } from "./components/UnitPage";
 import { MATHS_GAMES, type MathsGame as MathsGameId } from "./maths";
 import { match, navigate, usePath } from "./router";
@@ -167,6 +168,7 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if (match("/maths", path)) return <MathsHome />;
   if (match("/maths/rain", path)) return <WordRain />;
   if ((m = match("/maths/:game", path)) && MATHS_GAMES.some((g) => g.id === m!.game)) return <MathsGame game={m.game as MathsGameId} />;
+  if (match("/lessons", path) && role !== "teacher") return <LessonsStart />;
   if ((m = match("/unit/:id", path))) return <UnitPage unitId={Number(m.id)} />;
   if ((m = match("/activity/:id", path))) return <ActivityPage activityId={Number(m.id)} />;
   if (role === "teacher") {

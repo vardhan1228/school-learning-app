@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 
 import type { Course, ProgressRow, StudioCounts, User } from "./types";
 
-export const APP_NAME = "BrightClass";
+export const APP_NAME = "Vins Spark";
 
 export type AppState = {
   user: User;

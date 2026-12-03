@@ -68,7 +68,7 @@ export function WordRain() {
     } else sounds.finish();
     if (isBest) setBest(r.popped);
     const line = survived ? `Well done! You typed ${r.popped} words!` : `The rain got you this time. You typed ${r.popped} words. Try again!`;
-    setTimeout(() => voiceRef.current && void speak(line, { once: true }), great ? 900 : 300);
+    setTimeout(() => voiceRef.current && void speak(line), great ? 900 : 300);
     bumpStudio("maths");
     const seconds = Math.round((performance.now() - r.start) / 100) / 10;
     void api.saveMaths({ grade, topic: "words", game: TYPING_GAME.id, correct: r.popped, total: r.spawned, seconds, won: survived }).catch(() => undefined);

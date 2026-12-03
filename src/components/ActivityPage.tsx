@@ -1,7 +1,10 @@
-// Plays one activity, saves the result to D1, and celebrates.
+// Plays one activity, saves the result to D1, and celebrates. In a lesson set (lessons.ts) it shows
+// "Lesson 3 of 8", goes on to the set's next activity, and after the last one asks whether the
+// child wants more lessons or to stop. "Next" never goes to an activity the child has finished.
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
+import { endSet, isDone, readSet } from "../lessons";
 import { navigate } from "../router";
 import { starsFor } from "../score";
 import { sounds } from "../sounds";
@@ -47,7 +50,24 @@ export function ActivityPage({ activityId }: { activityId: number }) {
   const list = allActivities(course);
   const at = list.findIndex((l) => l.activity.id === activityId);
   const here = list[at];
-  const next = list[at + 1];
+  const learner = user.role !== "teacher";
+  const set = learner ? readSet() : [];
+  const pos = set.indexOf(activityId);
+  const inSet = pos >= 0;
+  const byId = (id: number) => list.find((l) => l.activity.id === id);
+  // In a set: its next activity not finished yet (the last one asks for more instead). Otherwise
+  // the next one in the course the child hasn't finished; teachers just go in order.
+  const next = inSet
+    ? set
+        .slice(pos + 1)
+        .filter((id) => !isDone(progress, id))
+        .map(byId)
+        .find(Boolean)
+    : learner
+      ? list.slice(at + 1).find((l) => !isDone(progress, l.activity.id))
+      : list[at + 1];
+  const lastInSet = inSet && !next;
+  const home = user.role === "parent" ? "/kids" : "/";
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -64,9 +84,9 @@ export function ActivityPage({ activityId }: { activityId: number }) {
     stopSpeaking();
     const stars = starsFor(score);
     const before = progress.get(activity.id)?.stars ?? 0;
-    setResult({ score, stars, best: Math.max(before, stars), saving: user.role !== "teacher", error: "" });
+    setResult({ score, stars, best: Math.max(before, stars), saving: learner, error: "" });
     if (stars >= 2) sounds.finish();
-    if (user.role === "teacher") return;
+    if (!learner) return;
     try {
       const saved = await api.saveAttempt(activity.id, score, detail);
       saveBest(saved.best);
@@ -83,6 +103,18 @@ export function ActivityPage({ activityId }: { activityId: number }) {
         <span className="kind-badge">
           {KINDS[activity.kind].emoji} {KINDS[activity.kind].label}
         </span>
+        {inSet && (
+          <span className="set-progress" aria-label={`Lesson ${pos + 1} of ${set.length}`}>
+            <strong>
+              Lesson {pos + 1} of {set.length}
+            </strong>
+            <span className="set-dots" aria-hidden>
+              {set.map((id, i) => (
+                <span key={id} className={i < pos || isDone(progress, id) ? "on" : i === pos ? "now" : ""} />
+              ))}
+            </span>
+          </span>
+        )}
         <h1>{activity.title}</h1>
         <p className="muted">
           Week {week.weekNo} · Period {period.periodNo}
@@ -98,39 +130,84 @@ export function ActivityPage({ activityId }: { activityId: number }) {
       {result && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
           {result.stars >= 2 && <Confetti />}
-          <div className="result-card card">
-            <Stars count={result.stars} size="lg" />
-            <h2 id="result-title">{CHEERS[result.stars]}</h2>
-            <p className="score">{result.score}%</p>
-            {user.role !== "teacher" && (
+          {lastInSet ? (
+            <div className="result-card card set-done">
+              <Stars count={result.stars} size="lg" />
+              <h2 id="result-title">
+                You finished {set.length} {set.length === 1 ? "lesson" : "lessons"}! 🎉
+              </h2>
               <p className="muted">
-                {result.saving ? "Saving your stars…" : result.error ? result.error : result.best > result.stars ? `Your best is still ${result.best} stars.` : "Your stars are saved!"}
+                {activity.title}: {result.score}%{result.error && ` · ${result.error}`}
               </p>
-            )}
-            <div className="result-actions">
+              <p className="set-stars">
+                ⭐ {set.reduce((n, id) => n + (id === activity.id ? Math.max(result.best, result.stars) : (progress.get(id)?.stars ?? 0)), 0)} stars in these lessons
+              </p>
+              <p className="set-ask">Do you want more lessons?</p>
+              <div className="result-actions">
+                {/* After the save, so the lesson just played can't come back in the new set. */}
+                <button className="btn btn-primary btn-lg" onClick={() => navigate("/lessons")} disabled={result.saving}>
+                  {result.saving ? "Saving your stars…" : "Yes, more lessons! →"}
+                </button>
+                <button
+                  className="btn btn-soft btn-lg"
+                  onClick={() => {
+                    endSet();
+                    navigate(home);
+                  }}
+                >
+                  No, I'm done 🏠
+                </button>
+              </div>
               <button
-                className="btn btn-soft"
+                className="link-btn"
                 onClick={() => {
                   setResult(null);
                   setRound(round + 1);
                 }}
               >
-                🔁 Try again
+                🔁 Try this one again
               </button>
-              {next ? (
-                <button className="btn btn-primary" onClick={() => navigate(`/activity/${next.activity.id}`)}>
-                  Next: {next.activity.title} →
-                </button>
-              ) : (
-                <button className="btn btn-primary" onClick={() => navigate("/")}>
-                  Back home 🏠
-                </button>
-              )}
             </div>
-            <button className="link-btn" onClick={() => navigate(`/unit/${unit.id}`)}>
-              Back to the unit
-            </button>
-          </div>
+          ) : (
+            <div className="result-card card">
+              <Stars count={result.stars} size="lg" />
+              <h2 id="result-title">{CHEERS[result.stars]}</h2>
+              <p className="score">{result.score}%</p>
+              {learner && (
+                <p className="muted">
+                  {result.saving ? "Saving your stars…" : result.error ? result.error : result.best > result.stars ? `Your best is still ${result.best} stars.` : "Your stars are saved!"}
+                </p>
+              )}
+              {inSet && (
+                <p className="small muted">
+                  Lesson {pos + 1} of {set.length} done
+                </p>
+              )}
+              <div className="result-actions">
+                <button
+                  className="btn btn-soft"
+                  onClick={() => {
+                    setResult(null);
+                    setRound(round + 1);
+                  }}
+                >
+                  🔁 Try again
+                </button>
+                {next ? (
+                  <button className="btn btn-primary" onClick={() => navigate(`/activity/${next.activity.id}`)}>
+                    Next: {next.activity.title} →
+                  </button>
+                ) : (
+                  <button className="btn btn-primary" onClick={() => navigate(home)}>
+                    Back home 🏠
+                  </button>
+                )}
+              </div>
+              <button className="link-btn" onClick={() => navigate(`/unit/${unit.id}`)}>
+                Back to the lesson path
+              </button>
+            </div>
+          )}
         </div>
       )}
     </Page>
