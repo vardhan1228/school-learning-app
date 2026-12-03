@@ -67,7 +67,8 @@ export const api = {
     `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}${who !== "tara" ? `&who=${who}` : ""}`,
   tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
 
-  talk: (message: string, history: ChatTurn[]) => post<{ reply: string }>("talk", { message, history }),
+  // `typed`: the child typed it (otherwise it was spoken, and is already English).
+  talk: (message: string, history: ChatTurn[], typed = false) => post<{ reply: string }>("talk", { message, history, typed }),
   saveTyping: (result: { text: string; wpm: number; accuracy: number; seconds: number }) => post<{ ok: true }>("typing", result),
   studio: () => call<Studio>("studio"),
   saveDrawing: (prompt: string, image: string) => post<{ drawing: Drawing }>("drawings", { prompt, image }),

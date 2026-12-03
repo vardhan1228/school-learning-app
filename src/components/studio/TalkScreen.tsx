@@ -52,7 +52,7 @@ export function TalkScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const send = async (message: string) => {
+  const send = async (message: string, typed = false) => {
     const text = message.trim();
     if (!text || busy) return;
     stopSpeaking();
@@ -61,7 +61,7 @@ export function TalkScreen() {
     setTurns([...history, { role: "user", content: text }]);
     setBusy(true);
     try {
-      const { reply } = await api.talk(text, history);
+      const { reply } = await api.talk(text, history, typed);
       setTurns((t) => [...t, { role: "assistant", content: reply }]);
       bumpStudio("talks");
       say(reply, true);
@@ -75,7 +75,7 @@ export function TalkScreen() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void send(typed);
+    void send(typed, true);
     setTyped("");
   };
 

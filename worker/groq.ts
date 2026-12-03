@@ -6,6 +6,12 @@ import { type Env } from "./http";
 const API = "https://api.groq.com/openai/v1";
 // Thinks a little before answering ("low"), and Groq runs it fast.
 const TEXT_MODEL = "openai/gpt-oss-120b";
+// Groq's free plan gives each model 8,000 tokens a minute and 1,000 requests a day, and one chat
+// turn is about 1,500 tokens. When the main model is used up, this smaller one, with an allowance
+// of its own, answers instead.
+const BACKUP_MODEL = "openai/gpt-oss-20b";
+// How long Tara waits, at most, for a minute's allowance to come back before she gives up.
+const MAX_WAIT_S = 6;
 // Looks at pictures (a child's drawing).
 const VISION_MODEL = "qwen/qwen3.8-27b";
 // The full model, not turbo: turbo "hears" words in silence and is sure of them, so they can't
@@ -16,11 +22,13 @@ const PHANTOM = new Set(["thank you", "thanks", "thank you for watching", "thank
 // English that came out in letters a child here doesn't say.
 const FOREIGN = /[^\p{ASCII}‘’“”–—…]/u;
 
-// A failed call, with Groq's HTTP status: 429 is the rate or daily limit.
+// A failed call, with Groq's HTTP status: 429 is the rate or daily limit, and `retryAfter` says
+// how many seconds until that model can be asked again.
 export class GroqError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly retryAfter = Infinity,
   ) {
     super(message);
   }
@@ -34,9 +42,30 @@ async function post(env: Env, path: string, body: BodyInit, json = true): Promis
   });
   if (!res.ok) {
     const out = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-    throw new GroqError(res.status, `groq ${path} ${res.status}: ${out.error?.message ?? res.statusText}`);
+    const wait = Number(res.headers.get("retry-after"));
+    throw new GroqError(res.status, `groq ${path} ${res.status}: ${out.error?.message ?? res.statusText}`, Number.isFinite(wait) ? wait : Infinity);
   }
   return res;
+}
+
+const limited = (e: unknown): e is GroqError => e instanceof GroqError && e.status === 429;
+
+// Asks each model in turn until one isn't at its limit. If they all are, waits for the one that
+// comes back first (when that's soon) and asks it once more.
+async function firstFree(models: string[], ask: (model: string) => Promise<Response>): Promise<Response> {
+  let soonest: { model: string; error: GroqError } | undefined;
+  for (const model of models) {
+    try {
+      return await ask(model);
+    } catch (e) {
+      if (!limited(e)) throw e;
+      console.warn("groq limit", model, e.retryAfter);
+      if (!soonest || e.retryAfter < soonest.error.retryAfter) soonest = { model, error: e };
+    }
+  }
+  if (!soonest || soonest.error.retryAfter > MAX_WAIT_S) throw soonest?.error;
+  await new Promise((r) => setTimeout(r, soonest.error.retryAfter * 1000 + 250));
+  return ask(soonest.model);
 }
 
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -70,9 +99,8 @@ export async function chat(
     };
   }
   const body = picture
-    ? { model: VISION_MODEL, messages, temperature, max_completion_tokens: maxTokens + 600, reasoning_format: "hidden", ...(schema ? { response_format: { type: "json_object" } } : {}) }
+    ? { messages, temperature, max_completion_tokens: maxTokens + 600, reasoning_format: "hidden", ...(schema ? { response_format: { type: "json_object" } } : {}) }
     : {
-        model: TEXT_MODEL,
         messages,
         temperature,
         // Its thinking counts towards the limit, so there's room for it on top of the reply.
@@ -81,7 +109,9 @@ export async function chat(
         include_reasoning: false,
         ...(schema ? { response_format: { type: "json_schema", json_schema: { name: "answer", schema: strict(schema as Schema), strict: true } } } : {}),
       };
-  const out = (await (await post(env, "chat/completions", JSON.stringify(body))).json()) as { choices?: { message?: { content?: string } }[] };
+  const models = picture ? [VISION_MODEL] : [TEXT_MODEL, BACKUP_MODEL];
+  const res = await firstFree(models, (model) => post(env, "chat/completions", JSON.stringify({ model, ...body })));
+  const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return (out.choices?.[0]?.message?.content ?? "").trim();
 }
 
@@ -90,14 +120,19 @@ export type Heard = { text: string; language: string };
 // language, so Tara can tell a child who isn't speaking English to speak English. Keeps only what
 // it's sure it heard, not silence or noise it filled in with words; "" if nothing.
 export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promise<Heard> {
-  const form = new FormData();
   const ext = /webm/.test(mimeType) ? "webm" : /ogg/.test(mimeType) ? "ogg" : /mp4|m4a|aac/.test(mimeType) ? "m4a" : "wav";
-  form.append("file", new File([audio], `speech.${ext}`, { type: mimeType }));
-  form.append("model", HEAR_MODEL);
-  form.append("response_format", "verbose_json");
-  form.append("temperature", "0");
+  // A form is used up once sent, so each try makes its own.
+  const form = (model: string) => {
+    const f = new FormData();
+    f.append("file", new File([audio], `speech.${ext}`, { type: mimeType }));
+    f.append("model", model);
+    f.append("response_format", "verbose_json");
+    f.append("temperature", "0");
+    return f;
+  };
   type Segment = { text: string; avg_logprob: number; no_speech_prob: number };
-  const out = (await (await post(env, "audio/transcriptions", form, false)).json()) as { text?: string; language?: string; segments?: Segment[] };
+  const res = await firstFree([HEAR_MODEL], (model) => post(env, "audio/transcriptions", form(model), false));
+  const out = (await res.json()) as { text?: string; language?: string; segments?: Segment[] };
   const language = (out.language ?? "english").toLowerCase();
   const english = language === "english";
   const segments = out.segments ?? (out.text ? [{ text: out.text, avg_logprob: 0, no_speech_prob: 0 }] : []);
