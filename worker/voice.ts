@@ -3,6 +3,7 @@
 // Spoken lines are cached in D1, so each sentence is only turned into speech once for every
 // student.
 import type { User } from "./auth";
+import { badWord } from "./clean";
 import { elevenStream, voiceKey as elevenKey } from "./eleven";
 import { geminiKey, geminiSpeak } from "./gemini";
 import { isSpeaker, voiceKey as zonosKey, zonosStream } from "./zonos";
@@ -86,6 +87,8 @@ const keep = (env: Env, key: string, audio: Uint8Array) =>
 export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContext): Promise<Response> {
   const text = str(url.searchParams.get("text"), 400);
   if (!text) throw new HttpError(400, "Nothing to say.");
+  // Tara's voice never says a bad word, whatever the page asks for.
+  if (badWord(text)) throw new HttpError(422, "Tara only says kind words.");
   const zonos = !!env.ZYPHRA_API_KEY;
   const main = zonos || !!env.ELEVENLABS_API_KEYS;
   if (!main && !env.GEMINI_API_KEY) throw new HttpError(503, "Tara's voice isn't set up yet.");

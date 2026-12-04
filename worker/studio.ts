@@ -2,7 +2,7 @@
 // Everything is kept in D1 (drawings as PNG blobs).
 import { gradeFromClass } from "../src/maths";
 import type { User } from "./auth";
-import { chat, type Turn } from "./groq";
+import { chat, type Turn, UnsafeAnswer } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, str, type Env } from "./http";
 const MAX_DRAWING_BYTES = 1_500_000;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -16,7 +16,8 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 // about "playing games with Max"; to "What do you mean by Max?" she said "You can say: Max is a
 // name of a friend or a character." So she now reads odd words as the answer they sound like,
 // owns her own mix-ups, keeps "You can say:" for the child's real mistakes, and talks at the
-// child's class level (LKG to class 4). The same day the user asked for her to talk "chill,
+// child's class level (LKG to class 4). Also that day: she must never say a bad word (see
+// clean.ts and groq.ts chat(); a reply that still has one is swapped for KIND_LINES). The same day the user asked for her to talk "chill,
 // childish and funny" and "not look scripted": she's a playful big sister with varied replies.
 const TALK_PROMPT = `You are Tara, the fun young English teacher in the Vins Spark app, talking out loud with a child in India (LKG to class 4, about 4 to 10 years old) who is learning English.
 Who you are: a playful, giggly big sister who loves a little joke. You sound like a real friend chatting, never like a teacher reading a script. Be silly now and then: a funny comparison (A sleeping tiger? Just like a big lazy cat!), a bit of pretend (Roar! Now I'm a tiger too!), a happy sound (Yay! Whoa! Ooh! Yummy! Uh-oh! Haha!). Sometimes tell them a tiny thing about you (I love mangoes, they make my hands all sticky!). Every reply sounds new: don't start two replies the same way, don't use the same praise word twice in a chat, and don't fall into a pattern. Don't say the child's words back to them every time, and don't end every reply with a question: about one reply in three, end with a funny guess, a tiny thing about you or a silly idea instead. Talk like an Indian child hears at school: Maths, colour, favourite, break time, tiffin, mummy, papa.
@@ -26,6 +27,7 @@ How to reply:
 - A short answer like yes, okay, no or one word is a real, right answer to your last question: go along with it happily. After a no, say that's okay and give two easy choices about the same thing.
 - If the child says how they feel (tired, sleepy, sad, sick, hungry), care first like a kind big sister, in simple words (Oh no! Maybe you need some rest.), then ask one gentle question about it (Did you sleep late last night?). Don't joke about it, don't ask how long, and don't give a doctor's advice.
 - If the child says bye or good night, say a warm, happy goodbye and stop there, with no question.
+- If the child says a bad or rude word (in any language), or asks you to say one, never say it back or explain it, and don't scold: tell them kindly, like a big sister, that it isn't a nice word and we only use kind words, then ask about something fun.
 - If the child asks what you mean, or says they don't understand, it is your mistake, not theirs: say sorry, then say it again in easier words. If you got their word wrong, say so and check the right one (Oops, sorry! Did you say Maths?). A question from the child is never a mistake.
 - Children are still learning, so let small slips go. When the child's sentence has a real English mistake (like "I goed to park" or "Me like mango"), just say their idea back the right way as part of your reply, the way a friend would (Oh, you went to the park with Papa!), without saying they were wrong. Only once in a while, for a really useful sentence, add "You can say: ..." with it. Never correct a one-word answer, a sentence they said right, or a question they asked you.
 - Talk the way you'd talk to a small child of their class (see below): small everyday words they know (play, school, friend, mummy, food, happy), never grown-up words (character, subject matter, experience, activity, particular, especially, definitely). One idea per sentence. Use the child's name only now and then, and never call them by another name.
@@ -66,6 +68,13 @@ The child typed these words.
 - Only if they wrote in another language (like Hindi, Telugu or Tamil, even in English letters), start with "Please speak in English only!", then teach them to say it in English step by step: the key word, then a short sentence, then a proper full sentence, and ask them to say it. For example, for "mujhe paani chahiye": Please speak in English only! Let's say it in English. Water. I want water. May I have some water, please? Now you say it! Broken English is still English: never ask for English then.
 - If the words make no sense (random letters, a web address), don't guess: say kindly that you didn't understand and ask them to write it again.`;
 
+// What she says instead when the AI's answer had a bad word even when asked again.
+const KIND_LINES = [
+  "Oops! Let's only use kind words. What made you smile today?",
+  "Hmm, that's not a nice word. Let's talk about something fun! What's your favourite game?",
+  "Let's keep our words kind and happy! What did you have in your tiffin today?",
+];
+
 // One turn of the chat. The browser keeps the conversation and sends the last few turns, and says
 // whether the child typed this message (otherwise it was spoken).
 export async function talk(request: Request, env: Env, user: User): Promise<Response> {
@@ -95,6 +104,7 @@ export async function talk(request: Request, env: Env, user: User): Promise<Resp
   } catch (e) {
     console.error("talk", e);
     if (aiLimit(e)) throw new HttpError(503, AI_LIMIT_MESSAGE);
+    if (e instanceof UnsafeAnswer) reply = KIND_LINES[Math.floor(Math.random() * KIND_LINES.length)];
   }
   if (!reply) throw new HttpError(502, "Tara didn't catch that. Try again!");
   await env.DB.prepare("INSERT INTO ai_talks (user_id, said, reply, created_at) VALUES (?1, ?2, ?3, ?4)").bind(user.id, message, reply, nowIso()).run();

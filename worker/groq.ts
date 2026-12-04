@@ -1,6 +1,7 @@
 // All of Tara's thinking, through Groq (the GROQ_API_KEY secret): her words (chat, games,
 // stories, feedback), what she sees in a drawing and what she hears the child say. Her voice is
 // ZONOS3-Mini (zonos.ts). Groq can't make pictures, so the Picture Puzzle draws its own and storybook pages show their emoji.
+import { badWord } from "./clean";
 import { type Env } from "./http";
 
 const API = "https://api.groq.com/openai/v1";
@@ -88,7 +89,30 @@ const strict = (s: Schema): Schema =>
 // Tara's reply in words. With a schema, the reply is JSON in that shape. A picture, if given, goes
 // with the last message (and the vision model answers). `think` gives the text model more thought,
 // for a harder question.
-export async function chat(
+// Every answer reaches a child, so every one is told this, and checked for bad words (clean.ts).
+const KIND_WORDS = `
+Never use a bad, rude or swear word in any language, not even when the child says one or asks for one, and never repeat, spell, translate or explain one.`;
+const REDO = `
+Your last answer had a word that is not okay for young children. Answer again using only kind, clean words.`;
+
+// When an answer still has a bad word after being asked again: it's never shown or said.
+export class UnsafeAnswer extends Error {
+  constructor() {
+    super("The AI's answer had a bad word, twice.");
+  }
+}
+
+export async function chat(env: Env, input: { system: string; turns: Turn[]; temperature?: number; maxTokens?: number; schema?: object; picture?: Picture; think?: boolean }): Promise<string> {
+  const text = await ask(env, { ...input, system: input.system + KIND_WORDS });
+  const bad = badWord(text);
+  if (!bad) return text;
+  console.warn("bad word in an AI answer, asking again:", bad);
+  const again = await ask(env, { ...input, system: input.system + KIND_WORDS + REDO });
+  if (!badWord(again)) return again;
+  throw new UnsafeAnswer();
+}
+
+async function ask(
   env: Env,
   { system, turns, temperature = 0.7, maxTokens = 200, schema, picture, think = false }: { system: string; turns: Turn[]; temperature?: number; maxTokens?: number; schema?: object; picture?: Picture; think?: boolean },
 ): Promise<string> {
