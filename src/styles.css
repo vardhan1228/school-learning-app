@@ -8457,45 +8457,56 @@ a.card:active {
   }
 }
 
-/* ---- Sign-in page (redone 2026-12-04 from the user's mock-up: a sunny meadow, the logo, a tilted
-   "Learn, Speak & Shine!" with a purple ribbon under it, two children and a robot reading, and a
-   white sign-in card). The pictures in public/signin/ were made with Gemini 3 Pro Image from
-   that mock-up; the children were cut out of a white background. ---- */
+/* ---- Sign-in page (redone 2026-12-04 from the user's second mock-up: a bright classroom, the
+   logo, a tilted "Learn, Speak & Shine!" with a purple ribbon under it, two children and a robot
+   at a table along the bottom, and a lavender glass card with labels inside the boxes). The
+   pictures in public/signin/ were made with Gemini 3 Pro Image from that mock-up; the white
+   background was taken out of the children's picture. ---- */
 .auth-scene {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: #bde6fb url("/signin/meadow-wide.webp") center bottom / cover no-repeat;
+  background: #dcd6ff url("/signin/classroom-wide.webp") center / cover no-repeat;
 }
 @media (max-aspect-ratio: 4/5) {
   .auth-scene {
-    background-image: url("/signin/meadow-tall.webp");
+    background-image: url("/signin/classroom-tall.webp");
   }
 }
-.auth {
-  max-width: 1440px;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: 56px;
-  padding-block: 28px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
+.auth {
+  max-width: 1520px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 56px;
+  padding-block: 24px 0;
+}
+/* The picture stands on the bottom of the screen, like the table in the mock-up. */
 .auth-hero {
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  text-shadow: 0 2px 14px rgb(255 255 255 / 0.75);
+  text-shadow: 0 2px 14px rgb(255 255 255 / 0.8);
 }
 .auth .brand-lg {
   gap: 14px;
   margin: 0;
-  font-size: clamp(2.4rem, 4.8vw, 4.5rem);
+  font-size: clamp(2.4rem, 4.6vw, 4.4rem);
 }
 .auth .brand-lg .brand-mark {
   width: auto;
   height: auto;
 }
 .auth .brand-lg .brand-mark svg {
-  width: clamp(64px, 8vw, 128px);
+  width: clamp(64px, 7.6vw, 124px);
   height: auto;
 }
 .auth .brand-name {
@@ -8507,7 +8518,7 @@ a.card:active {
   gap: 10px;
   margin-top: 2px;
   font-size: 0.38em;
-  color: #4a4470;
+  color: #3f3a66;
 }
 .auth .brand-name small::before,
 .auth .brand-name small::after {
@@ -8525,9 +8536,9 @@ a.card:active {
   align-items: center;
   justify-content: center;
   gap: 0.16em;
-  margin: 22px 0 0;
+  margin: 18px 0 0;
   font-family: var(--heading);
-  font-size: clamp(2rem, 4.2vw, 3.75rem);
+  font-size: clamp(2rem, 4.3vw, 4.1rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.01em;
@@ -8548,8 +8559,8 @@ a.card:active {
   text-shadow: none;
 }
 .auth-burst {
-  width: 0.62em;
-  height: 0.75em;
+  width: 0.66em;
+  height: 0.8em;
   flex-shrink: 0;
   fill: none;
   stroke: var(--yellow);
@@ -8569,8 +8580,8 @@ a.card:active {
   }
 }
 .auth-tagline {
-  margin: 16px 0 0;
-  padding: 0.5em 1.6em 0.55em;
+  margin: 14px 0 0;
+  padding: 0.45em 1.6em 0.5em;
   border-radius: 999px;
   background: linear-gradient(180deg, #9049ff, #6c22e6);
   box-shadow:
@@ -8586,119 +8597,123 @@ a.card:active {
 }
 .auth-kids {
   display: block;
-  width: min(100%, 760px, calc((100vh - 360px) * 1.54));
+  width: min(100%, 900px, calc((100vh - 300px) * 1.9));
   min-width: 260px;
   height: auto;
-  margin-top: 22px;
-  filter: drop-shadow(0 16px 12px rgb(40 90 20 / 0.25));
+  margin-top: auto;
+  padding-top: 12px;
 }
 
-/* The sign-in card. */
+/* The card: lavender glass with a glowing edge and soft waves along the bottom. */
 .auth-card {
-  padding: clamp(28px, 2.8vw, 44px) clamp(24px, 2.6vw, 40px) clamp(24px, 2.2vw, 34px);
-  border: 1px solid rgb(255 255 255 / 0.9);
-  border-radius: 34px;
-  background: rgb(255 255 255 / 0.95);
-  backdrop-filter: blur(14px);
+  align-self: center;
+  margin-block: 24px;
+  padding: clamp(28px, 3vw, 48px) clamp(24px, 2.8vw, 44px) clamp(64px, 6vw, 96px);
+  border: 3px solid rgb(196 170 255 / 0.85);
+  border-radius: 44px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 110' preserveAspectRatio='none'%3E%3Cpath d='M0 58 C120 18 230 22 330 50 S520 92 600 38 V110 H0Z' fill='%23ece3fe'/%3E%3Cpath d='M0 82 C150 52 260 98 390 76 S540 52 600 70 V110 H0Z' fill='%23e0d4fc'/%3E%3C/svg%3E")
+      bottom / 100% clamp(70px, 7vw, 110px) no-repeat,
+    linear-gradient(165deg, rgb(255 255 255 / 0.96), rgb(246 240 255 / 0.93));
+  backdrop-filter: blur(16px);
   box-shadow:
-    0 30px 60px -28px rgb(42 34 84 / 0.45),
-    0 8px 24px -16px rgb(124 58 237 / 0.35);
+    0 0 0 8px rgb(255 255 255 / 0.4),
+    0 0 46px rgb(167 139 250 / 0.5),
+    0 34px 70px -30px rgb(76 29 149 / 0.55);
 }
+/* Parent and Teacher as two pills; the purple one slides across. */
 .auth .segmented {
-  border: 1.5px solid #d9ccfb;
-  background: #f3eeff;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .auth .segmented-thumb {
-  background: linear-gradient(180deg, #9049ff, #6c22e6);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(50% - 9px);
+  background: linear-gradient(180deg, #9049ff, #6420dc);
+  box-shadow:
+    0 4px 0 var(--primary-deep),
+    0 12px 22px -12px rgb(91 33 182 / 0.8);
+}
+.auth .segmented[data-on="1"] .segmented-thumb {
+  transform: translateX(calc(100% + 18px));
 }
 .auth .segmented button {
-  min-height: clamp(50px, 4vw, 64px);
-  font-size: clamp(1.1rem, 1.55vw, 1.55rem);
+  min-height: clamp(52px, 4.2vw, 68px);
+  border: 2px solid #c9b5fc;
+  font-size: clamp(1.15rem, 1.7vw, 1.65rem);
   font-weight: 700;
   color: var(--primary);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 .auth .segmented button.on {
+  border-color: transparent;
   color: #fff;
 }
 .auth-card h2 {
-  margin: 26px 0 20px;
+  margin: clamp(22px, 2.4vw, 34px) 0 clamp(18px, 2vw, 26px);
   color: #2a1670;
-  font-size: clamp(1.7rem, 2.7vw, 2.5rem);
+  font-size: clamp(1.7rem, 2.6vw, 2.4rem);
   text-align: center;
 }
 .auth .auth-sub {
   margin: -10px 0 16px;
   text-align: center;
 }
-.auth-wave {
-  display: inline-block;
-  transform-origin: 70% 80%;
-  animation: auth-wave 1.4s ease-in-out 0.9s 2;
-}
-@keyframes auth-wave {
-  20% {
-    transform: rotate(16deg);
-  }
-  40% {
-    transform: rotate(-8deg);
-  }
-  60% {
-    transform: rotate(14deg);
-  }
-  80% {
-    transform: rotate(-4deg);
-  }
-}
 .auth .field {
-  gap: 8px;
-  margin-bottom: 18px;
-  color: #2a1670;
-  font-family: var(--heading);
-  font-size: clamp(1.05rem, 1.4vw, 1.4rem);
-  font-weight: 700;
+  margin-bottom: clamp(14px, 1.4vw, 20px);
 }
 .auth .input-wrap > .icon {
-  left: 20px;
-  width: 22px;
-  height: 22px;
-  color: #6b5fa8;
-}
-.auth .input-wrap:focus-within > .icon {
+  left: 22px;
+  width: 27px;
+  height: 27px;
   color: var(--primary);
 }
 .auth .input-wrap input {
-  min-height: clamp(56px, 4.6vw, 72px);
-  padding-left: 54px;
-  border: 1.5px solid #e2dbf6;
-  border-radius: 18px;
-  background: #fff;
+  min-height: clamp(58px, 4.8vw, 74px);
+  padding-left: 64px;
+  border: 2px solid #d4c4fb;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--text);
   font-family: "Nunito", ui-rounded, system-ui, sans-serif;
-  font-size: clamp(1rem, 1.3vw, 1.28rem);
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
   font-weight: 700;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
 .auth .input-wrap input::placeholder {
-  color: #8c86a8;
+  color: #4f4a78;
+  font-weight: 600;
 }
 .auth .input-wrap input:focus {
   border-color: var(--primary);
+  background: #fff;
   box-shadow: 0 0 0 4px rgb(124 58 237 / 0.14);
 }
 .auth .btn-primary {
   position: relative;
   min-height: clamp(58px, 4.8vw, 76px);
-  margin-top: 8px;
+  margin-top: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(180deg, #8b3cf7, #6a1fe0);
+  background: linear-gradient(180deg, #8b3cf7, #5b16d0);
   box-shadow:
-    0 5px 0 #4c1d95,
+    0 5px 0 #43168a,
     0 18px 30px -14px rgb(109 40 217 / 0.8);
   font-family: var(--heading);
-  font-size: clamp(1.3rem, 1.9vw, 1.8rem);
+  font-size: clamp(1.35rem, 2vw, 1.95rem);
   font-weight: 700;
+}
+.auth .btn-primary .icon {
+  width: 1em;
+  height: 1em;
 }
 /* A shine slides across the button now and then. */
 .auth .btn-primary::after {
@@ -8710,33 +8725,54 @@ a.card:active {
   animation: learn-shine 4.5s var(--ease-out) 1.5s infinite;
   pointer-events: none;
 }
+.auth-forgot {
+  display: block;
+  margin: clamp(16px, 1.8vw, 24px) auto 0;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--primary-strong);
+  font-family: var(--heading);
+  font-size: clamp(1.05rem, 1.45vw, 1.4rem);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
 .auth .hint {
-  margin: 16px 0 0;
-  color: var(--muted);
-  font-size: 0.92rem;
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 700;
   text-align: center;
 }
 @media (max-width: 860px) {
   .auth {
     grid-template-columns: 1fr;
-    gap: 26px;
-    padding-top: 20px;
+    gap: 0;
+    padding-block: 20px 28px;
+  }
+  .auth-hero {
+    align-self: auto;
   }
   .auth-hero .auth-title {
     font-size: min(7vw, 2.8rem);
   }
   .auth-kids {
-    width: min(100%, 440px);
-    margin-top: 16px;
+    width: min(100%, 460px);
+    margin-top: 10px;
   }
+  /* The card sits over the front of the table. */
   .auth-card {
-    padding: 28px 20px 22px;
-    border-radius: 28px;
+    position: relative;
+    margin-block: -16px 0;
+    padding: 26px 20px 64px;
+    border-radius: 34px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .auth-burst,
-  .auth-wave,
   .auth .btn-primary::after {
     animation: none;
   }

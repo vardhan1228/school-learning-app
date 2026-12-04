@@ -28,6 +28,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
   const [teacherCode, setTeacherCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [help, setHelp] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -72,7 +73,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           <Burst right />
         </h1>
         <p className="auth-tagline">For Little Learners | KG to Grade 4</p>
-        <img className="auth-kids" src="/signin/kids.webp" width={1200} height={777} alt="" fetchPriority="high" />
+        <img className="auth-kids" src="/signin/kids-table.webp" width={1300} height={686} alt="" fetchPriority="high" />
       </section>
 
       <form className="card auth-card" onSubmit={submit}>
@@ -86,28 +87,20 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           </button>
         </div>
 
-        <h2>
-          {mode === "login" ? (
-            <>
-              Welcome back! <span className="auth-wave">👋</span>
-            </>
-          ) : (
-            "Make a teacher account"
-          )}
-        </h2>
+        <h2>{mode === "login" ? "Welcome Back!" : "Make a teacher account"}</h2>
         {!parent && <p className="muted auth-sub">{mode === "login" ? "Sign in with your school email." : "You'll need the teacher code from your school."}</p>}
 
         {mode === "signup" && (
           <label className="field">
-            <span>Your name</span>
+            <span className="sr-only">Your name</span>
             <span className="input-wrap">
               <Icon name="user" />
-              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} required />
+              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} placeholder="Your name" required />
             </span>
           </label>
         )}
         <label className="field">
-          <span>{parent ? "Your child's username" : "Email"}</span>
+          <span className="sr-only">{parent ? "Your child's username" : "Email"}</span>
           <span className="input-wrap">
             <Icon name={parent ? "user" : "mail"} />
             <input
@@ -117,23 +110,23 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={parent ? "e.g. riya42" : "you@school.in"}
+              placeholder={parent ? "Your child's username" : "Email"}
               required
             />
           </span>
         </label>
         {parent ? (
           <label className="field">
-            <span>Your mobile number</span>
+            <span className="sr-only">Your mobile number</span>
             <span className="input-wrap">
-              <Icon name="phone" />
+              <Icon name="lock" />
               <input
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
-                placeholder="e.g. 98765 43210"
+                placeholder="Your mobile number"
                 maxLength={16}
                 required
               />
@@ -141,13 +134,14 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           </label>
         ) : (
           <label className="field">
-            <span>Password</span>
+            <span className="sr-only">Password</span>
             <span className="input-wrap with-action">
               <Icon name="lock" />
               <input
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 type={showPassword ? "text" : "password"}
+                placeholder="Password"
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 minLength={mode === "signup" ? 8 : undefined}
                 required
@@ -167,10 +161,10 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
 
         {mode === "signup" && (
           <label className="field">
-            <span>Teacher code</span>
+            <span className="sr-only">Teacher code</span>
             <span className="input-wrap">
               <Icon name="key" />
-              <input value={teacherCode} onChange={(e) => setTeacherCode(e.target.value)} autoComplete="off" required />
+              <input value={teacherCode} onChange={(e) => setTeacherCode(e.target.value)} autoComplete="off" placeholder="Teacher code" required />
             </span>
           </label>
         )}
@@ -187,12 +181,21 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
             </>
           ) : (
             <>
-              {mode === "login" ? "Sign in" : "Let's go!"} <Icon name="arrow" />
+              {mode === "login" ? "Login" : "Let's go!"} <Icon name="arrow" />
             </>
           )}
         </button>
         {parent ? (
-          <p className="hint">Can't sign in? Contact your child's teacher.</p>
+          <>
+            <button type="button" className="auth-forgot" aria-expanded={help} onClick={() => setHelp((h) => !h)}>
+              Forgot your login details?
+            </button>
+            {help && (
+              <p className="hint" role="status">
+                Please contact your child's teacher.
+              </p>
+            )}
+          </>
         ) : (
           <p className="switch-mode">
             {mode === "login" ? "New teacher?" : "Already have an account?"}{" "}
