@@ -8395,10 +8395,12 @@ a.card:active {
   box-shadow: 0 0 0 3px #fff;
   transition: transform 0.2s var(--bounce);
 }
+/* Tara is a little wider than her circle: the side margins split the extra evenly, or she'd sit
+   to the right (a grid lines up an item that doesn't fit with its start). */
 .home-tara svg {
   width: 58px;
   height: auto;
-  margin-bottom: -6px;
+  margin: 0 -3px -6px;
 }
 .home-bubble {
   position: relative;
@@ -9504,7 +9506,7 @@ a.card:active {
 }
 .home-menu .home-tara svg {
   width: 94px;
-  margin-bottom: -10px;
+  margin: 0 -5px -10px;
 }
 .home-menu .home-bubble {
   padding: 9px 12px;
