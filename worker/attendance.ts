@@ -8,9 +8,9 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
 async function ownClass(env: Env, teacher: User, classId: string) {
-  const row = await env.DB.prepare("SELECT id, name FROM classes WHERE id = ?1 AND teacher_id = ?2")
+  const row = await env.DB.prepare("SELECT id, name, teacher_name AS teacherName FROM classes WHERE id = ?1 AND teacher_id = ?2")
     .bind(classId, teacher.id)
-    .first<{ id: string; name: string }>();
+    .first<{ id: string; name: string; teacherName: string | null }>();
   if (!row) throw new HttpError(404, "Class not found.");
   return row;
 }
@@ -86,7 +86,11 @@ export async function setHoliday(request: Request, env: Env, teacher: User, clas
   }
   const name = str(input.name, 60);
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO holidays (class_id, day, name) VALUES (?1, ?2, ?3) ON CONFLICT (class_id, day) DO UPDATE SET name = excluded.name").bind(classId, d, name),
+    env.DB.prepare("INSERT INTO holidays (class_id, day, name) VALUES (?1, ?2, ?3) ON CONFLICT (class_id, day) DO UPDATE SET name = excluded.name").bind(
+      classId,
+      d,
+      name,
+    ),
     env.DB.prepare("DELETE FROM attendance WHERE class_id = ?1 AND day = ?2").bind(classId, d),
   ]);
   return json({ ok: true });

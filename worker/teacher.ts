@@ -12,12 +12,12 @@ import { latestExams, studentMarks, type LatestExam } from "./marks";
 // zone (minutes, as the browser's getTimezoneOffset gives them).
 export async function listClasses(env: Env, teacher: User, url: URL): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT c.id, c.name, c.code, c.created_at, COUNT(u.id) AS students
+    `SELECT c.id, c.name, c.code, c.teacher_name, c.created_at, COUNT(u.id) AS students
      FROM classes c LEFT JOIN users u ON u.class_id = c.id AND u.role = 'student'
      WHERE c.teacher_id = ?1 GROUP BY c.id ORDER BY c.created_at`,
   )
     .bind(teacher.id)
-    .all<{ id: string; name: string; code: string; created_at: string; students: number }>();
+    .all<{ id: string; name: string; code: string; teacher_name: string | null; created_at: string; students: number }>();
   const day = dayParam(url);
   const tz = Math.max(-840, Math.min(840, Math.round(Number(url.searchParams.get("tz")) || 0)));
   // The start of the teacher's day, as the UTC time the activity tables keep.
@@ -65,6 +65,7 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
       id: c.id,
       name: c.name,
       code: c.code,
+      teacherName: c.teacher_name,
       createdAt: c.created_at,
       students: c.students,
       stats: classStats(attendance.get(c.id), exams.get(c.id)),
@@ -111,8 +112,12 @@ const classStats = (a: ClassAttendance | undefined, exam: LatestExam | undefined
 });
 
 export async function createClass(request: Request, env: Env, teacher: User): Promise<Response> {
-  const name = str((await readJson<{ name: string }>(request)).name, 60);
+  const input = await readJson<{ name: string; teacherName: string }>(request);
+  const name = str(input.name, 60);
+  const teacherName = str(input.teacherName, 60);
   if (!name) throw new HttpError(422, "Give the class a name, like “Class 2 A”.");
+  // Every class needs its class teacher's name (the user asked, 2026-12-04): parents see it.
+  if (!teacherName) throw new HttpError(422, "Add the class teacher's name.");
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM classes WHERE teacher_id = ?1").bind(teacher.id).first<number>("n");
   if ((count ?? 0) >= 30) throw new HttpError(422, "You already have 30 classes.");
   // Codes are random; on the rare clash, roll another.
@@ -120,10 +125,10 @@ export async function createClass(request: Request, env: Env, teacher: User): Pr
     const id = crypto.randomUUID();
     const code = randomCode(6);
     try {
-      await env.DB.prepare("INSERT INTO classes (id, teacher_id, name, code, created_at) VALUES (?1, ?2, ?3, ?4, ?5)")
-        .bind(id, teacher.id, name, code, nowIso())
+      await env.DB.prepare("INSERT INTO classes (id, teacher_id, name, code, teacher_name, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+        .bind(id, teacher.id, name, code, teacherName, nowIso())
         .run();
-      return json({ class: { id, name, code, students: 0 } }, 201);
+      return json({ class: { id, name, code, teacherName, students: 0 } }, 201);
     } catch (e) {
       if (!String(e).includes("UNIQUE")) throw e;
     }
@@ -132,11 +137,23 @@ export async function createClass(request: Request, env: Env, teacher: User): Pr
 }
 
 export async function ownClass(env: Env, teacher: User, classId: string) {
-  const row = await env.DB.prepare("SELECT id, name, code FROM classes WHERE id = ?1 AND teacher_id = ?2")
+  const row = await env.DB.prepare("SELECT id, name, code, teacher_name AS teacherName FROM classes WHERE id = ?1 AND teacher_id = ?2")
     .bind(classId, teacher.id)
-    .first<{ id: string; name: string; code: string }>();
+    .first<{ id: string; name: string; code: string; teacherName: string | null }>();
   if (!row) throw new HttpError(404, "Class not found.");
   return row;
+}
+
+// The class's name ("2A") and its class teacher, as parents and the teacher panel show them.
+export async function updateClass(request: Request, env: Env, teacher: User, classId: string): Promise<Response> {
+  const cls = await ownClass(env, teacher, classId);
+  const input = await readJson<{ name: string; teacherName: string }>(request);
+  const name = input.name === undefined ? cls.name : str(input.name, 60);
+  if (!name) throw new HttpError(422, "Give the class a name, like “Class 2 A”.");
+  const teacherName = input.teacherName === undefined ? cls.teacherName : str(input.teacherName, 60);
+  if (input.teacherName !== undefined && !teacherName) throw new HttpError(422, "Add the class teacher's name.");
+  await env.DB.prepare("UPDATE classes SET name = ?1, teacher_name = ?2 WHERE id = ?3").bind(name, teacherName, classId).run();
+  return json({ class: { id: cls.id, name, code: cls.code, teacherName } });
 }
 
 // The class roster with each student's totals, and how many activities each has finished in

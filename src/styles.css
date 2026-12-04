@@ -10705,3 +10705,57 @@ a.card:active {
 .in-app .no-app {
   display: none !important;
 }
+
+/* ---- The class teacher (2026-12-04): each class's own teacher instead of the account's name
+   ("admin") on the dashboard, the class pages and the top bar. ---- */
+.class-teacher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 4px 0 12px;
+  color: var(--ink);
+}
+.class-header-title .class-teacher {
+  margin-bottom: 0;
+}
+.class-teacher > .icon {
+  width: 18px;
+  height: 18px;
+  color: #6b5bd2;
+}
+.class-teacher em {
+  color: var(--muted);
+}
+.class-teacher-form {
+  display: grid;
+  grid-template-columns: minmax(0, 140px) minmax(0, 260px) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.class-teacher-form .field {
+  margin: 0;
+}
+.class-teacher-form input {
+  min-height: 44px;
+}
+.class-teacher-actions {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+.class-teacher-form p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.topbar-name small {
+  display: block;
+  color: var(--muted);
+  font: 600 0.75rem/1.2 var(--ui-font);
+}
+@media (max-width: 560px) {
+  .class-teacher-form {
+    grid-template-columns: 1fr;
+  }
+}

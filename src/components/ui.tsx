@@ -1,6 +1,7 @@
 // Small shared pieces: stars, bars, rings, counting numbers, icons, the menus, loading and error boxes.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { classLabel, useClassInfo } from "../classInfo";
 import { Link, usePath } from "../router";
 import { APP_NAME, useApp } from "../state";
 import { Avatar } from "./Avatar";
@@ -488,6 +489,8 @@ export function TopBar() {
   const { user, signOut } = useApp();
   const items = user.role === "teacher" ? TEACHER_NAV : user.role === "parent" ? PARENT_NAV : STUDENT_NAV;
   const teacher = user.role === "teacher";
+  // A teacher sees the class they're on and its class teacher, not the account's name ("admin").
+  const classInfo = useClassInfo();
   // Once the page scrolls under the bar, the bar's shadow deepens to separate it.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -520,7 +523,10 @@ export function TopBar() {
           <NavBar items={items} />
           <div className="topbar-user">
             <Avatar value={user.avatar} size="sm" />
-            <span className="topbar-name">{user.role === "parent" ? `${user.name.split(" ")[0]}'s parent` : user.name}</span>
+            <span className="topbar-name">
+              {user.role === "parent" ? `${user.name.split(" ")[0]}'s parent` : user.role === "teacher" ? classInfo?.teacherName || "Class teacher" : user.name}
+              {user.role === "teacher" && classInfo && <small>{classLabel(classInfo.name)}</small>}
+            </span>
             <button className="btn btn-ghost btn-sm" onClick={signOut}>
               Sign out
             </button>

@@ -134,7 +134,9 @@ export const api = {
   decideLeave: (id: string, status: "approved" | "rejected", note: string) =>
     post<{ requests: LeaveRequest[] }>(`leave/${encodeURIComponent(id)}/decide`, { status, note }),
   saveNote: (classId: string, day: string, text: string) => post<{ ok: true; text: string }>(`classes/${encodeURIComponent(classId)}/note`, { day, text }),
-  createClass: (name: string) => post<{ class: ClassSummary }>("classes", { name }),
+  createClass: (name: string, teacherName: string) => post<{ class: ClassSummary }>("classes", { name, teacherName }),
+  updateClass: (id: string, name: string, teacherName: string) =>
+    post<{ class: { id: string; name: string; code: string; teacherName: string | null } }>(`classes/${encodeURIComponent(id)}`, { name, teacherName }),
   classDetail: (id: string) => call<ClassDetail>(`classes/${encodeURIComponent(id)}?day=${new Date().toLocaleDateString("en-CA")}`),
   attendance: (classId: string, month: string) => call<AttendanceMonth>(`classes/${encodeURIComponent(classId)}/attendance?month=${month}`),
   setHoliday: (classId: string, day: string, name: string, holiday: boolean) =>

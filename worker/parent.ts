@@ -1,4 +1,5 @@
-// The parent's page: their child's class and teacher, the teacher's latest notes to parents, their
+// The parent's page: their child's class and class teacher (the name set on the class, never the
+// teacher's account name, which can be a shared "admin"), the teacher's latest notes to parents, their
 // progress card (marks in every exam), school attendance and class holidays for the last year, and
 // everything the child has done. Parents
 // sign in on the child's account (see auth.ts).
@@ -8,9 +9,7 @@ import { studentMarks } from "./marks";
 import { studentActivity } from "./teacher";
 
 export async function parentHome(env: Env, parent: User): Promise<Response> {
-  const row = await env.DB.prepare(
-    "SELECT t.name AS teacher_name FROM users u LEFT JOIN classes c ON c.id = u.class_id LEFT JOIN users t ON t.id = c.teacher_id WHERE u.id = ?1",
-  )
+  const row = await env.DB.prepare("SELECT c.teacher_name FROM users u LEFT JOIN classes c ON c.id = u.class_id WHERE u.id = ?1")
     .bind(parent.id)
     .first<{ teacher_name: string | null }>();
   const { results: attendance } = await env.DB.prepare(

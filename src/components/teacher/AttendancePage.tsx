@@ -46,8 +46,19 @@ export function AttendancePage({ classId }: { classId: string }) {
     if (wrap && picked) wrap.scrollLeft = picked.offsetLeft - wrap.clientWidth / 2;
   }, [data, day]);
 
-  if (error) return <Page><BackLink to={`/class/${classId}`} label="Class" /><ErrorBox message={error} onRetry={load} /></Page>;
-  if (!data) return <Page><Spinner /></Page>;
+  if (error)
+    return (
+      <Page>
+        <BackLink to={`/class/${classId}`} label="Class" />
+        <ErrorBox message={error} onRetry={load} />
+      </Page>
+    );
+  if (!data)
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
   const ready = data.month === month;
 
   const marks = new Map(data.marks.map((m) => [`${m.studentId}:${m.day}`, m.status]));
@@ -74,14 +85,15 @@ export function AttendancePage({ classId }: { classId: string }) {
   const save = async (changes: Change[]) => {
     if (!changes.length) return;
     const ids = new Set(changes.map((c) => c.studentId));
-    setData((d) =>
-      d && {
-        ...d,
-        marks: [
-          ...d.marks.filter((m) => !(m.day === day && ids.has(m.studentId))),
-          ...changes.flatMap((c) => (c.status ? [{ studentId: c.studentId, day, status: c.status }] : [])),
-        ],
-      },
+    setData(
+      (d) =>
+        d && {
+          ...d,
+          marks: [
+            ...d.marks.filter((m) => !(m.day === day && ids.has(m.studentId))),
+            ...changes.flatMap((c) => (c.status ? [{ studentId: c.studentId, day, status: c.status }] : [])),
+          ],
+        },
     );
     setSaveError("");
     setSaving((n) => n + 1);
@@ -111,12 +123,18 @@ export function AttendancePage({ classId }: { classId: string }) {
   return (
     <Page wide>
       <div className="no-print">
-        <ClassHeader classId={classId} name={data.class.name} active="attendance">
+        <ClassHeader classId={classId} name={data.class.name} teacherName={data.class.teacherName ?? null} active="attendance">
           <div className="att-date" role="group" aria-label="Day">
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDay(shiftDay(day, -1))} aria-label="Previous day">
               ‹
             </button>
-            <input type="date" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value > today ? today : e.target.value)} aria-label="Date" />
+            <input
+              type="date"
+              value={day}
+              max={today}
+              onChange={(e) => e.target.value && setDay(e.target.value > today ? today : e.target.value)}
+              aria-label="Date"
+            />
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDay(shiftDay(day, 1))} disabled={day >= today} aria-label="Next day">
               ›
             </button>
@@ -182,7 +200,13 @@ export function AttendancePage({ classId }: { classId: string }) {
             >
               <label className="field">
                 <span>Make {longDate(day)} a holiday</span>
-                <input value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="Name, like Diwali (optional)" maxLength={60} autoFocus />
+                <input
+                  value={holidayName}
+                  onChange={(e) => setHolidayName(e.target.value)}
+                  placeholder="Name, like Diwali (optional)"
+                  maxLength={60}
+                  autoFocus
+                />
               </label>
               {present + absent > 0 && (
                 <p className="small muted">
@@ -227,10 +251,20 @@ export function AttendancePage({ classId }: { classId: string }) {
                       </span>
                     </Link>
                     <div className="att-toggle" role="group" aria-label={`${s.name} attendance`}>
-                      <button type="button" className={status === "present" ? "att-btn present on" : "att-btn present"} aria-pressed={status === "present"} onClick={() => pick("present")}>
+                      <button
+                        type="button"
+                        className={status === "present" ? "att-btn present on" : "att-btn present"}
+                        aria-pressed={status === "present"}
+                        onClick={() => pick("present")}
+                      >
                         ✓ Present
                       </button>
-                      <button type="button" className={status === "absent" ? "att-btn absent on" : "att-btn absent"} aria-pressed={status === "absent"} onClick={() => pick("absent")}>
+                      <button
+                        type="button"
+                        className={status === "absent" ? "att-btn absent on" : "att-btn absent"}
+                        aria-pressed={status === "absent"}
+                        onClick={() => pick("absent")}
+                      >
                         ✕ Absent
                       </button>
                     </div>
@@ -247,7 +281,8 @@ export function AttendancePage({ classId }: { classId: string }) {
           <div>
             <h2>Register · {monthName(month)}</h2>
             <p className="small muted">
-              {data.class.name}. <strong className="att-p">P</strong> present, <strong className="att-a">A</strong> absent, <strong className="att-h">H</strong> holiday, blank not marked. Tap a date to mark that day.
+              {data.class.name}. <strong className="att-p">P</strong> present, <strong className="att-a">A</strong> absent, <strong className="att-h">H</strong>{" "}
+              holiday, blank not marked. Tap a date to mark that day.
             </p>
           </div>
           <div className="row-tools no-print">
@@ -271,7 +306,11 @@ export function AttendancePage({ classId }: { classId: string }) {
                 <tr>
                   <th className="reg-name">Student</th>
                   {monthDays.map((d) => (
-                    <th key={d.key} className={`reg-day${d.sunday ? " sun" : ""}${holidays.has(d.key) ? " hol" : ""}${d.key === day ? " picked" : ""}`} title={holidays.get(d.key) || undefined}>
+                    <th
+                      key={d.key}
+                      className={`reg-day${d.sunday ? " sun" : ""}${holidays.has(d.key) ? " hol" : ""}${d.key === day ? " picked" : ""}`}
+                      title={holidays.get(d.key) || undefined}
+                    >
                       {d.future ? (
                         <span className="reg-date">
                           {d.n}

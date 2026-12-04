@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 
 import { api } from "../../api";
 import { Link } from "../../router";
-import { useApp } from "../../state";
+import { rememberClassInfo } from "../../classInfo";
 import type { ClassDrawing, ClassSummary } from "../../types";
 import { Bar, ErrorBox, Icon, Page, Spinner } from "../ui";
 import { TeacherLeave } from "../Leave";
+import { ClassTeacher } from "./ClassHeader";
 import { ClassRoll } from "./ClassRoll";
 import { lastClass, rememberClass } from "./OpenClass";
 
@@ -22,12 +23,12 @@ const callName = (name: string) => (/^(mr|mrs|ms|miss|dr|sir|madam)\.?$/i.test(n
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
 
 export function TeacherHome() {
-  const { user } = useApp();
   const [classes, setClasses] = useState<ClassSummary[] | null>(null);
   const [drawings, setDrawings] = useState<ClassDrawing[]>([]);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  const [teacherName, setTeacherName] = useState("");
   const [busy, setBusy] = useState(false);
   // The class the updates, quick actions and faces are for.
   const [picked, setPicked] = useState(lastClass);
@@ -50,8 +51,9 @@ export function TeacherHome() {
     e.preventDefault();
     setBusy(true);
     try {
-      const r = await api.createClass(name);
+      const r = await api.createClass(name, teacherName);
       setName("");
+      setTeacherName("");
       setAdding(false);
       pick(r.class.id);
       load();
@@ -79,14 +81,26 @@ export function TeacherHome() {
   const examPcts = list.map((c) => c.stats?.latestExam?.pct).filter((p): p is number => typeof p === "number");
   const examAvg = examPcts.length ? examPcts.reduce((a, b) => a + b, 0) / examPcts.length : null;
   const toTake = list.find((c) => c.students > 0 && (c.stats?.today.marked ?? 0) < c.students);
+  useEffect(() => {
+    if (cls) rememberClassInfo({ id: cls.id, name: cls.name, teacherName: cls.teacherName ?? null });
+  }, [cls?.id, cls?.name, cls?.teacherName]);
+  const savedClass = (c: { name: string; teacherName: string | null }) => setClasses((all) => all && all.map((x) => (x.id === cls?.id ? { ...x, ...c } : x)));
 
   const newClassForm = (
     <form className="card new-class-form" onSubmit={create}>
       <h2>New class</h2>
-      <p className="muted small">Give it the name students know, like “Class 2 A”. You'll add students next.</p>
+      <p className="muted small">The class as students know it, like “2A”, and its class teacher, whose name parents see. You'll add students next.</p>
       <div className="inline-form">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Class 2 A" maxLength={60} aria-label="Class name" autoFocus required />
-        <button className="btn btn-primary" disabled={busy}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Class, like 2A" maxLength={60} aria-label="Class" autoFocus required />
+        <input
+          value={teacherName}
+          onChange={(e) => setTeacherName(e.target.value)}
+          placeholder="Class teacher, like Mrs Lakshmi"
+          maxLength={60}
+          aria-label="Class teacher"
+          required
+        />
+        <button className="btn btn-primary" disabled={busy || !name.trim() || !teacherName.trim()}>
           {busy ? "Making…" : "Make class"}
         </button>
         {list.length > 0 && (
@@ -104,7 +118,8 @@ export function TeacherHome() {
         <div>
           <p className="eyebrow">{today}</p>
           <h1>
-            {greeting()}, {callName(user.name)}{" "}
+            {greeting()}
+            {cls?.teacherName ? `, ${callName(cls.teacherName)}` : ""}{" "}
             <span className="wave" aria-hidden>
               💜
             </span>
@@ -188,6 +203,7 @@ export function TeacherHome() {
                   ))}
                 </div>
               )}
+              <ClassTeacher key={`teacher-${cls.id}`} classId={cls.id} name={cls.name} teacherName={cls.teacherName ?? null} onSaved={savedClass} />
 
               <div className="dash-today">
                 <TodayUpdate

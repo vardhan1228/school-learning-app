@@ -9,9 +9,9 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 type SubjectRow = { id: number; name: string; max_marks: number };
 
 async function ownClass(env: Env, teacher: User, classId: string) {
-  const row = await env.DB.prepare("SELECT id, name FROM classes WHERE id = ?1 AND teacher_id = ?2")
+  const row = await env.DB.prepare("SELECT id, name, teacher_name AS teacherName FROM classes WHERE id = ?1 AND teacher_id = ?2")
     .bind(classId, teacher.id)
-    .first<{ id: string; name: string }>();
+    .first<{ id: string; name: string; teacherName: string | null }>();
   if (!row) throw new HttpError(404, "Class not found.");
   return row;
 }
@@ -51,7 +51,9 @@ function readExam(input: ExamInput) {
 export async function listExams(env: Env, teacher: User, classId: string): Promise<Response> {
   const cls = await ownClass(env, teacher, classId);
   const [exams, subjects, counts, students] = await env.DB.batch([
-    env.DB.prepare("SELECT id, name, held_on, created_at FROM exams WHERE class_id = ?1 ORDER BY COALESCE(held_on, created_at) DESC, created_at DESC").bind(classId),
+    env.DB.prepare("SELECT id, name, held_on, created_at FROM exams WHERE class_id = ?1 ORDER BY COALESCE(held_on, created_at) DESC, created_at DESC").bind(
+      classId,
+    ),
     env.DB.prepare(
       "SELECT s.id, s.exam_id, s.name, s.max_marks FROM exam_subjects s JOIN exams e ON e.id = s.exam_id WHERE e.class_id = ?1 ORDER BY s.position",
     ).bind(classId),
@@ -85,7 +87,13 @@ export async function createExam(request: Request, env: Env, teacher: User, clas
   if ((count ?? 0) >= 100) throw new HttpError(422, "This class already has 100 exams.");
   const id = crypto.randomUUID();
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO exams (id, class_id, name, held_on, created_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(id, classId, exam.name, exam.heldOn, nowIso()),
+    env.DB.prepare("INSERT INTO exams (id, class_id, name, held_on, created_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(
+      id,
+      classId,
+      exam.name,
+      exam.heldOn,
+      nowIso(),
+    ),
     ...exam.subjects.map((s, i) =>
       env.DB.prepare("INSERT INTO exam_subjects (exam_id, name, max_marks, position) VALUES (?1, ?2, ?3, ?4)").bind(id, s.name, s.maxMarks, i),
     ),
@@ -99,7 +107,9 @@ export async function examDetail(env: Env, teacher: User, examId: string): Promi
   const [subjects, students, marks] = await env.DB.batch([
     env.DB.prepare("SELECT id, name, max_marks FROM exam_subjects WHERE exam_id = ?1 ORDER BY position").bind(examId),
     env.DB.prepare("SELECT id, name, login, avatar FROM users WHERE class_id = ?1 AND role = 'student' ORDER BY name COLLATE NOCASE").bind(exam.class_id),
-    env.DB.prepare("SELECT m.subject_id, m.user_id, m.marks, m.absent FROM marks m JOIN exam_subjects s ON s.id = m.subject_id WHERE s.exam_id = ?1").bind(examId),
+    env.DB.prepare("SELECT m.subject_id, m.user_id, m.marks, m.absent FROM marks m JOIN exam_subjects s ON s.id = m.subject_id WHERE s.exam_id = ?1").bind(
+      examId,
+    ),
   ]);
   return json({
     exam: { id: exam.id, name: exam.name, heldOn: exam.held_on, classId: exam.class_id, className: exam.class_name },
@@ -187,8 +197,18 @@ export async function studentMarks(env: Env, studentId: string, classId: string)
      WHERE e.class_id = ?2 ORDER BY COALESCE(e.held_on, e.created_at) DESC, e.created_at DESC, s.position`,
   )
     .bind(studentId, classId)
-    .all<{ exam_id: string; exam_name: string; held_on: string | null; subject_id: number; subject: string; max_marks: number; marks: number | null; absent: number | null }>();
-  const exams: { id: string; name: string; heldOn: string | null; subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[] }[] = [];
+    .all<{
+      exam_id: string;
+      exam_name: string;
+      held_on: string | null;
+      subject_id: number;
+      subject: string;
+      max_marks: number;
+      marks: number | null;
+      absent: number | null;
+    }>();
+  const exams: { id: string; name: string; heldOn: string | null; subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[] }[] =
+    [];
   for (const r of results) {
     let exam = exams.at(-1);
     if (exam?.id !== r.exam_id) exams.push((exam = { id: r.exam_id, name: r.exam_name, heldOn: r.held_on, subjects: [] }));

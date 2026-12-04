@@ -164,6 +164,8 @@ export type ClassSummary = {
   id: string;
   name: string;
   code: string;
+  // The class teacher's name as parents see it (not the account's name, which can be "admin").
+  teacherName?: string | null;
   students: number;
   createdAt?: string;
   stats?: ClassStats;
@@ -195,7 +197,7 @@ export type StudentSummary = {
 export type AttendanceStatus = "present" | "absent";
 
 export type AttendanceMonth = {
-  class: { id: string; name: string };
+  class: { id: string; name: string; teacherName?: string | null };
   month: string;
   students: { id: string; name: string; login: string; avatar: string }[];
   marks: { studentId: string; day: string; status: AttendanceStatus }[];
@@ -206,7 +208,7 @@ export type ExamSubject = { id: number; name: string; maxMarks: number };
 // What the exam form sends: subjects without an id are new.
 export type ExamInput = { name: string; heldOn: string | null; subjects: { id?: number; name: string; maxMarks: number }[] };
 export type ExamSummary = { id: string; name: string; heldOn: string | null; subjects: ExamSubject[]; entered: number };
-export type ExamList = { class: { id: string; name: string }; students: number; exams: ExamSummary[] };
+export type ExamList = { class: { id: string; name: string; teacherName?: string | null }; students: number; exams: ExamSummary[] };
 export type MarkEntry = { subjectId: number; studentId: string; marks: number | null; absent: boolean };
 export type ExamDetail = {
   exam: { id: string; name: string; heldOn: string | null; classId: string; className: string };
@@ -222,7 +224,7 @@ export type StudentExam = {
 };
 
 export type ClassDetail = {
-  class: { id: string; name: string; code: string };
+  class: { id: string; name: string; code: string; teacherName?: string | null };
   stats: ClassStats;
   students: StudentSummary[];
   grid: { studentId: string; periodId: number; done: number; stars: number }[];

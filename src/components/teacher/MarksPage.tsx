@@ -23,8 +23,19 @@ export function MarksPage({ classId }: { classId: string }) {
   };
   useEffect(load, [classId]);
 
-  if (error) return <Page><BackLink to={`/class/${classId}`} label="Class" /><ErrorBox message={error} onRetry={load} /></Page>;
-  if (!data) return <Page><Spinner /></Page>;
+  if (error)
+    return (
+      <Page>
+        <BackLink to={`/class/${classId}`} label="Class" />
+        <ErrorBox message={error} onRetry={load} />
+      </Page>
+    );
+  if (!data)
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
 
   // A new exam starts with the latest exam's subjects, or the usual ones.
   const latest = data.exams[0];
@@ -36,7 +47,7 @@ export function MarksPage({ classId }: { classId: string }) {
 
   return (
     <Page wide>
-      <ClassHeader classId={classId} name={data.class.name} active="marks">
+      <ClassHeader classId={classId} name={data.class.name} teacherName={data.class.teacherName ?? null} active="marks">
         {!adding && (
           <button className="btn btn-primary" onClick={() => setAdding(true)}>
             <Icon name="plus" /> New exam
@@ -185,7 +196,12 @@ export function ExamForm({
         ))}
       </div>
       <div className="exam-form-foot">
-        <button type="button" className="link-btn" onClick={() => setSubjects((ss) => [...ss, { name: "", maxMarks: ss.at(-1)?.maxMarks ?? "100" }])} disabled={subjects.length >= 15}>
+        <button
+          type="button"
+          className="link-btn"
+          onClick={() => setSubjects((ss) => [...ss, { name: "", maxMarks: ss.at(-1)?.maxMarks ?? "100" }])}
+          disabled={subjects.length >= 15}
+        >
           ＋ Add subject
         </button>
         <span className="muted">

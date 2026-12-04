@@ -7,6 +7,7 @@
 //   POST /api/students/:id/parent    a teacher changes a student's parent mobile
 //   GET|POST /api/classes/:id/attendance   a month's register (?month=YYYY-MM) | mark a day present or absent
 //   POST /api/classes/:id/holiday    make a day a holiday for the class, or a school day again
+//   POST /api/classes/:id   change a class's name and its class teacher's name
 //   POST /api/classes/:id/note       the teacher's note to parents for a day ("Today's update")
 //   GET|POST /api/leave   leave requests (a parent's, or one class's: ?class=) | a parent asks for leave
 //   POST /api/leave/:id/cancel   the parent takes back a waiting one   POST /api/leave/:id/decide   the teacher answers
@@ -52,6 +53,7 @@ import {
   saveNote,
   setParentPhone,
   studentDetail,
+  updateClass,
 } from "./teacher";
 import { speak, transcribe, tutor, voiceLog } from "./voice";
 import { photoImage, studentPhoto } from "./photo";
@@ -144,6 +146,8 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return createClass(request, env, await requireUser(request, env, "teacher"));
     case "GET classes/:id":
       return classDetail(env, await requireUser(request, env, "teacher"), id, url);
+    case "POST classes/:id":
+      return updateClass(request, env, await requireUser(request, env, "teacher"), id);
     case "GET classes/:id/attendance":
       return classAttendance(env, await requireUser(request, env, "teacher"), id, url);
     case "POST classes/:id/attendance":

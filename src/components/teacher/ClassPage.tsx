@@ -53,7 +53,14 @@ export function ClassPage({ classId }: { classId: string }) {
   return (
     <Page wide>
       <div className={slips ? "no-print" : ""}>
-        <ClassHeader classId={classId} name={data.class.name} code={data.class.code} active="overview" />
+        <ClassHeader
+          classId={classId}
+          name={data.class.name}
+          code={data.class.code}
+          teacherName={data.class.teacherName ?? null}
+          onSaved={(c) => setData((d) => d && { ...d, class: { ...d.class, ...c } })}
+          active="overview"
+        />
         <section className="kpi-row" aria-label="Class at a glance">
           <div className="card kpi">
             <span className="kpi-label">Students</span>
