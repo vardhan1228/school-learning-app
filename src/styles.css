@@ -9665,3 +9665,77 @@ a.card:active {
     animation: none;
   }
 }
+
+/* ---- Learn page attached (2026-12-04, "update the learn path also", after the Overview got its
+   menu against the left edge): the child's panel is joined to the left edge from the top bar to
+   the bottom, and Tara's hello with today's lessons is a strip joined to the top bar, that panel
+   and the right edge. On a phone the hello strip is joined under the top bar and the rest stay
+   cards. ---- */
+.page-full:has(> .home) {
+  padding: 0;
+}
+.home {
+  --edge: clamp(10px, 2vw, 28px);
+  gap: 0;
+}
+.home-me {
+  top: var(--bar-h, 75px);
+  height: calc(100vh - var(--bar-h, 75px));
+  height: calc(100dvh - var(--bar-h, 75px));
+  overflow-y: auto;
+  border: 0;
+  border-right: 2px solid var(--line);
+  border-radius: 0;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 12px 0 30px -28px rgb(42 34 84 / 0.45);
+  animation: none;
+  scrollbar-width: thin;
+}
+.home-hero {
+  padding: 14px var(--edge) 18px 24px;
+  border: 0;
+  border-bottom: 2px solid #e4dcfb;
+  border-radius: 0;
+  box-shadow: 0 12px 30px -28px rgb(42 34 84 / 0.45);
+  animation: none;
+}
+.home-play {
+  margin: 20px 0 80px 20px;
+}
+.home-side {
+  margin: 20px var(--edge) 80px 20px;
+}
+@media (min-width: 1280px) {
+  .home {
+    grid-template-areas:
+      "me hero hero"
+      "me play side";
+  }
+}
+@media (max-width: 1279px) {
+  .home-play {
+    margin: 20px var(--edge) 0 20px;
+  }
+}
+@media (max-width: 899px) {
+  .home-hero {
+    padding: 14px 16px 16px;
+  }
+  .home-me {
+    height: auto;
+    margin: 16px var(--edge) 0;
+    overflow: visible;
+    border: 2px solid var(--line);
+    border-radius: 28px;
+    background: rgb(255 255 255 / 0.92);
+    box-shadow:
+      0 6px 0 var(--line-strong),
+      0 24px 40px -28px rgb(42 34 84 / 0.45);
+  }
+  .home-play {
+    margin: 16px var(--edge) 0;
+  }
+  .home-side {
+    margin: 16px var(--edge) 80px;
+  }
+}

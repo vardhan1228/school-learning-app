@@ -460,10 +460,22 @@ export function TopBar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  // Panels that stay put under the bar (the Overview menu, the Learn page's left panel) need its
+  // height, which is shorter on a phone: --bar-h.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--bar-h", `${el.offsetHeight}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
     <>
       {teacher && <SideBar items={TEACHER_NAV} />}
-      <header className={scrolled ? "topbar scrolled" : "topbar"}>
+      <header ref={bar} className={scrolled ? "topbar scrolled" : "topbar"}>
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label={`${APP_NAME} home`}>
             <BrandLogo />

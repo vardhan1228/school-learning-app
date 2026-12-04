@@ -65,16 +65,6 @@ export function ParentHome() {
     const left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
     nav.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [tab]);
-  // The menu stays put under the top bar, so it needs the bar's height (it's shorter on a phone).
-  useEffect(() => {
-    const bar = document.querySelector<HTMLElement>(".topbar");
-    if (!bar) return;
-    const set = () => document.documentElement.style.setProperty("--bar-h", `${bar.offsetHeight}px`);
-    set();
-    const watch = new ResizeObserver(set);
-    watch.observe(bar);
-    return () => watch.disconnect();
-  }, []);
   const open = (id: Section) => {
     if (id === tab) return;
     setTab(id);
