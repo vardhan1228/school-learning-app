@@ -59,7 +59,6 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
   };
   return (
     <div className="auth">
-      <div className="auth-scene" aria-hidden />
       <section className="auth-hero">
         <img className="auth-logo" src="/vins-spark-logo.webp" width={1100} height={310} alt="Vins Spark, by Havins Technologies" />
         <h1 className="auth-title">

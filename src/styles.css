@@ -1,4 +1,4 @@
-/* Vins Spark: a bright, playful kids' look in a sunny cartoon forest (Forest.tsx). Chunky
+/* Vins Spark: a bright, playful kids' look in a sunny cartoon classroom (.classroom-scene). Chunky
    rounded type, big colourful tiles, Tara the cartoon teacher standing free, cartoon avatars, and
    buttons that press down like toys. Always light, on every device. */
 :root {
@@ -6201,7 +6201,7 @@ kbd {
   --tile-side: var(--orange-side);
 }
 
-/* ---- Teacher: a plain white page (no forest), and the purple sidebar (wide screens) ---- */
+/* ---- Teacher: a plain white page (no classroom), and the purple sidebar (wide screens) ---- */
 body:has(.sidebar) {
   background: #fff;
 }
@@ -6882,7 +6882,7 @@ button.quick {
 }
 
 /* ---- AI Studio, games and maths: coloured cards ---- */
-/* The studio and games heroes: Tara or the game standing in the forest, no box. */
+/* The studio and games heroes: Tara or the game standing in the classroom, no box. */
 .studio-hero.card {
   background: none;
   border: 0;
@@ -6942,232 +6942,7 @@ button.quick {
   font-size: 1.3rem;
 }
 
-/* ---- The forest behind every page (Forest.tsx) ---- */
-.forest {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.forest-sky {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(#b9ecff, #e6fadc 50%, #d4f3b4);
-}
-/* Each depth layer is the whole view; parts drawn past its edges show when it shifts. */
-.forest-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-/* A sunny clearing in the middle, so words stay easy to read. */
-.forest-light {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 58% 70% at 50% 40%, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.36) 62%, transparent 86%);
-}
-/* The sun turns slowly; its glow and face are round, so only the rays show it. */
-.forest-sun {
-  animation: sun-turn 120s linear infinite;
-}
-@keyframes sun-turn {
-  to {
-    rotate: 360deg;
-  }
-}
-/* The big trees' leaves sway about the top of the trunk, each tree in its own time. */
-.forest-canopy {
-  animation: canopy-sway 7s ease-in-out infinite alternate;
-}
-.forest-canopy-r {
-  animation-duration: 8.5s;
-  animation-delay: -3s;
-}
-@keyframes canopy-sway {
-  from {
-    rotate: -0.8deg;
-  }
-  to {
-    rotate: 1.3deg;
-  }
-}
-/* On tall, narrow screens the big trees are off the sides of the picture. */
-@media (max-aspect-ratio: 3/4) {
-  .forest-canopy {
-    display: none;
-  }
-}
-.forest-clouds {
-  position: absolute;
-  inset: 0;
-}
-.cloud {
-  position: absolute;
-  left: 0;
-  height: auto;
-  filter: drop-shadow(0 8px 10px rgb(120 170 210 / 0.18));
-  animation: cloud-drift var(--drift) linear var(--delay) infinite;
-}
-@keyframes cloud-drift {
-  from {
-    transform: translateX(-30vw);
-  }
-  to {
-    transform: translateX(110vw);
-  }
-}
-/* Three birds cross the sky together, then the sky is quiet for a while. */
-.bird-flock {
-  position: absolute;
-  top: 11%;
-  left: 0;
-  width: 110px;
-  height: 40px;
-  animation: flock 40s linear -6s infinite;
-}
-.bird {
-  position: absolute;
-  height: auto;
-  overflow: visible;
-}
-.bird-wings {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bird-flap 0.42s ease-in-out var(--flap) infinite alternate;
-}
-@keyframes bird-flap {
-  to {
-    transform: scaleY(-0.55);
-  }
-}
-@keyframes flock {
-  0% {
-    transform: translate(-15vw, 5vh);
-  }
-  35% {
-    transform: translate(45vw, -1vh);
-  }
-  70%,
-  100% {
-    transform: translate(115vw, 3vh);
-  }
-}
-/* Leaves drifting down, swinging side to side as they fall. */
-.leaf {
-  position: absolute;
-  top: -4%;
-  width: 18px;
-  height: 18px;
-  opacity: 0;
-  animation: leaf-fall var(--fall) ease-in-out var(--delay) infinite;
-}
-@keyframes leaf-fall {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-    opacity: 0;
-  }
-  6% {
-    opacity: 1;
-  }
-  25% {
-    transform: translate(34px, 26vh) rotate(100deg);
-  }
-  50% {
-    transform: translate(-22px, 52vh) rotate(210deg);
-  }
-  75% {
-    transform: translate(28px, 78vh) rotate(300deg);
-  }
-  94% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-8px, 104vh) rotate(390deg);
-    opacity: 0;
-  }
-}
-/* Fireflies twinkling in the grass. */
-.sparkle {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 28%, rgb(255 240 160 / 0.9) 42%, transparent 70%);
-  opacity: 0;
-  animation: twinkle 3.6s ease-in-out var(--delay) infinite;
-}
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translateY(0) scale(0.5);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-12px) scale(1.15);
-  }
-}
-.butterfly {
-  position: absolute;
-  left: 0;
-  width: 34px;
-  height: 28px;
-  animation: fly var(--fly) linear var(--delay) infinite;
-}
-.butterfly .wings {
-  transform-origin: center;
-  animation: flap 0.35s ease-in-out infinite alternate;
-}
-@keyframes flap {
-  to {
-    transform: scaleX(0.35);
-  }
-}
-@keyframes fly {
-  0% {
-    transform: translate(-60px, 0) rotate(8deg);
-  }
-  25% {
-    transform: translate(25vw, -40px) rotate(-6deg);
-  }
-  50% {
-    transform: translate(50vw, 30px) rotate(10deg);
-  }
-  75% {
-    transform: translate(75vw, -30px) rotate(-8deg);
-  }
-  100% {
-    transform: translate(calc(100vw + 60px), 10px) rotate(6deg);
-  }
-}
-@media print {
-  .forest {
-    display: none;
-  }
-}
-/* Less motion: a still forest. The clouds rest in place; birds, leaves, fireflies and
-   butterflies stay home. */
-@media (prefers-reduced-motion: reduce) {
-  .bird-flock,
-  .leaf,
-  .sparkle,
-  .butterfly {
-    display: none;
-  }
-  .cloud {
-    animation: none;
-    transform: translateX(var(--rest));
-  }
-  .forest-sun,
-  .forest-canopy {
-    animation: none;
-  }
-}
-
-/* Words straight on the forest get a white glow so they stay clear over trees and grass. */
+/* Words straight on the classroom get a white glow so they stay clear over the picture. */
 .dash-head,
 .talk-head,
 .studio-hero,
@@ -7186,7 +6961,7 @@ button.quick {
   text-shadow: none;
   filter: drop-shadow(0 0 6px #fff);
 }
-/* Section headings on the student pages: solid, left-aligned, with the forest glow. */
+/* Section headings on the student pages: solid, left-aligned, with the white glow. */
 .kid-title {
   color: var(--text);
   text-align: left;
@@ -8458,15 +8233,22 @@ a.card:active {
    at a table along the bottom, and a lavender glass card with labels inside the boxes). The
    pictures in public/signin/ were made with Gemini 3 Pro Image from that mock-up; the white
    background was taken out of the children's picture. ---- */
-.auth-scene {
+/* The classroom is behind every page children and parents see too (App.tsx). */
+.classroom-scene {
   position: fixed;
   inset: 0;
   z-index: -1;
   background: #dcd6ff url("/signin/classroom-wide.webp") center / cover no-repeat;
+  pointer-events: none;
 }
 @media (max-aspect-ratio: 4/5) {
-  .auth-scene {
+  .classroom-scene {
     background-image: url("/signin/classroom-tall.webp");
+  }
+}
+@media print {
+  .classroom-scene {
+    display: none;
   }
 }
 .sr-only {

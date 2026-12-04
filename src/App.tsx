@@ -5,7 +5,6 @@ import { api, setNoClassHandler, setSignedOutHandler } from "./api";
 import { ActivityPage } from "./components/ActivityPage";
 import { AuthScreen } from "./components/AuthScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { Forest } from "./components/Forest";
 import { JoinClass } from "./components/JoinClass";
 import { MathsGame } from "./components/maths/MathsGame";
 import { MathsHome } from "./components/maths/MathsHome";
@@ -73,11 +72,12 @@ export function App() {
       />
     );
   else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
-  // The forest is for children and parents; teachers get a plain white page, and the sign-in page
-  // has its own meadow. Not drawn until we know who it is, so a teacher never sees it flash.
+  // The classroom behind the sign-in page and every page children and parents see (it replaced
+  // the cartoon forest on 2026-12-04, when the user asked for no trees anywhere); teachers get a
+  // plain white page. Not drawn until we know who it is, so a teacher never sees it flash.
   return (
     <>
-      {user && user.role !== "teacher" && <Forest />}
+      {user !== undefined && user?.role !== "teacher" && <div className="classroom-scene" aria-hidden />}
       {screen}
     </>
   );
