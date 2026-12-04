@@ -9561,3 +9561,298 @@ a.card:active {
   font-weight: 700;
   line-height: 1.25;
 }
+
+/* ---- Present lessons, "Talk with Tutor Tara" (Present.tsx; 2026-12-04, the user asked for the
+   page made clear so a child can tell what to do): numbered steps across the top, Tara on the left
+   with what to do now and then her tips, the task, the microphone and what to say on the right.
+   On a phone: steps, the task, the microphone, then Tara and what to say. ---- */
+.present-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.present-steps li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font: 800 0.88rem/1.2 var(--heading);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.present-steps b {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f1ecff;
+  color: #6c5fc7;
+  font-size: 0.85rem;
+}
+.present-steps li.on {
+  border-color: #cfc3f5;
+  background: #f1ecff;
+  color: #5a4ab3;
+}
+.present-steps li.on b {
+  background: #7462d4;
+  color: #fff;
+}
+.present-steps li.done {
+  border-color: color-mix(in srgb, var(--good) 30%, #fff);
+  color: color-mix(in srgb, var(--good) 75%, var(--ink));
+}
+.present-steps li.done b {
+  background: color-mix(in srgb, var(--good) 16%, #fff);
+  color: var(--good);
+}
+.present-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-areas:
+    "tara task"
+    "tara mic"
+    "tara goals";
+  gap: 16px 24px;
+  align-items: start;
+}
+.present-tara {
+  grid-area: tara;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  position: sticky;
+  top: calc(var(--bar-h, 75px) + 16px);
+}
+.present-face {
+  display: grid;
+  place-items: end center;
+  width: 160px;
+  height: 160px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sun-soft);
+  box-shadow:
+    0 0 0 5px #fff,
+    0 0 0 9px #f1ecff;
+}
+.present-face svg {
+  width: 150px;
+  height: auto;
+  margin: 0 0 -24px;
+}
+.present-face.thinking {
+  animation: listening 1.4s ease-out infinite;
+}
+.present-bubble {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #f3f0fb;
+  color: var(--ink);
+  font: 700 0.98rem/1.4 var(--heading);
+}
+.present-bubble::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  margin-left: -9px;
+  border: 9px solid transparent;
+  border-top: 0;
+  border-bottom-color: #f3f0fb;
+}
+.present-bubble p {
+  margin: 0;
+}
+.present-task {
+  grid-area: task;
+  padding: 16px 18px;
+  border: 2px solid #e4dcfb;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #f6f2ff, #fbf5fc);
+}
+.present-kicker {
+  margin: 0 0 4px;
+  color: #7462d4;
+  font: 800 0.74rem/1 var(--heading);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.present-prompt {
+  margin: 0;
+  color: var(--ink);
+  font: 800 1.3rem/1.3 var(--heading);
+}
+.present-task-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.present-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-style: italic;
+}
+.present-goals {
+  grid-area: goals;
+  display: grid;
+  gap: 12px;
+}
+.present-goal {
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+.present-goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.present-goal-head strong {
+  color: var(--ink);
+  font: 800 1rem/1.25 var(--heading);
+}
+.present-goal-head span {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.present-goal .target-chips {
+  justify-content: flex-start;
+  margin: 0;
+}
+.present-dots {
+  display: flex;
+  gap: 8px;
+}
+.present-dots i {
+  width: 34px;
+  height: 12px;
+  border-radius: 999px;
+  background: #ece8f8;
+  transition: background-color 0.3s ease;
+}
+.present-dots i.on {
+  background: var(--good);
+}
+.present-tips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.present-mic {
+  grid-area: mic;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.present-said {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #f8f6fe;
+}
+.present-said .label {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.present-said .said {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+.present-finish {
+  padding-top: 14px;
+  border-top: 2px solid var(--line);
+}
+@media (max-width: 760px) {
+  .present-steps {
+    gap: 4px;
+  }
+  .present-steps li {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 4px;
+    border-radius: 16px;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .present-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "task" "mic" "tara" "goals";
+  }
+  .present-tara {
+    position: static;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: stretch;
+  }
+  .present-face {
+    width: 76px;
+    height: 76px;
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 0 6px #f1ecff;
+  }
+  .present-face svg {
+    width: 76px;
+    margin: 0 0 -12px;
+  }
+  .present-bubble {
+    font-size: 0.9rem;
+  }
+  .present-bubble::before {
+    top: 50%;
+    left: -9px;
+    margin: -9px 0 0;
+    border: 9px solid transparent;
+    border-left: 0;
+    border-right-color: #f3f0fb;
+  }
+  .present-prompt {
+    font-size: 1.12rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .present-face.thinking {
+    animation: none;
+  }
+}

@@ -124,6 +124,7 @@ export function StudentHome() {
   // each with a symbol in its own soft colour. Phonics is for LKG and UKG.
   const services: { to: string; name: string; note: string; icon: IconName; tone: string }[] = [
     { to: "/lessons", name: "Lessons", note: now ? `${set.length} ready for you` : "All done!", icon: "cap", tone: "orange" },
+    { to: "/studio/talk", name: "Talk to Tara", note: "Chat in English", icon: "chat", tone: "blue" },
     ...(little ? [{ to: "/studio/phonics", name: "Phonics", note: "ABC and 123", icon: "sound" as const, tone: "teal" }] : []),
     { to: "/maths", name: "Maths games", note: "Sums and listening", icon: "maths", tone: "green" },
     { to: "/studio/draw", name: "Drawing", note: "Tara guesses it", icon: "pencil", tone: "purple" },

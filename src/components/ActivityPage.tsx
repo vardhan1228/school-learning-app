@@ -53,7 +53,7 @@ const INTRO: Record<Kind, string> = {
   quiz: "read each question and tap the right answer.",
   listen: "listen carefully, then tap the right answer.",
   roleplay: "let's talk together! I'll say my line, then you say yours.",
-  present: "it's time to present! Look at the words, then speak about them. I'll tell you how you did.",
+  present: "it's time to talk! Read the task, tap the pink microphone and speak. Try to use the words on the screen, and I'll tell you how you did.",
   checklist: "let's check what you can do. Tap each thing you can do.",
 };
 
@@ -125,7 +125,12 @@ export function ActivityPage({ activityId }: { activityId: number }) {
     return () => stopSpeaking();
   }, [activityId]);
 
-  if (!here) return <Page><ErrorBox message="That activity doesn't exist." /></Page>;
+  if (!here)
+    return (
+      <Page>
+        <ErrorBox message="That activity doesn't exist." />
+      </Page>
+    );
   const { activity, period, week, unit } = here;
 
   const onFinish: Finish = async (score, detail) => {
@@ -175,7 +180,11 @@ export function ActivityPage({ activityId }: { activityId: number }) {
         {learner && introDone !== activity.id ? (
           <Intro
             key={activity.id}
-            text={!inSet || pos === 0 ? `Hey ${first}! Shall we start to learn today? So, ${first}, ${INTRO[activity.kind]}` : `Now, ${first}, ${INTRO[activity.kind]}`}
+            text={
+              !inSet || pos === 0
+                ? `Hey ${first}! Shall we start to learn today? So, ${first}, ${INTRO[activity.kind]}`
+                : `Now, ${first}, ${INTRO[activity.kind]}`
+            }
             onDone={() => setIntroDone(activity.id)}
           />
         ) : (
@@ -196,7 +205,8 @@ export function ActivityPage({ activityId }: { activityId: number }) {
                 {activity.title}: {result.score}%{result.error && ` · ${result.error}`}
               </p>
               <p className="set-stars">
-                ⭐ {set.reduce((n, id) => n + (id === activity.id ? Math.max(result.best, result.stars) : (progress.get(id)?.stars ?? 0)), 0)} stars in these lessons
+                ⭐ {set.reduce((n, id) => n + (id === activity.id ? Math.max(result.best, result.stars) : (progress.get(id)?.stars ?? 0)), 0)} stars in these
+                lessons
               </p>
               <p className="set-ask">Do you want more lessons?</p>
               <div className="result-actions">
@@ -231,7 +241,13 @@ export function ActivityPage({ activityId }: { activityId: number }) {
               <p className="score">{result.score}%</p>
               {learner && (
                 <p className="muted">
-                  {result.saving ? "Saving your stars…" : result.error ? result.error : result.best > result.stars ? `Your best is still ${result.best} stars.` : "Your stars are saved!"}
+                  {result.saving
+                    ? "Saving your stars…"
+                    : result.error
+                      ? result.error
+                      : result.best > result.stars
+                        ? `Your best is still ${result.best} stars.`
+                        : "Your stars are saved!"}
                 </p>
               )}
               {inSet && (
