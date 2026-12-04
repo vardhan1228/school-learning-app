@@ -6,7 +6,7 @@
 // The picture is drawn in depth layers (far hills, middle trees, near ground, each big tree's
 // leaves), each its own full-size SVG with the same view so they line up. Everything that moves
 // moves a whole element (translate, rotate, opacity), which the graphics card does without
-// redrawing the picture. With a mouse, nearer layers shift a little more with the pointer.
+// redrawing the picture.
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 const W = 1440;
@@ -75,10 +75,10 @@ const SPARKLES = [
 ];
 
 // One depth layer: the whole view, scaled to cover the screen and sitting on the bottom.
-// `depth` is how much it follows the pointer; `anchor` is the point in the view it turns about.
-function Layer({ className, depth, anchor, children }: { className: string; depth?: number; anchor?: string; children: ReactNode }) {
+// `anchor` is the point in the view it turns about.
+function Layer({ className, anchor, children }: { className: string; anchor?: string; children: ReactNode }) {
   return (
-    <svg className={`forest-layer ${className}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" data-depth={depth} data-anchor={anchor} aria-hidden>
+    <svg className={`forest-layer ${className}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" data-anchor={anchor} aria-hidden>
       {children}
     </svg>
   );
@@ -175,9 +175,9 @@ function Butterfly({ color, style }: { color: string; style: CSSProperties }) {
   );
 }
 
-// The forest's light, and the pointer parallax: turning points for the sun and the swaying
-// leaves are worked out from where the view lands on screen, and with a mouse each layer is
-// moved directly (never through a shared CSS variable, which would restyle every child).
+// The forest's light: turning points for the sun and the swaying leaves are worked out from where
+// the view lands on screen. It doesn't follow the mouse (the user asked for a still background,
+// 2026-12-04).
 function useForest(root: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = root.current;
@@ -194,33 +194,7 @@ function useForest(root: React.RefObject<HTMLDivElement | null>) {
     };
     place();
     window.addEventListener("resize", place);
-
-    const pointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!pointer || still) return () => window.removeEventListener("resize", place);
-
-    el.classList.add("forest-parallax");
-    const layers = [...el.querySelectorAll<HTMLElement | SVGSVGElement>("[data-depth]")].map((l) => ({ l, d: Number(l.dataset.depth) }));
-    const goal = { x: 0, y: 0 };
-    const now = { x: 0, y: 0 };
-    let frame = 0;
-    const step = () => {
-      now.x += (goal.x - now.x) * 0.06;
-      now.y += (goal.y - now.y) * 0.06;
-      for (const { l, d } of layers) l.style.translate = `${(-now.x * 24 * d).toFixed(2)}px ${(-now.y * 10 * d).toFixed(2)}px`;
-      frame = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) > 0.002 ? requestAnimationFrame(step) : 0;
-    };
-    const move = (e: PointerEvent) => {
-      goal.x = (e.clientX / window.innerWidth) * 2 - 1;
-      goal.y = (e.clientY / window.innerHeight) * 2 - 1;
-      if (!frame) frame = requestAnimationFrame(step);
-    };
-    window.addEventListener("pointermove", move, { passive: true });
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("pointermove", move);
-      cancelAnimationFrame(frame);
-    };
+    return () => window.removeEventListener("resize", place);
   }, [root]);
 }
 
@@ -230,7 +204,7 @@ export function Forest() {
   return (
     <div className="forest" ref={root} aria-hidden>
       <div className="forest-sky" />
-      <Layer className="forest-sun" depth={0.08} anchor="1130,150">
+      <Layer className="forest-sun" anchor="1130,150">
         <defs>
           <radialGradient id="forest-sun-glow">
             <stop offset="0" stopColor="#fff7c2" />
@@ -250,7 +224,7 @@ export function Forest() {
         <circle cx="1116" cy="136" r="30" fill="#fff3a6" opacity="0.6" />
       </Layer>
 
-      <div className="forest-clouds" data-depth={0.15}>
+      <div className="forest-clouds">
         {CLOUDS.map((c) => (
           <svg
             key={c.top + c.w}
@@ -281,11 +255,11 @@ export function Forest() {
         ))}
       </div>
 
-      <Layer className="forest-far" depth={0.25}>
+      <Layer className="forest-far">
         <path d={treeLine(600, 90, 70)} fill="#c6ecaf" />
         <path d={treeLine(660, 120, 60)} fill="#b2e398" />
       </Layer>
-      <Layer className="forest-mid" depth={0.55}>
+      <Layer className="forest-mid">
         {MID_TREES.map((t) => (
           <RoundTree key={t.x} {...t} />
         ))}
@@ -293,7 +267,7 @@ export function Forest() {
           <Pine key={t.x} {...t} />
         ))}
       </Layer>
-      <Layer className="forest-near" depth={1}>
+      <Layer className="forest-near">
         <defs>
           <linearGradient id="forest-grass" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#97e46a" />
@@ -321,10 +295,10 @@ export function Forest() {
           <Flower key={f.x} {...f} />
         ))}
       </Layer>
-      <Layer className="forest-canopy" depth={1} anchor="110,430">
+      <Layer className="forest-canopy" anchor="110,430">
         <Canopy x={110} />
       </Layer>
-      <Layer className="forest-canopy forest-canopy-r" depth={1} anchor="1330,430">
+      <Layer className="forest-canopy forest-canopy-r" anchor="1330,430">
         <Canopy x={1330} flip />
       </Layer>
 

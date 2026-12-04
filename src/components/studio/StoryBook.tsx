@@ -1,6 +1,7 @@
-// Storybook: the child picks what the story is about, Tara writes 8 pages (each with an emoji, or a
-// painting for books made before the app moved to Groq), and the book reads itself aloud: pages turn with an animation and each word lights up as Tara says
-// it. Opened again from the games page, a finished book reads the same way.
+// Storybook: the child picks what the story is about, Tara writes an 8-page picture book with its
+// own characters, Gemini paints the pages in order (a page or two ahead of the reader), and the book
+// reads itself aloud: pages turn with an animation and each word lights up as Tara says it. Opened
+// again from the games page, a finished book reads the same way.
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "../../api";
@@ -10,7 +11,6 @@ import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { GameState } from "../../types";
-import { Avatar } from "../Avatar";
 import { Tara } from "../Tara";
 import { BackLink, Confetti, ErrorBox, Page, Spinner } from "../ui";
 
@@ -23,6 +23,32 @@ const THEMES = [
   { id: "friends", emoji: "🤝", name: "Friends" },
 ];
 const PAGES = 8;
+// How many pages ahead of the reader get painted.
+const AHEAD = 2;
+
+// Each page's painting as a blob URL, asked for only once however many things want it (the painter
+// and the page on screen share it). Gemini paints a page the first time, in a few seconds; a fresh
+// painting is shrunk and sent back to be kept.
+const paintings = new Map<string, Promise<string>>();
+function painting(gameId: string, page: number): Promise<string> {
+  const url = api.bookPageUrl(gameId, page);
+  let p = paintings.get(url);
+  if (!p) {
+    p = fetch(url, { credentials: "same-origin" }).then(async (res) => {
+      if (!res.ok) throw new Error(String(res.status));
+      const blobUrl = URL.createObjectURL(await res.blob());
+      if (res.headers.get("X-Painted") === "new")
+        void shrinkImage(blobUrl)
+          .then((small) => api.keepBookPage(gameId, page, small))
+          .catch(() => undefined);
+      return blobUrl;
+    });
+    // A page that didn't come can be asked for again.
+    p.catch(() => paintings.delete(url));
+    paintings.set(url, p);
+  }
+  return p;
+}
 
 export function StoryBook({ gameId }: { gameId?: string }) {
   const { user, bumpStudio } = useApp();
@@ -36,7 +62,6 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   const [autoRead, setAutoRead] = useState(true);
   const [reading, setReading] = useState(false);
   const [spoken, setSpoken] = useState(0);
-  const [painted, setPainted] = useState<Record<number, "ok" | "failed">>({});
   const read = useRef(0);
   const reads = useRef(0);
   const voiceRef = useRef(voice);
@@ -56,7 +81,6 @@ export function StoryBook({ gameId }: { gameId?: string }) {
       const next = await api.startGame("book", { theme });
       setG(next);
       setPage(0);
-      setPainted({});
       read.current = 0;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tara couldn't write a story. Try again!");
@@ -97,16 +121,16 @@ export function StoryBook({ gameId }: { gameId?: string }) {
     });
   };
 
-  // Each new page: read it aloud, fetch the next one's picture ahead of time, and save how far the
-  // child read.
+  // Each new page: read it aloud, have the pages up to AHEAD past it painted, in order (page 1
+  // first: it's the model for the characters on the others), and save how far the child read.
   useEffect(() => {
     if (!g) return;
     setSpoken(0);
-    if (page >= 1 && page <= PAGES) {
-      if (voiceRef.current) readPage(page);
-      if (page < PAGES) void fetch(api.bookPageUrl(g.id, page + 1), { credentials: "same-origin" }).catch(() => undefined);
-    }
-    if (page === 0) void fetch(api.bookPageUrl(g.id, 1), { credentials: "same-origin" }).catch(() => undefined);
+    if (page >= 1 && page <= PAGES && voiceRef.current) readPage(page);
+    let gone = false;
+    void (async () => {
+      for (let n = 1; n <= Math.min(PAGES, Math.max(page, 1) + AHEAD) && !gone; n++) await painting(g.id, n).catch(() => undefined);
+    })();
     if (page > read.current && page <= PAGES && !g.done) {
       read.current = page;
       api.playGame(g.id, { page }).then((next) => {
@@ -120,6 +144,9 @@ export function StoryBook({ gameId }: { gameId?: string }) {
       sounds.finish();
       if (voiceRef.current) void speak("The end!", { once: false });
     }
+    return () => {
+      gone = true;
+    };
   }, [page, g?.id]);
 
   useEffect(() => {
@@ -140,7 +167,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
         </span>
         <div>
           <h1>Storybook</h1>
-          <p className="muted">Tara writes a story just for you, then reads it aloud.</p>
+          <p className="muted">Tara writes and paints a picture book just for you, then reads it aloud.</p>
         </div>
         {g && (
           <div className="talk-tools">
@@ -182,10 +209,9 @@ export function StoryBook({ gameId }: { gameId?: string }) {
         ) : (
           !gameId && (
             <section className="card">
-              <div className="story-cast story-cast-intro">
-                <Avatar value={user.avatar} size="xl" />
+              <div className="story-intro">
                 <Tara size={92} full />
-                <p className="bubble">You and me in a story, {user.name.split(" ")[0]}! Where shall we go?</p>
+                <p className="bubble">Pick a story, {user.name.split(" ")[0]}! I'll write it and paint every page for you.</p>
               </div>
               <h2>What should the story be about?</h2>
               <div className="theme-grid">
@@ -217,19 +243,12 @@ export function StoryBook({ gameId }: { gameId?: string }) {
           {page === 0 && (
             <>
               <div className="book-picture">
-                <span className="book-emoji" aria-hidden>
-                  {g.pages[0]?.emoji}
-                </span>
-                <BookImage gameId={g.id} page={1} state={painted[1]} onState={(s) => setPainted((p) => ({ ...p, 1: s }))} />
+                <BookImage gameId={g.id} page={1} />
               </div>
               <div className="book-words">
-                <div className="story-cast" aria-hidden>
-                  <Avatar value={user.avatar} size="xl" />
-                  <Tara size={92} full />
-                </div>
-                <p className="eyebrow">Starring {first} and Tara</p>
+                <p className="eyebrow">A picture book</p>
                 <h2 className="book-title">{g.title}</h2>
-                <p className="muted small">Written by Tara · {PAGES} pages</p>
+                <p className="muted small">Written and painted by Tara · {PAGES} pages</p>
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => go(1)}>
                   📖 Open the book
                 </button>
@@ -239,14 +258,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
           {page >= 1 && page <= PAGES && (
             <>
               <div className="book-picture">
-                <span className="book-emoji" aria-hidden>
-                  {g.pages[page - 1].emoji}
-                </span>
-                <BookImage gameId={g.id} page={page} state={painted[page]} onState={(s) => setPainted((p) => ({ ...p, [page]: s }))} />
-                <span className="page-cast" aria-hidden>
-                  <Avatar value={user.avatar} size="md" />
-                  <Tara size={44} />
-                </span>
+                <BookImage gameId={g.id} page={page} />
               </div>
               <div className="book-words">
                 <p className="book-text">
@@ -303,27 +315,48 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   );
 }
 
-// A page's painting, kept from before the app moved to Groq (which can't paint). Pages without one
-// just show their emoji. A fresh painting, if the server ever sends one, is shrunk and kept.
-function BookImage({ gameId, page, state, onState }: { gameId: string; page: number; state?: "ok" | "failed"; onState: (s: "ok" | "failed") => void }) {
+// A page's painting: a "painting" look while Gemini paints it, then the picture fades in. If it
+// doesn't come, the child can ask for it again.
+function BookImage({ gameId, page }: { gameId: string; page: number }) {
   const [src, setSrc] = useState("");
+  const [shown, setShown] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let gone = false;
-    let blobUrl = "";
-    fetch(api.bookPageUrl(gameId, page), { credentials: "same-origin" })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        blobUrl = URL.createObjectURL(await res.blob());
-        if (!gone) setSrc(blobUrl);
-        if (res.headers.get("X-Painted") === "new")
-          await api.keepBookPage(gameId, page, await shrinkImage(blobUrl));
-      })
-      .catch(() => !gone && onState("failed"));
+    setSrc("");
+    setShown(false);
+    setFailed(false);
+    painting(gameId, page).then(
+      (url) => !gone && setSrc(url),
+      () => !gone && setFailed(true),
+    );
     return () => {
       gone = true;
-      if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     };
-  }, [gameId, page]);
-  if (state === "failed" || !src) return null;
-  return <img className={state === "ok" ? "book-img shown" : "book-img"} src={src} alt="" onLoad={() => onState("ok")} onError={() => onState("failed")} />;
+  }, [gameId, page, tries]);
+  return (
+    <>
+      {!shown && (
+        <div className={failed ? "book-paint failed" : "book-paint"} role="status">
+          <span className="book-paint-dabs" aria-hidden>
+            <span />
+            <span />
+            <span />
+          </span>
+          {failed ? (
+            <>
+              <p>The picture didn't come.</p>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => setTries((t) => t + 1)}>
+                Paint it again
+              </button>
+            </>
+          ) : (
+            <p>Tara is painting this page…</p>
+          )}
+        </div>
+      )}
+      {src && !failed && <img className={shown ? "book-img shown" : "book-img"} src={src} alt="" onLoad={() => setShown(true)} onError={() => setFailed(true)} />}
+    </>
+  );
 }

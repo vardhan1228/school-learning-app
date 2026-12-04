@@ -2,8 +2,8 @@
 // - Picture Puzzle: Tara paints a new picture for the child (so every student gets a different
 //   one) and cuts it into 6 pieces to put back together.
 // - Guess My Secret: Tara thinks of something and answers the child's yes or no questions.
-// - Storybook: Tara writes an 8-page story, paints each page the first time it's opened, and the
-//   browser reads it aloud as an animated book.
+// - Storybook: Tara writes an 8-page picture book with its own characters, Gemini paints each page
+//   the first time it's needed (paint.ts), and the browser reads it aloud as an animated book.
 // - Talking with Parents: Tara plays a parent in an everyday moment and says whether the child's
 //   answer was a good way to talk.
 // Secrets stay on the server, and each game is kept in D1 so teachers and parents can see it.
@@ -12,6 +12,7 @@
 import type { User } from "./auth";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, str, type Env } from "./http";
 import { chat } from "./groq";
+import { imageType, paintPage } from "./paint";
 
 // "riddle" (Riddle Time) and "story" (Story Together) were replaced by the Picture Puzzle and the
 // Storybook; their old games still show in lists.
@@ -28,6 +29,13 @@ const BOOK_THEMES: Record<string, string> = {
   magic: "a little bit of magic",
   friends: "making a new friend at school",
 };
+// A different main character to start from each time: with a named example in the prompt, every
+// animal story starred the example's elephant and mouse (tested 2026-12-04).
+const BOOK_HEROES = [
+  "a little girl", "a little boy", "twin sisters", "a grandmother and her grandson", "a baby elephant", "a tiger cub", "a peacock", "a monkey",
+  "a tortoise", "a rabbit", "a parrot", "a puppy", "a kitten", "a baby turtle", "a squirrel", "a camel", "a little fish", "an owl", "a frog",
+  "a cow", "a goat", "a sparrow", "a bear cub", "a giraffe", "a dolphin", "a little robot", "a firefly", "a mango tree that can talk",
+];
 // The largest shrunk picture the browser may send back.
 const MAX_KEPT_IMAGE = 300_000;
 // Talking with Parents is won with this many good answers out of five.
@@ -138,20 +146,22 @@ const sentence = (s: string) => {
 
 type Line = { by: "tara" | "child"; text: string };
 type Talked = { moment: number; said: string; good: boolean; why: string };
-type Page = { text: string; emoji: string };
+// A page's words and what to paint for it. Books from before 2026-12-04 have an emoji instead of
+// "picture" (and a "hero" instead of a "cast"); their pages are painted from their words.
+type Page = { text: string; picture?: string; emoji?: string };
 const BOOK_SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string" },
-    hero: { type: "string" },
-    pages: { type: "array", items: { type: "object", properties: { text: { type: "string" }, emoji: { type: "string" } }, required: ["text", "emoji"] } },
+    cast: { type: "string" },
+    pages: { type: "array", items: { type: "object", properties: { text: { type: "string" }, picture: { type: "string" } }, required: ["text", "picture"] } },
   },
-  required: ["title", "hero", "pages"],
+  required: ["title", "cast", "pages"],
 };
 const VERDICT_SCHEMA = { type: "object", properties: { good: { type: "boolean" }, why: { type: "string" } }, required: ["good", "why"] };
 // The Picture Puzzle's scene, so the browser can draw it itself if Tara can't paint.
 type Scene = { animal: string; doing: string; where: string };
-type Data = { caption?: string; scene?: Scene; log?: { q: string; a: string }[]; story?: Line[]; title?: string; hero?: string; pages?: Page[]; order?: number[]; talked?: Talked[]; who?: Relative };
+type Data = { caption?: string; scene?: Scene; log?: { q: string; a: string }[]; story?: Line[]; title?: string; hero?: string; cast?: string; pages?: Page[]; order?: number[]; talked?: Talked[]; who?: Relative };
 export type GameRow = { id: string; user_id: string; game: Game; secret: string; data: string; turns: number; won: number; finished: number; created_at: string; has_image?: number };
 // Every column but the picture, which only GET /api/games/:id/image sends.
 const GAME_COLUMNS = "id, user_id, game, secret, data, turns, won, finished, created_at, image IS NOT NULL AS has_image";
@@ -176,30 +186,30 @@ async function ask(
   }
 }
 
-// An 8-page story about the theme, with what to paint on each page. The child and Tara the
-// teacher are the heroes, like the child's avatar beside Tara on the page. Tara tries twice.
-async function writeBook(env: Env, theme: string, child: string): Promise<Data | null> {
+// An 8-page picture book about the theme, with its own characters (the user didn't want stories
+// about the child and Tara, 2026-12-04), what they look like, and what to paint on each page.
+// Tara tries twice.
+async function writeBook(env: Env, theme: string): Promise<Data | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await ask(
       env,
-      `You write picture books for children aged 6 to 9 in India who are learning English. Write a happy, kind story about ${theme}, exactly ${BOOK_PAGES} pages long.
-Reply with JSON only, in this shape: {"title":"...","hero":"...","pages":[{"text":"...","emoji":"..."}]}
+      `You write picture books for children aged 4 to 10 in India who are learning English. Write a happy, kind story about ${theme}, exactly ${BOOK_PAGES} pages long, with its own characters: one or two main characters, like animals with names or children with Indian names. Start from this idea for the main character, or change it if something else fits the story better: ${pick(BOOK_HEROES)}. Make up new names for the characters each time. Never put the reader or a teacher called Tara in the story.
+Reply with JSON only, in this shape: {"title":"...","cast":"...","pages":[{"text":"...","picture":"..."}]}
 - title: two to five words.
-- hero: what the main character looks like, for the artist (under 15 words), like "a small grey elephant with a red scarf".
-- pages: exactly ${BOOK_PAGES}. "text" is two or three short sentences in very simple English (15 to 30 words in all), with easy words a young child knows and correct grammar (use a, an and the), saying clearly where the hero is and what they do. "emoji" is one emoji for the page.
-The two heroes are ${child ? `a child called ${child}` : "a child"} and Tara, a kind, cheerful young teacher who is their best friend. They go on the adventure together.
+- cast: what each main character looks like, for the artist, so they look the same on every page (under 40 words): each one's name, what they are, their colours, and one thing they always wear or carry.
+- pages: exactly ${BOOK_PAGES}. "text" is two or three short sentences in very simple English (15 to 30 words in all), with easy words a young child knows and correct grammar (use a, an and the), saying clearly where the characters are and what they do. "picture" is what the artist paints for the page (under 40 words): who is in it, by name, where they are, what they are doing and how they feel.
 The story has a clear beginning, a small problem, and a happy ending on page ${BOOK_PAGES}. Nothing scary, sad or grown-up.`,
       [{ role: "user", content: `Write the story about ${theme}.` }],
       0.9,
-      900,
+      1400,
       BOOK_SCHEMA,
     );
-    const book = parseJson<{ title?: unknown; hero?: unknown; pages?: unknown }>(reply.match(/\{[\s\S]*\}/)?.[0], {});
+    const book = parseJson<{ title?: unknown; cast?: unknown; pages?: unknown }>(reply.match(/\{[\s\S]*\}/)?.[0], {});
     const pages = (Array.isArray(book.pages) ? book.pages : [])
-      .map((p: { text?: unknown; emoji?: unknown }) => ({ text: str(p?.text, 300), emoji: str(p?.emoji, 8) || "📖" }))
+      .map((p: { text?: unknown; picture?: unknown }) => ({ text: str(p?.text, 300), picture: str(p?.picture, 400) }))
       .filter((p) => p.text)
       .slice(0, BOOK_PAGES);
-    if (pages.length === BOOK_PAGES) return { title: str(book.title, 60) || "My Story", hero: str(book.hero, 120), pages };
+    if (pages.length === BOOK_PAGES) return { title: str(book.title, 60) || "My Story", cast: str(book.cast, 300), pages };
   }
   return null;
 }
@@ -223,7 +233,7 @@ function view(row: GameRow, say: string) {
     answer: done && thing ? named(thing) : "",
     story: data.story ?? [],
     title: data.title ?? "",
-    pages: (data.pages ?? []).map((pg) => ({ text: pg.text, emoji: pg.emoji })),
+    pages: (data.pages ?? []).map((pg) => ({ text: pg.text })),
     moment: row.game === "polite" && !done ? momentView(data.order?.[row.turns]) : null,
     talked: talkedView(data),
   };
@@ -308,9 +318,7 @@ export async function startGame(request: Request, env: Env, user: User): Promise
     say = `Let's talk to ${FAMILY[relative]}! Listen to ${FAMILY[relative]}, then answer in a kind way.`;
   } else {
     const about = BOOK_THEMES[String(theme)] ?? pick(Object.values(BOOK_THEMES));
-    // Only the first name, and only letters, goes into the prompt.
-    const child = (user.name.split(/\s+/)[0] ?? "").replace(/[^\p{L}]/gu, "").slice(0, 20);
-    const book = await writeBook(env, about, child);
+    const book = await writeBook(env, about);
     if (!book) throw new HttpError(502, "Tara couldn't write a story just now. Try again!");
     data = book;
     secret = String(theme) in BOOK_THEMES ? String(theme) : "";
@@ -463,8 +471,11 @@ export async function getGame(env: Env, user: User, id: string): Promise<Respons
   return json(view(row, ""));
 }
 
-// GET /api/games/:id/page?n=1..8: a storybook page's picture, for books painted before the app
-// moved to Groq (which can't make pictures). Pages without one show their emoji.
+// GET /api/games/:id/page?n=1..8: a storybook page's picture. Gemini paints it the first time
+// (paint.ts), copying the characters from page 1's picture. The painting is kept at once, so the
+// page is never painted twice, and is sent with "X-Painted: new" so the browser shrinks it and sends
+// the small copy back to keep instead. Only the child who made the book has pages painted; their
+// teacher sees the ones already kept.
 export async function bookPage(env: Env, user: User, id: string, url: URL): Promise<Response> {
   const n = Math.round(Number(url.searchParams.get("n")));
   if (!(n >= 1 && n <= BOOK_PAGES)) throw new HttpError(404, "Page not found.");
@@ -475,8 +486,28 @@ export async function bookPage(env: Env, user: User, id: string, url: URL): Prom
     .bind(id, n)
     .first<{ user_id: string; data: string; teacher_id: string | null; image: number[] | ArrayBuffer | null }>();
   if (!row || (row.user_id !== user.id && row.teacher_id !== user.id)) throw new HttpError(404, "Page not found.");
-  if (!row.image) throw new HttpError(404, "Page not painted.");
-  return new Response(new Uint8Array(row.image as ArrayBuffer), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=31536000, immutable" } });
+  if (row.image) {
+    const kept = new Uint8Array(row.image as ArrayBuffer);
+    return new Response(kept, { headers: { "Content-Type": imageType(kept), "Cache-Control": "private, max-age=31536000, immutable" } });
+  }
+  const data = parseJson<Data>(row.data, {});
+  const page = data.pages?.[n - 1];
+  if (row.user_id !== user.id || !page) throw new HttpError(404, "Page not painted.");
+  if (!env.GEMINI_API_KEY) throw new HttpError(503, "Tara's paints aren't set up yet.");
+  if (!(await allow(env.DB, `paint:${user.id}`, 100))) throw new HttpError(429, "That's a lot of pictures today! Come back tomorrow.");
+
+  const first = n > 1 ? await env.DB.prepare("SELECT image FROM story_pages WHERE game_id = ?1 AND page = 1").bind(id).first<{ image: number[] | ArrayBuffer }>() : null;
+  let painting;
+  try {
+    painting = await paintPage(env, { cast: data.cast ?? data.hero ?? "", scene: page.picture || page.text, model: first ? new Uint8Array(first.image as ArrayBuffer) : null });
+  } catch (e) {
+    console.error("paint", e);
+    throw new HttpError(502, "Tara couldn't paint this page just now. Try again!");
+  }
+  // D1 keeps up to 2 MB in a row; the browser's small copy replaces it moments later anyway.
+  if (painting.bytes.length < 1_900_000)
+    await env.DB.prepare("INSERT OR IGNORE INTO story_pages (game_id, page, image) VALUES (?1, ?2, ?3)").bind(id, n, painting.bytes).run();
+  return new Response(painting.bytes, { headers: { "Content-Type": painting.mime, "X-Painted": "new", "Cache-Control": "private, no-store" } });
 }
 
 // The JPEG bytes of a shrunk picture the browser sent back, or a 422.

@@ -5231,13 +5231,45 @@ kbd {
   min-height: 300px;
   background: linear-gradient(135deg, #ffe9b8, #ffd3e0);
 }
-.book-emoji {
-  font-size: 6rem;
-  animation: float 3s ease-in-out infinite;
+/* While Gemini paints a page: three paint dabs bob on warm paper. */
+.book-paint {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: #7a5b2e;
+  font-weight: 800;
+  text-align: center;
 }
-@keyframes float {
+.book-paint p {
+  margin: 0;
+}
+.book-paint-dabs {
+  display: flex;
+  gap: 10px;
+}
+.book-paint-dabs span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 45% 55% 50%;
+  background: var(--orange);
+  animation: dab 1.2s ease-in-out infinite;
+}
+.book-paint-dabs span:nth-child(2) {
+  background: var(--blue);
+  animation-delay: 0.15s;
+}
+.book-paint-dabs span:nth-child(3) {
+  background: var(--green);
+  animation-delay: 0.3s;
+}
+.book-paint.failed .book-paint-dabs span {
+  animation: none;
+  opacity: 0.4;
+}
+@keyframes dab {
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-10px) scale(1.12);
   }
 }
 .book-img {
@@ -5347,7 +5379,7 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   .book-page,
-  .book-emoji,
+  .book-paint-dabs span,
   .end-emoji,
   .paint-brush,
   .book-flip {
@@ -7035,33 +7067,17 @@ button.quick {
   background: var(--sun-soft);
 }
 
-/* ---- Storybook: the child and Tara on the adventure ---- */
-.story-cast {
+/* ---- Storybook: Tara asks what the story should be about ---- */
+.story-intro {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.story-cast-intro {
   flex-wrap: wrap;
-  justify-content: flex-start;
+  align-items: flex-end;
   gap: 8px;
   margin-bottom: 18px;
 }
-.story-cast-intro .bubble {
+.story-intro .bubble {
   font-family: var(--heading);
   font-size: 1.3rem;
-}
-.page-cast {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: flex-end;
-  padding: 4px 8px 2px 4px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.85);
 }
 
 /* ---- The forest behind every page (Forest.tsx) ---- */
@@ -7084,9 +7100,6 @@ button.quick {
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-.forest-parallax [data-depth] {
-  will-change: translate;
 }
 /* A sunny clearing in the middle, so words stay easy to read. */
 .forest-light {

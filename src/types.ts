@@ -125,9 +125,9 @@ export type GameState = {
   image: string;
   caption: string;
   story: StoryLine[];
-  // Storybook: the title and the 8 pages (each page's picture is at api.bookPageUrl).
+  // Storybook: the title and the 8 pages' words (each page's painting is at api.bookPageUrl).
   title: string;
-  pages: { text: string; emoji: string }[];
+  pages: { text: string }[];
   // Talking with Parents: the moment to answer now (with what the family member says to the child),
   // and the answers so far.
   moment: { who: Relative; name: string; emoji: string; text: string; line: string } | null;
