@@ -3028,67 +3028,61 @@ input:focus {
   background: var(--sun-soft);
 }
 
-.path-trail {
-  --node: 74px;
-  --step: 124px;
-  --swing-n: 26;
+/* The trail: a board across the whole panel, a row of stones at a time, turning at the edges
+   (UnitPage.tsx sets the columns and draws the lines; ROW there matches --row here). */
+.path-board {
   position: relative;
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 26px 0 6px;
-  list-style: none;
+  margin: 22px 10px 8px;
 }
-.path-step {
-  position: relative;
-  height: var(--step);
-}
-.path-step.now {
-  --node: 88px;
-}
-.path-step.trophy {
-  --node: 84px;
-}
-/* From the stone before to this one: the curve's box spans the gap between their centres. */
-.trail {
+.path-lines {
   position: absolute;
-  z-index: 0;
-  top: calc(var(--step) * -0.5);
-  left: calc((100% - var(--swing-n) / 26 * 100%) / 2);
-  width: calc(var(--swing-n) / 26 * 100%);
-  height: var(--step);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   pointer-events: none;
 }
-.trail path {
+.path-lines path {
   fill: none;
   stroke: var(--line-strong);
   stroke-width: 10;
   stroke-linecap: round;
   stroke-dasharray: 0.1 18;
 }
-.trail.walked path {
+.path-lines path.walked {
   stroke: var(--sun);
 }
-.path-hit {
-  position: absolute;
-  z-index: 2;
-  top: calc((var(--step) - var(--node)) / 2);
+.path-trail {
+  --node: 92px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--row);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-step {
+  position: relative;
   display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.path-step.now {
+  --node: 108px;
+}
+.path-hit {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
+  width: 100%;
+  padding: calc(66px - var(--node) / 2) 8px 0;
   color: inherit;
+  text-align: center;
   text-decoration: none;
-}
-.path-step.right .path-hit,
-.path-step.trophy .path-hit {
-  left: calc(50% + var(--x) * var(--swing-n) * 1% - var(--node) / 2);
-  right: 10px;
-}
-.path-step.left .path-hit {
-  left: 10px;
-  right: calc(50% - var(--x) * var(--swing-n) * 1% - var(--node) / 2);
-  flex-direction: row-reverse;
-  text-align: right;
 }
 .path-stone {
   position: relative;
@@ -3098,29 +3092,33 @@ input:focus {
   width: var(--node);
   height: var(--node);
   border-radius: 50%;
-  border: 3px solid var(--line-strong);
+  border: 4px solid var(--line-strong);
   background: #fff;
   box-shadow: 0 6px 0 var(--line-strong);
-  font-size: calc(var(--node) * 0.42);
   transition:
     transform 0.18s var(--bounce),
     box-shadow 0.18s var(--ease-out);
 }
+.path-stone img {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgb(42 34 84 / 0.18));
+}
 .path-step.done .path-stone,
 .path-step.now .path-stone,
 .path-step.open .path-stone {
-  border-color: var(--tile-side);
-  background: var(--tile);
+  border-color: var(--tile);
+  background: radial-gradient(circle at 50% 38%, #fff 55%, color-mix(in srgb, var(--tile) 18%, #fff));
   box-shadow:
     0 6px 0 var(--tile-side),
-    inset 0 -6px 0 rgb(0 0 0 / 0.08),
-    inset 0 4px 0 rgb(255 255 255 / 0.35);
+    0 10px 18px -10px color-mix(in srgb, var(--tile-side) 70%, transparent);
 }
-.path-step.ahead .path-stone > span:first-child {
-  filter: grayscale(0.35);
-  opacity: 0.75;
+.path-step.ahead .path-stone img {
+  filter: grayscale(0.55);
+  opacity: 0.7;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .path-hit:hover .path-stone {
     transform: translateY(-3px);
   }
@@ -3142,17 +3140,32 @@ a.path-hit:active .path-stone {
 .path-tick {
   position: absolute;
   right: -4px;
-  bottom: -4px;
+  bottom: -2px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 3px solid #fff;
   background: var(--good);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 900;
+}
+/* The period a stone starts, as a little tag on its top left. */
+.path-period {
+  position: absolute;
+  top: -6px;
+  left: -14px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 2px 0 var(--primary-deep);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 /* The next stone: a ring that keeps pulsing out, and a flag above it. */
 .path-step.now .path-stone::after {
@@ -3175,7 +3188,7 @@ a.path-hit:active .path-stone {
 }
 .path-flag {
   position: absolute;
-  top: -36px;
+  top: -34px;
   left: 50%;
   padding: 4px 12px;
   border-radius: 12px;
@@ -3206,64 +3219,74 @@ a.path-hit:active .path-stone {
 }
 .path-label {
   display: grid;
+  justify-items: center;
   gap: 1px;
-  min-width: 0;
+  max-width: 100%;
+  padding: 4px 10px 5px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.85);
   line-height: 1.2;
 }
 .path-label strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--text);
-  font-size: 1.02rem;
+  font-size: 0.98rem;
 }
 .path-kind {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
-.path-period {
-  justify-self: start;
-  margin-bottom: 3px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 .path-label .stars {
-  justify-self: start;
   margin-top: 2px;
-}
-.path-step.left .path-period,
-.path-step.left .path-label .stars {
-  justify-self: end;
 }
 .path-step.now .path-label strong {
   color: var(--primary-deep);
-  font-size: 1.1rem;
 }
 .path-step.ahead .path-label {
-  opacity: 0.82;
+  opacity: 0.85;
 }
 .path-step.trophy .path-stone {
   border-style: dashed;
   box-shadow: none;
 }
-.path-step.trophy .path-stone > span {
+.path-step.trophy .path-stone img {
   filter: grayscale(1);
   opacity: 0.45;
 }
 .path-step.trophy.earned .path-stone {
-  border: 3px solid var(--yellow-side);
-  background: var(--sun);
+  border: 4px solid var(--yellow-side);
+  background: radial-gradient(circle at 50% 38%, #fff8d6 50%, var(--sun));
   box-shadow:
     0 6px 0 var(--yellow-side),
-    inset 0 4px 0 rgb(255 255 255 / 0.4);
+    0 0 0 6px rgb(255 200 40 / 0.25);
 }
-.path-step.trophy.earned .path-stone > span {
-  filter: none;
+.path-step.trophy.earned .path-stone img {
+  filter: drop-shadow(0 3px 3px rgb(42 34 84 / 0.18));
   opacity: 1;
+}
+/* Small pictures in text: the trophy in the hero and on a won week. */
+.path-mini {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+  object-fit: contain;
+}
+.path-hero-emoji img,
+.path-more-emoji img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.path-more-emoji {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
 }
 
 .path-more {
@@ -3337,22 +3360,23 @@ a.path-hit:active .path-stone {
   .path-week-head h2 {
     font-size: 1.12rem;
   }
+  .path-board {
+    margin-inline: 2px;
+  }
   .path-trail {
-    --node: 62px;
-    --step: 116px;
-    --swing-n: 22;
+    --node: 80px;
   }
   .path-step.now {
-    --node: 74px;
-  }
-  .path-step.trophy {
-    --node: 70px;
+    --node: 92px;
   }
   .path-hit {
-    gap: 10px;
+    padding-inline: 4px;
+  }
+  .path-label {
+    padding-inline: 6px;
   }
   .path-label strong {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -8915,5 +8939,83 @@ a.card:active {
   .rc-photo .avatar {
     width: 96px;
     height: 96px;
+  }
+}
+
+/* The photo cropper (Photo.tsx): drag to move, zoom to fit the face in the circle. */
+.crop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(30 20 70 / 0.55);
+  animation: crop-fade 0.2s var(--ease-out);
+}
+@keyframes crop-fade {
+  from {
+    opacity: 0;
+  }
+}
+.crop-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(400px, 100%);
+  padding: 22px 20px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 24px 60px -20px rgb(30 20 70 / 0.6);
+  text-align: center;
+}
+.crop-card h2,
+.crop-card p {
+  margin: 0;
+}
+.crop-box {
+  position: relative;
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #ece8fb;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-box:active {
+  cursor: grabbing;
+}
+.crop-box img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
+/* Everything outside the circle is dimmed. */
+.crop-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 999px rgb(30 20 70 / 0.45);
+  pointer-events: none;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(320px, 100%);
+}
+.crop-zoom input {
+  flex: 1;
+  accent-color: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crop-backdrop {
+    animation: none;
   }
 }
