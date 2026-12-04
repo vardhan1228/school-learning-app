@@ -8496,38 +8496,13 @@ a.card:active {
   text-align: center;
   text-shadow: 0 2px 14px rgb(255 255 255 / 0.8);
 }
-.auth .brand-lg {
-  gap: 14px;
-  margin: 0;
-  font-size: clamp(2.4rem, 4.6vw, 4.4rem);
-}
-.auth .brand-lg .brand-mark {
-  width: auto;
+/* The Vins Spark logo (the user's own, 2026-12-04), with a soft white glow so it reads over the
+   window behind it. */
+.auth-logo {
+  display: block;
+  width: clamp(260px, 36vw, 600px);
   height: auto;
-}
-.auth .brand-lg .brand-mark svg {
-  width: clamp(64px, 7.6vw, 124px);
-  height: auto;
-}
-.auth .brand-name {
-  justify-items: center;
-}
-.auth .brand-name small {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-  font-size: 0.38em;
-  color: #3f3a66;
-}
-.auth .brand-name small::before,
-.auth .brand-name small::after {
-  content: "";
-  width: 1.3em;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.55;
+  filter: drop-shadow(0 0 14px rgb(255 255 255 / 0.85));
 }
 
 /* The headline leans up a little, like the ribbon under it. */
@@ -8758,6 +8733,9 @@ a.card:active {
   }
   .auth-hero .auth-title {
     font-size: min(7vw, 2.8rem);
+  }
+  .auth-logo {
+    width: min(88vw, 400px);
   }
   .auth-kids {
     width: min(100%, 460px);

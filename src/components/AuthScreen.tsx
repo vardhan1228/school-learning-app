@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { api } from "../api";
 import type { User } from "../types";
-import { BrandMark, BrandName, Icon } from "./ui";
+import { Icon } from "./ui";
 
 // The little yellow sparkle lines either side of the headline, fanning out from it.
 function Burst({ right = false }: { right?: boolean }) {
@@ -61,10 +61,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
     <div className="auth">
       <div className="auth-scene" aria-hidden />
       <section className="auth-hero">
-        <div className="brand brand-lg">
-          <BrandMark />
-          <BrandName />
-        </div>
+        <img className="auth-logo" src="/vins-spark-logo.webp" width={1100} height={310} alt="Vins Spark, by Havins Technologies" />
         <h1 className="auth-title">
           <Burst />
           <span>
