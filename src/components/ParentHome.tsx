@@ -62,6 +62,44 @@ function holidayWhen(h: Holiday, today: string): string {
   return days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
+const nextDay = (day: string) => localDay(new Date(new Date(`${day}T12:00:00`).getTime() + 86_400_000));
+const dayName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+// The days of every leave the teacher approved.
+function leaveDays(leave: LeaveRequest[] | null): Set<string> {
+  const out = new Set<string>();
+  for (const l of leave ?? []) if (l.status === "approved") for (let d = l.from; d <= l.to; d = nextDay(d)) out.add(d);
+  return out;
+}
+
+// Each subject's average over the exams with its marks, its latest mark and the change since the
+// one before (AB counts as 0), best first.
+type SubjectStat = { name: string; avg: number; latest: number; change: number | null; exams: number };
+function subjectStats(exams: StudentExam[]): SubjectStat[] {
+  const ordered = [...exams].reverse();
+  const names = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
+  return names
+    .map((name) => {
+      const got = ordered.flatMap((e) =>
+        e.subjects.filter((x) => x.name === name && (x.absent || x.marks !== null)).map((x) => (x.absent ? 0 : (x.marks! / x.maxMarks) * 100)),
+      );
+      return got.length
+        ? { name, avg: average(got)!, latest: got.at(-1)!, change: got.length > 1 ? got.at(-1)! - got.at(-2)! : null, exams: got.length }
+        : null;
+    })
+    .filter((x): x is SubjectStat => x !== null)
+    .sort((a, b) => b.avg - a.avg);
+}
+const changeText = (n: number) => `${n > 0 ? "▲" : n < 0 ? "▼" : "="} ${n === 0 ? "same" : `${fmt(Math.abs(Math.round(n * 10) / 10))} points`}`;
+// A word for how a score is going.
+const level = (score: number) => (score >= 90 ? "Excellent" : score >= 70 ? "Good" : score >= 40 ? "Growing" : "Just started");
+
+// The Indian school year starts in April: "2026–27".
+const schoolYear = (d: Date) => {
+  const y = d.getFullYear() - (d.getMonth() < 3 ? 1 : 0);
+  return `${y}–${String(y + 1).slice(2)}`;
+};
+const examYear = (e: StudentExam) => schoolYear(e.heldOn ? new Date(`${e.heldOn}T12:00:00`) : new Date());
+
 const sectionFromHash = (): Section => SECTIONS.find((x) => `#${x.id}` === location.hash)?.id ?? "summary";
 
 const pct = (n: number) => `${Math.round(n)}%`;
@@ -132,7 +170,13 @@ export function ParentHome() {
   const skills = SKILLS.map((sk) => {
     const acts = list.filter((l) => sk.kinds.includes(l.activity.kind));
     const rows = acts.map((l) => progress.get(l.activity.id)).filter((r) => r && r.attempts > 0);
-    return { ...sk, total: acts.length, done: rows.filter((r) => r!.stars > 0).length, score: average(rows.map((r) => r!.bestScore)) };
+    return {
+      ...sk,
+      total: acts.length,
+      done: rows.filter((r) => r!.stars > 0).length,
+      tries: rows.reduce((n, r) => n + r!.attempts, 0),
+      score: average(rows.map((r) => r!.bestScore)),
+    };
   }).filter((sk) => sk.total > 0);
 
   // Four whole weeks, Monday to Sunday, ending with this one.
@@ -147,9 +191,85 @@ export function ParentHome() {
   });
   const calendarDays = calendar.filter((c) => c.on).length;
 
+  const strongSkill = skills.filter((sk) => sk.score !== null).sort((a, b) => b.score! - a.score!)[0];
+  // The rest of the app, from the counts and the latest tries (the user asked for more in Skills, 2026-12-04).
+  const typing = data?.typing ?? [];
+  const maths = data?.maths ?? [];
+  const drawings = data?.drawings ?? [];
+  const games = data?.games ?? [];
+  const mathsRight = maths.reduce((n, m) => n + m.correct, 0);
+  const mathsAsked = maths.reduce((n, m) => n + m.total, 0);
+  const appSkills: { name: string; icon: IconName; tone: string; value: string; sub: string }[] = [
+    {
+      name: "Typing",
+      icon: "keyboard",
+      tone: "teal",
+      value: typing.length ? `${Math.max(...typing.map((t) => t.wpm))} words a minute` : "Not tried yet",
+      sub: typing.length ? `Best speed · ${pct(average(typing.map((t) => t.accuracy))!)} right on average` : "Typing practice in AI Studio",
+    },
+    {
+      name: "Maths",
+      icon: "maths",
+      tone: "green",
+      value: maths.length ? `${pct((mathsRight / Math.max(1, mathsAsked)) * 100)} right` : "Not tried yet",
+      sub: maths.length
+        ? `${studio.maths} ${studio.maths === 1 ? "round" : "rounds"} played · ${maths.filter((m) => m.won).length} of the last ${maths.length} won`
+        : "Maths games",
+    },
+    {
+      name: "Drawing",
+      icon: "pencil",
+      tone: "purple",
+      value: drawings.length ? `${studio.drawings} ${studio.drawings === 1 ? "drawing" : "drawings"}` : "Not tried yet",
+      sub: drawings.length ? `Tara guessed ${drawings.filter((d) => d.matched).length} of the last ${drawings.length}` : "Draw and Tara guesses",
+    },
+    {
+      name: "Talking with Tara",
+      icon: "chat",
+      tone: "blue",
+      value: studio.talks ? `${studio.talks} ${studio.talks === 1 ? "chat" : "chats"}` : "Not tried yet",
+      sub: data?.talks[0] ? `Last one ${activeAt(data.talks[0].at)}` : "Chat in English",
+    },
+    {
+      name: "Stories and games",
+      icon: "book",
+      tone: "pink",
+      value: games.length ? `${studio.games} won` : "Not tried yet",
+      sub: games.length ? `${games.filter((g) => g.won).length} of the last ${games.length} finished` : "Stories, puzzles and word games",
+    },
+    {
+      name: "Practice habit",
+      icon: "activity",
+      tone: "orange",
+      value: `${s.streak} ${s.streak === 1 ? "day" : "days"} in a row`,
+      sub: `${calendarDays} of the last ${CALENDAR_WEEKS * 7} days practised`,
+    },
+  ];
   const earned = s.badges.filter((b) => b.earned);
   const teacher = data?.child.teacherName;
   const holidays = upcomingHolidays(data?.holidays ?? [], today);
+  const onLeave = leaveDays(leave);
+  const subjects = subjectStats(data?.marks ?? []);
+  const weakest = subjects.length > 1 ? subjects.at(-1)! : subjects[0]?.avg < PASS_PERCENT ? subjects[0] : undefined;
+  const weakSkill = skills.filter((sk) => sk.score !== null).sort((a, b) => a.score! - b.score!)[0];
+  // The notice about attendance at the top of the summary (the user asked, 2026-12-04): today's mark,
+  // or, if today isn't marked yet, the last one from the past two weeks.
+  const lastMark = data?.attendance[0];
+  const monthMarks = data?.attendance.filter((a) => a.day.startsWith(today.slice(0, 7))) ?? [];
+  const attNotice =
+    !lastMark || data?.holidays.some((h) => h.day === today) || lastMark.day < localDay(new Date(Date.now() - 13 * 86_400_000))
+      ? null
+      : lastMark.day !== today
+        ? { kind: "none", title: "Today's attendance isn't marked yet", text: `Last marked ${dayName(lastMark.day)}: ${lastMark.status}.` }
+        : lastMark.status === "present"
+          ? { kind: "present", title: `${first} is at school today`, text: `Marked present${teacher ? ` by ${teacher}` : ""}.` }
+          : {
+              kind: "absent",
+              title: `${first} was marked absent today`,
+              text: onLeave.has(today)
+                ? `This is on the leave ${teacher ?? "the teacher"} approved.`
+                : `If this isn't right, please speak to ${teacher ?? "the teacher"}, or send a leave request.`,
+            };
   // The teacher's latest note to parents, if it's from the last week.
   const note = data?.notes.find((n) => n.day >= localDay(new Date(Date.now() - 6 * 86_400_000)));
   const presentDays = data?.attendance.filter((a) => a.status === "present").length ?? 0;
@@ -260,6 +380,24 @@ export function ParentHome() {
           )}
 
           <div {...pane("summary")}>
+            {attNotice && (
+              <section className={`ov-notice att-notice is-${attNotice.kind}`} role="status" aria-labelledby="att-title">
+                <span className="ov-notice-ico" aria-hidden>
+                  <Icon name={attNotice.kind === "present" ? "check" : "userCheck"} />
+                </span>
+                <div>
+                  <h2 id="att-title">{attNotice.title}</h2>
+                  <p className="small">{attNotice.text}</p>
+                  <p className="small muted">
+                    This month: {monthMarks.filter((a) => a.status === "present").length} present, {monthMarks.filter((a) => a.status === "absent").length}{" "}
+                    absent.
+                  </p>
+                </div>
+                <button type="button" className="btn btn-soft btn-sm no-print" onClick={() => open("attendance")}>
+                  See attendance
+                </button>
+              </section>
+            )}
             <section className="card kids-cta no-print">
               <Tara size={92} className="kids-cta-tara" />
               <div>
@@ -324,6 +462,44 @@ export function ParentHome() {
                 </span>
               </div>
             </section>
+            {subjects.length > 0 && (
+              <section className="card sum-subjects">
+                <div className="sum-head">
+                  <h2>Subjects</h2>
+                  <button type="button" className="btn btn-soft btn-sm no-print" onClick={() => open("card")}>
+                    Progress card
+                  </button>
+                </div>
+                <p className="muted small">
+                  Average in each subject over {first}'s tests and exams.
+                  {weakest && ` ${first} needs the most help in ${weakest.name}.`}
+                  {weakSkill && weakSkill.score! < 70 && ` In the app, ${weakSkill.name.toLowerCase()} needs the most practice.`}
+                </p>
+                <ul className="subj-list">
+                  {subjects.map((x) => (
+                    <li key={x.name} className={x === weakest ? "is-weak" : x === subjects[0] && subjects.length > 1 ? "is-best" : ""}>
+                      <div className="subj-top">
+                        <strong>{x.name}</strong>
+                        {x === weakest && <span className="subj-tag weak">{x.avg < PASS_PERCENT ? "Needs support" : "Weakest"}</span>}
+                        {x === subjects[0] && subjects.length > 1 && <span className="subj-tag best">Strongest</span>}
+                        <span className="subj-avg">{pct(x.avg)}</span>
+                      </div>
+                      <Bar value={x.avg / 100} label={`${x.name}: ${pct(x.avg)} average`} />
+                      <span className="small muted">
+                        Latest {pct(x.latest)}
+                        {x.change !== null && (
+                          <>
+                            {" · "}
+                            <span className={x.change > 0 ? "chg up" : x.change < 0 ? "chg down" : "chg"}>{changeText(x.change)}</span>
+                          </>
+                        )}
+                        {` · ${x.exams} ${x.exams === 1 ? "exam" : "exams"}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
           <div {...pane("card")}>
             {data ? (
@@ -350,7 +526,7 @@ export function ParentHome() {
             )}
           </div>
           <div {...pane("attendance")}>
-            <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
+            <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} leave={leave} first={first} teacher={teacher} />
           </div>
           <div {...pane("leave")}>
             <ParentLeave requests={leave} onChange={setLeave} first={first} teacher={teacher} />
@@ -419,21 +595,42 @@ export function ParentHome() {
           <div {...pane("skills")}>
             <section className="card">
               <h2>Skills</h2>
-              <p className="muted small">Average best score in each kind of activity.</p>
+              <p className="muted small">
+                How {first} is doing in each kind of English activity, and in the rest of the app.
+                {strongSkill && ` Strongest: ${strongSkill.name.toLowerCase()} (${pct(strongSkill.score!)}).`}
+                {weakSkill && weakSkill !== strongSkill && ` Practise more: ${weakSkill.name.toLowerCase()} (${pct(weakSkill.score!)}).`}
+              </p>
+              <h3 className="report-sub">English</h3>
               <ul className="skill-list">
                 {skills.map((sk) => (
                   <li key={sk.name}>
                     <div className="skill-top">
                       <strong>{sk.name}</strong>
+                      {sk.score !== null && <span className={`skill-level lv-${level(sk.score).split(" ")[0].toLowerCase()}`}>{level(sk.score)}</span>}
                       <span className={sk.score === null ? "muted" : "skill-score"}>{sk.score === null ? "Not started" : pct(sk.score)}</span>
                     </div>
                     <Bar value={(sk.score ?? 0) / 100} label={`${sk.name}: ${sk.score === null ? "not started" : pct(sk.score)}`} />
                     <span className="small muted">
-                      {sk.about} · {sk.done} of {sk.total} completed
+                      {sk.about} · {sk.done} of {sk.total} completed{sk.tries > 0 && ` · ${sk.tries} ${sk.tries === 1 ? "try" : "tries"}`}
                     </span>
                   </li>
                 ))}
               </ul>
+              <h3 className="report-sub">In the app</h3>
+              <div className="skill-tiles">
+                {appSkills.map((t) => (
+                  <div key={t.name} className={`skill-tile tone-${t.tone}`}>
+                    <span className="skill-tile-ico" aria-hidden>
+                      <Icon name={t.icon} />
+                    </span>
+                    <div>
+                      <strong>{t.name}</strong>
+                      <span className="skill-tile-value">{t.value}</span>
+                      <span className="small muted">{t.sub}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </section>
           </div>
           <div {...pane("badges")}>
@@ -500,15 +697,19 @@ export function ParentHome() {
   );
 }
 
-// The attendance the teacher marked in class, a month at a time, and the days away.
+// School attendance as the teacher marked it in class (the user asked for this page to be made
+// properly, 2026-12-04): today's mark, the year's figures, a month calendar, month by month, and the
+// days away, with any leave the teacher approved.
 function SchoolAttendance({
   records,
   holidays,
+  leave,
   first,
   teacher,
 }: {
   records: ParentView["attendance"] | null;
   holidays: ParentView["holidays"];
+  leave: LeaveRequest[] | null;
   first: string;
   teacher: string | null | undefined;
 }) {
@@ -524,103 +725,196 @@ function SchoolAttendance({
 
   const byDay = new Map(records.map((r) => [r.day, r.status]));
   const offDays = new Map(holidays.map((h) => [h.day, h.name]));
+  const onLeave = leaveDays(leave);
   const present = records.filter((r) => r.status === "present").length;
   const away = records.filter((r) => r.status === "absent");
+  const awayOnLeave = away.filter((a) => onLeave.has(a.day)).length;
+  const rate = records.length ? (present / records.length) * 100 : 0;
+  const pastHolidays = holidays.filter((h) => h.day <= today).length;
+  const todayMark = offDays.has(today)
+    ? { kind: "holiday", text: `Today is a holiday${offDays.get(today) ? `: ${offDays.get(today)}` : ""}` }
+    : byDay.get(today) === "present"
+      ? { kind: "present", text: `Today: ${first} is at school` }
+      : byDay.get(today) === "absent"
+        ? { kind: "absent", text: onLeave.has(today) ? "Today: absent, on approved leave" : "Today: marked absent" }
+        : { kind: "none", text: "Today isn't marked yet" };
+
   const earliest = records.at(-1)?.day.slice(0, 7) ?? month;
   const [y, m] = month.split("-").map(Number);
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  type DayKind = "present" | "absent" | "leave" | "holiday" | "none";
   const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
     const key = `${month}-${String(i + 1).padStart(2, "0")}`;
-    return { key, n: i + 1, status: offDays.has(key) ? ("holiday" as const) : byDay.get(key), future: key > today };
+    const st = byDay.get(key);
+    const kind: DayKind = offDays.has(key) ? "holiday" : st === "absent" && onLeave.has(key) ? "leave" : (st ?? "none");
+    return { key, n: i + 1, kind, future: key > today };
   });
-  const monthPresent = days.filter((d) => d.status === "present").length;
-  const monthAbsent = days.filter((d) => d.status === "absent").length;
-  const monthHolidays = days.filter((d) => d.status === "holiday");
+  const count = (k: DayKind) => days.filter((d) => d.kind === k).length;
+  const monthHolidays = days.filter((d) => d.kind === "holiday");
   const name = new Date(y, m - 1, 15).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const shift = (by: number) => {
     const d = new Date(y, m - 1 + by, 1);
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
   };
   const longDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const LABEL: Record<DayKind, string> = { present: "Present", absent: "Absent", leave: "On leave", holiday: "Holiday", none: "Not marked" };
+  const months = [...new Set(records.map((r) => r.day.slice(0, 7)))]
+    .sort()
+    .reverse()
+    .map((key) => {
+      const rs = records.filter((r) => r.day.startsWith(key));
+      const p = rs.filter((r) => r.status === "present").length;
+      return {
+        key,
+        name: new Date(`${key}-15T12:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" }),
+        present: p,
+        absent: rs.length - p,
+        holidays: holidays.filter((h) => h.day.startsWith(key) && h.day <= today).length,
+        rate: (p / rs.length) * 100,
+      };
+    });
 
   return (
-    <section className="card">
-      <h2>School attendance</h2>
-      <p className="muted small">Marked in class{teacher ? ` by ${teacher}` : ""}.</p>
+    <section className="card att-page">
+      <div className="att-top">
+        <div>
+          <h2>School attendance</h2>
+          <p className="muted small">Marked in class{teacher ? ` by ${teacher}` : ""}, over the last 12 months.</p>
+        </div>
+        <span className={`att-today is-${todayMark.kind}`}>
+          <i aria-hidden /> {todayMark.text}
+        </span>
+      </div>
       {records.length === 0 ? (
         <p className="muted">No attendance has been marked for {first} yet.</p>
       ) : (
         <>
-          <p className="att-counts">
-            <span className="att-pill present">{present} present</span>
-            <span className="att-pill absent">{away.length} absent</span>
-            <span className="small muted">
-              {Math.round((present / records.length) * 100)}% of {records.length} school days marked
-            </span>
-          </p>
-          <div className="month-nav">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => shift(-1)} disabled={month <= earliest} aria-label="Previous month">
-              ‹
-            </button>
-            <strong>{name}</strong>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => shift(1)} disabled={month >= today.slice(0, 7)} aria-label="Next month">
-              ›
-            </button>
+          <div className="att-stats">
+            <div className="att-stat is-rate">
+              <span>Attendance</span>
+              <strong>{pct(rate)}</strong>
+              <Bar value={rate / 100} label={`${pct(rate)} attendance`} />
+              <small>
+                {records.length} school {records.length === 1 ? "day" : "days"} marked
+              </small>
+            </div>
+            <div className="att-stat is-present">
+              <span>Present</span>
+              <strong>{present}</strong>
+              <small>{present === 1 ? "day" : "days"}</small>
+            </div>
+            <div className="att-stat is-absent">
+              <span>Absent</span>
+              <strong>{away.length}</strong>
+              <small>{awayOnLeave ? `${awayOnLeave} on approved leave` : away.length === 1 ? "day" : "days"}</small>
+            </div>
+            <div className="att-stat is-holiday">
+              <span>Holidays</span>
+              <strong>{pastHolidays}</strong>
+              <small>so far this year</small>
+            </div>
           </div>
-          <div className="cal" role="img" aria-label={`${name}: ${monthPresent} days present, ${monthAbsent} absent`}>
-            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-              <span key={i} className="cal-head" aria-hidden>
-                {d}
-              </span>
-            ))}
-            {Array.from({ length: lead }, (_, i) => (
-              <span key={`blank${i}`} aria-hidden />
-            ))}
-            {days.map((d) => (
-              <span
-                key={d.key}
-                className={`cal-day${d.status ? ` att-${d.status}` : ""}${d.key === today ? " today" : ""}${d.future ? " future" : ""}`}
-                title={
-                  d.status === "holiday"
-                    ? `${longDate(d.key)}: holiday${offDays.get(d.key) ? ` (${offDays.get(d.key)})` : ""}`
-                    : d.future
-                      ? undefined
-                      : `${longDate(d.key)}: ${d.status ?? "not marked"}`
-                }
-              >
-                {d.n}
-              </span>
-            ))}
+
+          <div className="att-cal-card">
+            <div className="att-month">
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => shift(-1)} disabled={month <= earliest} aria-label="Previous month">
+                ‹
+              </button>
+              <strong>{name}</strong>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => shift(1)} disabled={month >= today.slice(0, 7)} aria-label="Next month">
+                ›
+              </button>
+            </div>
+            <div className="att-cal" role="img" aria-label={`${name}: ${count("present")} days present, ${count("absent") + count("leave")} absent`}>
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                <span key={d} className="att-cal-head" aria-hidden>
+                  {d}
+                </span>
+              ))}
+              {Array.from({ length: lead }, (_, i) => (
+                <span key={`blank${i}`} aria-hidden />
+              ))}
+              {days.map((d) => (
+                <span
+                  key={d.key}
+                  className={`att-cal-day is-${d.kind}${d.key === today ? " today" : ""}${d.future ? " future" : ""}`}
+                  title={
+                    d.future && d.kind !== "holiday" ? undefined : `${longDate(d.key)}: ${LABEL[d.kind]}${offDays.get(d.key) ? ` (${offDays.get(d.key)})` : ""}`
+                  }
+                >
+                  <b>{d.n}</b>
+                  {!d.future && d.kind !== "none" && <small>{LABEL[d.kind]}</small>}
+                  {d.future && d.kind === "holiday" && <small>{LABEL.holiday}</small>}
+                </span>
+              ))}
+            </div>
+            <div className="att-legend small">
+              {(["present", "absent", "leave", "holiday", "none"] as DayKind[]).map((k) => (
+                <span key={k}>
+                  <i className={`is-${k}`} /> {LABEL[k]}
+                </span>
+              ))}
+            </div>
+            <p className="small muted">
+              {name}: {count("present")} present, {count("absent") + count("leave")} absent
+              {count("leave") > 0 && ` (${count("leave")} on approved leave)`}
+              {monthHolidays.length > 0 &&
+                `, ${monthHolidays.length} ${monthHolidays.length === 1 ? "holiday" : "holidays"}${
+                  monthHolidays.some((h) => offDays.get(h.key))
+                    ? ` (${[...new Set(monthHolidays.map((h) => offDays.get(h.key)).filter(Boolean))].join(", ")})`
+                    : ""
+                }`}
+              .
+            </p>
           </div>
-          <div className="cal-legend small muted">
-            <span>
-              <i className="cal-swatch att-present" /> Present
-            </span>
-            <span>
-              <i className="cal-swatch att-absent" /> Absent
-            </span>
-            <span>
-              <i className="cal-swatch att-holiday" /> Holiday
-            </span>
-            <span>
-              <i className="cal-swatch" /> Not marked
-            </span>
+
+          <h3 className="report-sub">Month by month</h3>
+          <div className="table-wrap">
+            <table className="table att-months">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Present</th>
+                  <th>Absent</th>
+                  <th>Holidays</th>
+                  <th>Attendance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {months.map((x) => (
+                  <tr key={x.key} className={x.key === month ? "on" : ""}>
+                    <th scope="row">
+                      <button type="button" className="link-btn" onClick={() => setMonth(x.key)}>
+                        {x.name}
+                      </button>
+                    </th>
+                    <td>{x.present}</td>
+                    <td>{x.absent}</td>
+                    <td>{x.holidays}</td>
+                    <td>
+                      <span className="att-rate">
+                        <Bar value={x.rate / 100} label={`${x.name}: ${pct(x.rate)}`} />
+                        {pct(x.rate)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p className="small muted">
-            {name}: {monthPresent} present, {monthAbsent} absent
-            {monthHolidays.length > 0 &&
-              `, ${monthHolidays.length} ${monthHolidays.length === 1 ? "holiday" : "holidays"} (${monthHolidays.map((h) => offDays.get(h.key) || `${h.n}th`).join(", ")})`}
-            .
-          </p>
+
           {away.length > 0 && (
             <>
               <h3 className="report-sub">Days absent</h3>
-              <ul className="att-dates">
-                {away.slice(0, 15).map((a) => (
-                  <li key={a.day}>{shortDate(a.day)}</li>
+              <ul className="att-away">
+                {away.slice(0, 30).map((a) => (
+                  <li key={a.day}>
+                    {dayName(a.day)}
+                    {onLeave.has(a.day) && <em>Approved leave</em>}
+                  </li>
                 ))}
               </ul>
+              {away.length > 30 && <p className="small muted">And {away.length - 30} more.</p>}
             </>
           )}
         </>
@@ -652,8 +946,13 @@ function ProgressCard({
 }) {
   const [open, setOpen] = useState(alwaysOpen);
   const [saving, setSaving] = useState("");
+  // The card for one school year, or the history of every exam (the user asked for a history, 2026-12-04).
+  const [view, setView] = useState<"card" | "history">("card");
+  const thisYear = schoolYear(new Date());
+  const [year, setYear] = useState(thisYear);
+  const years = [...new Set([thisYear, ...exams.map(examYear)])].sort().reverse();
   const first = user.name.split(" ")[0];
-  const ordered = [...exams].reverse();
+  const ordered = exams.filter((e) => examYear(e) === year).reverse();
   const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
   const results = ordered.map((e) =>
     resultFor(
@@ -670,10 +969,6 @@ function ProgressCard({
     }),
   );
   const date = (day: string | null) => (day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
-  // The Indian school year starts in April.
-  const now = new Date();
-  const from = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
-  const year = `${from}–${String(from + 1).slice(2)}`;
   const details: [string, string][] = [
     ["Name", user.name],
     ["Class", user.className ?? "—"],
@@ -728,6 +1023,31 @@ function ProgressCard({
         {!alwaysOpen && <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>}
       </button>
       {open && (
+        <div className="rc-toolbar no-print">
+          <div className="seg" role="group" aria-label="Show">
+            <button type="button" className={view === "card" ? "on" : ""} aria-pressed={view === "card"} onClick={() => setView("card")}>
+              Progress card
+            </button>
+            <button type="button" className={view === "history" ? "on" : ""} aria-pressed={view === "history"} onClick={() => setView("history")}>
+              History
+            </button>
+          </div>
+          {view === "card" && years.length > 1 && (
+            <label className="rc-year">
+              <span>Academic year</span>
+              <select value={year} onChange={(e) => setYear(e.target.value)}>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {open && view === "history" && <ExamHistory exams={exams} first={first} />}
+      {open && view === "card" && (
         <div id="progress-card-body" className="rc-sheet">
           <div className="rc-top">
             <div>
@@ -756,8 +1076,8 @@ function ProgressCard({
           </table>
 
           <h4 className="rc-sub">Marks</h4>
-          {exams.length === 0 ? (
-            <p className="rc-empty muted">No exams yet. Marks show here as soon as the teacher enters them.</p>
+          {ordered.length === 0 ? (
+            <p className="rc-empty muted">{exams.length ? `No exams in ${year}.` : "No exams yet."} Marks show here as soon as the teacher enters them.</p>
           ) : (
             <div className="table-wrap">
               <table className="report-card rc-grid">
@@ -891,5 +1211,109 @@ function ProgressCard({
         </div>
       )}
     </section>
+  );
+}
+
+// Every test and exam, newest first, with how it went and the change from the one before, then each
+// subject exam by exam.
+function ExamHistory({ exams, first }: { exams: StudentExam[]; first: string }) {
+  if (exams.length === 0) return <p className="rc-empty muted">No exams yet. {first}'s history shows here once the teacher enters marks.</p>;
+  const ordered = [...exams].reverse();
+  const rows = ordered.map((e) => ({
+    exam: e,
+    result: resultFor(
+      e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })),
+      (i) => e.subjects[i],
+    ),
+  }));
+  const withPct = rows.filter((r) => r.result.pct !== null);
+  const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
+  const when = (e: StudentExam) =>
+    e.heldOn ? new Date(`${e.heldOn}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "No date";
+  return (
+    <div className="rc-history">
+      <p className="muted small">
+        Every test and exam {first} has had
+        {withPct.length > 1 && `, from ${pct(withPct[0].result.pct!)} in the first to ${pct(withPct.at(-1)!.result.pct!)} in the latest`}.
+      </p>
+      <ol className="rch-list">
+        {[...rows].reverse().map(({ exam, result }) => {
+          const i = withPct.findIndex((r) => r.exam === exam);
+          const change = i > 0 ? result.pct! - withPct[i - 1].result.pct! : null;
+          return (
+            <li key={exam.id}>
+              <div className="rch-head">
+                <strong>{exam.name}</strong>
+                <span className="small muted">
+                  {when(exam)} · {examYear(exam)}
+                </span>
+              </div>
+              <div className="rch-row">
+                <Bar value={(result.pct ?? 0) / 100} label={`${exam.name}: ${result.pct === null ? "no marks yet" : pct(result.pct)}`} />
+                <span className="rch-pct">{result.pct === null ? "—" : `${fmt(Math.round(result.pct * 10) / 10)}%`}</span>
+                {result.grade && <span className={`grade g-${result.grade[0]}`}>{result.grade}</span>}
+                {result.pass === null ? (
+                  <span className="muted small">{result.filled ? "Marks coming" : "No marks yet"}</span>
+                ) : result.pass ? (
+                  <span className="result pass">Pass</span>
+                ) : (
+                  <span className="result fail">Needs support</span>
+                )}
+                {change !== null && <span className={change > 0 ? "chg up" : change < 0 ? "chg down" : "chg"}>{changeText(change)}</span>}
+              </div>
+              <ul className="rch-subjects">
+                {exam.subjects.map((x) => (
+                  <li key={x.name} className={x.absent || (x.marks !== null && (x.marks / x.maxMarks) * 100 < PASS_PERCENT) ? "low" : ""}>
+                    {x.name} <b>{x.absent ? "AB" : x.marks === null ? "—" : fmt(x.marks)}</b>/{x.maxMarks}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      {ordered.length > 1 && (
+        <>
+          <h4 className="rc-sub">Each subject, exam by exam</h4>
+          <div className="table-wrap">
+            <table className="report-card rc-grid">
+              <thead>
+                <tr>
+                  <th className="rc-subject">Subject</th>
+                  {ordered.map((e) => (
+                    <th key={e.id}>{e.name}</th>
+                  ))}
+                  <th>Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subjects.map((name) => {
+                  const marks = ordered.map((e) => {
+                    const x = e.subjects.find((y) => y.name === name);
+                    return !x || (!x.absent && x.marks === null) ? null : x.absent ? 0 : (x.marks! / x.maxMarks) * 100;
+                  });
+                  const got = marks.filter((v): v is number => v !== null);
+                  const change = got.length > 1 ? got.at(-1)! - got[0] : null;
+                  return (
+                    <tr key={name}>
+                      <th className="rc-subject" scope="row">
+                        {name}
+                      </th>
+                      {marks.map((v, i) => (
+                        <td key={ordered[i].id} className={v !== null && v < PASS_PERCENT ? "rc-low" : ""}>
+                          {v === null ? <span className="muted">—</span> : pct(v)}
+                        </td>
+                      ))}
+                      <td>{change === null ? "—" : <span className={change > 0 ? "chg up" : change < 0 ? "chg down" : "chg"}>{changeText(change)}</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted">Percent of the marks in each paper. The change is from the first exam to the latest.</p>
+        </>
+      )}
+    </div>
   );
 }
