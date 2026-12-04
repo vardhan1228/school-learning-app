@@ -1,7 +1,7 @@
 // The student's home, the Learn tab, across the whole screen (redesigned 2026-12-04): everything to
-// do (lessons, games and the rest) in a menu attached to the left edge of the screen,
-// like the Overview's; Tara's hello with today's lessons as a strip across the top; the child's
-// own card with their photo, level and progress, and their units, in the middle; their badges on
+// do (lessons, games and the rest) and their units ("My lessons") in a menu attached to the left
+// edge of the screen, like the Overview's; Tara's hello with today's lessons as a strip across the
+// top; the child's own card with their photo, level and progress in the middle; their badges on
 // the right. On phones the menu is a row of buttons under the top bar and the rest is one column.
 // Cards settle in one after another, numbers count up and bars fill as the page opens, and a badge
 // won since the last visit gets a party.
@@ -13,15 +13,16 @@ import { speak, stopSpeaking } from "../speech";
 import { useApp } from "../state";
 import { myGrade } from "../maths";
 import { isLittle } from "../phonics";
-import { PICS, unitPicture } from "../pictures";
+import { PICS } from "../pictures";
 import { KIND_TONE, KINDS, localDay, studentStats, unitProgress, XP_PER_LEVEL, type Badge } from "../stats";
 import { Avatar } from "./Avatar";
+import { BadgeGrid } from "./Badges";
 import { Tara } from "./Tara";
 import { CountUp, Icon, type IconName, Page, PartyPop } from "./ui";
 
 // Locked badges shown before "See all badges": the next few to win.
 const AIMS = 5;
-// Each unit card's colour, in turn.
+// Each unit's colour in the menu, in turn.
 const UNIT_TONES = ["blue", "pink", "green", "orange"];
 
 function greeting(): string {
@@ -82,7 +83,6 @@ export function StudentHome() {
   const first = user.name.split(" ")[0];
   const hello = `${greeting()}, ${first}! What do you want to do today?`;
   const [talking, setTalking] = useState(false);
-  const [allBadges, setAllBadges] = useState(false);
   const [party, setParty] = useState<Badge | null>(null);
   // A badge won since this child last opened the page gets a party.
   useEffect(() => {
@@ -132,8 +132,20 @@ export function StudentHome() {
     { to: "/studio/typing", name: "Typing", note: "Fast fingers", icon: "keyboard", tone: "teal" },
     { to: "/studio/games", name: "Word games", note: "Play with Tara", icon: "dice", tone: "red" },
   ];
+  // Tara's hello: at the top of the menu on a computer (the user asked for Tara on the left,
+  // 2026-12-04), in the strip across the top on a phone, where the menu is a row (CSS shows one).
+  const helloButton = (
+    <button type="button" className={talking ? "home-hello talking" : "home-hello"} onClick={sayHello} aria-label={`Hear Tara: ${hello}`}>
+      <span className="home-tara" aria-hidden>
+        <Tara size={58} />
+      </span>
+      <span className="home-bubble">{hello}</span>
+      <span className="home-speaker" aria-hidden>
+        🔊
+      </span>
+    </button>
+  );
   const won = s.badges.filter((b) => b.earned);
-  const locked = s.badges.filter((b) => !b.earned);
   const points = Math.round(s.levelProgress * XP_PER_LEVEL);
   const daysOn = week.filter((d) => practised.has(d.key)).length;
 
@@ -144,6 +156,7 @@ export function StudentHome() {
       <div className="home">
         {/* Everything to do */}
         <nav className="ov-nav home-menu" aria-label="What do you want to do?">
+          {helloButton}
           {services.map((t) => (
             <Link key={t.name} to={t.to} className={`ov-link tone-${t.tone}`}>
               <span className="ov-ico">
@@ -155,20 +168,30 @@ export function StudentHome() {
               </span>
             </Link>
           ))}
+          <p className="ov-group">My lessons</p>
+          {course.units.map((unit, i) => {
+            const up = unitProgress(unit, progress);
+            const here = now?.unit.id === unit.id;
+            const all = up.total > 0 && up.finished === up.total;
+            return (
+              <Link key={unit.id} to={`/unit/${unit.id}`} className={`ov-link tone-${UNIT_TONES[i % UNIT_TONES.length]}${here ? " here" : ""}`}>
+                <span className="ov-ico ov-num">{all ? <Icon name="check" /> : unit.unitNo}</span>
+                <span>
+                  <strong>{unit.title}</strong>
+                  <small>
+                    {here ? "You are here · " : ""}
+                    {up.finished} of {up.total} done
+                  </small>
+                </span>
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Tara's hello and today's lessons */}
         <section className="home-hero" aria-labelledby="mission-title">
           <span className="home-hero-glow" aria-hidden />
-          <button type="button" className={talking ? "home-hello talking" : "home-hello"} onClick={sayHello} aria-label={`Hear Tara: ${hello}`}>
-            <span className="home-tara" aria-hidden>
-              <Tara size={58} />
-            </span>
-            <span className="home-bubble">{hello}</span>
-            <span className="home-speaker" aria-hidden>
-              🔊
-            </span>
-          </button>
+          {helloButton}
           {now ? (
             <div className="home-next">
               <span className={`home-next-pic tone-${KIND_TONE[now.activity.kind]}`} aria-hidden>
@@ -269,40 +292,7 @@ export function StudentHome() {
           </ul>
         </section>
 
-        {/* Units and badges */}
-        <section className="home-panel home-units-panel" aria-labelledby="units-title">
-          <h2 id="units-title">My lessons</h2>
-          <div className="home-units">
-            {course.units.map((unit, i) => {
-              const up = unitProgress(unit, progress);
-              const here = now?.unit.id === unit.id;
-              const all = up.total > 0 && up.finished === up.total;
-              const pic = unitPicture(unit.unitNo);
-              return (
-                <Link key={unit.id} to={`/unit/${unit.id}`} className={`home-unit tone-${UNIT_TONES[i % UNIT_TONES.length]}${here ? " here" : ""}`}>
-                  <span className="home-unit-pic" aria-hidden>
-                    {pic ? <img src={pic} alt="" width={256} height={256} /> : unit.emoji}
-                  </span>
-                  <span className="home-unit-text">
-                    <span className="home-unit-eyebrow">
-                      Unit {unit.unitNo} · {unit.covers}
-                      {here && <b>You are here</b>}
-                    </span>
-                    <strong>{unit.title}</strong>
-                    <Fill value={up.fraction} label={`${up.finished} of ${up.total} activities done`} />
-                    <span className="home-unit-foot">
-                      <span>
-                        {up.finished} of {up.total} done
-                      </span>
-                      <span className="home-unit-go">{all ? "Done" : here ? "Continue →" : up.finished > 0 ? "Keep going →" : "Open →"}</span>
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
+        {/* Badges */}
         <section className="home-panel home-badges-panel" aria-labelledby="badges-title">
           <div className="home-panel-head">
             <h2 id="badges-title">My badges</h2>
@@ -310,27 +300,7 @@ export function StudentHome() {
               {won.length} of {s.badges.length}
             </span>
           </div>
-          <div className="home-badges">
-            {[...won, ...(allBadges ? locked : locked.slice(0, AIMS))].map((b, i) => (
-              <div
-                key={b.id}
-                className={b.earned ? "home-badge won" : "home-badge"}
-                title={`${b.name}: ${b.how}`}
-                style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
-              >
-                <span className="home-medal" aria-hidden>
-                  {b.emoji}
-                  {!b.earned && <i>🔒</i>}
-                </span>
-                <strong>{b.name}</strong>
-              </div>
-            ))}
-          </div>
-          {locked.length > AIMS && (
-            <button type="button" className="btn btn-soft btn-sm home-more" onClick={() => setAllBadges((v) => !v)} aria-expanded={allBadges}>
-              {allBadges ? "Show fewer badges" : `See all ${s.badges.length} badges`}
-            </button>
-          )}
+          <BadgeGrid badges={s.badges} show={AIMS} />
         </section>
       </div>
     </Page>

@@ -13,6 +13,7 @@ import { allActivities, localDay, studentStats } from "../stats";
 import { downloadProgressCard } from "../progressCard";
 import type { Kind, ParentView, StudentExam, User } from "../types";
 import { Avatar, hasPhoto, photoUrl } from "./Avatar";
+import { BadgeGrid } from "./Badges";
 import { StudentActivityView } from "./StudentActivity";
 import { Tara } from "./Tara";
 import { activeAt, Bar, ErrorBox, Icon, type IconName, Page, Spinner } from "./ui";
@@ -115,7 +116,6 @@ export function ParentHome() {
   const calendarDays = calendar.filter((c) => c.on).length;
 
   const earned = s.badges.filter((b) => b.earned);
-  const upcoming = s.badges.filter((b) => !b.earned).slice(0, 3);
   const teacher = data?.child.teacherName;
   // The teacher's latest note to parents, if it's from the last week.
   const note = data?.notes.find((n) => n.day >= localDay(new Date(Date.now() - 6 * 86_400_000)));
@@ -377,49 +377,9 @@ export function ParentHome() {
             <section className="card">
               <h2>Achievements</h2>
               <p className="muted small">
-                {earned.length} of {s.badges.length} badges earned.
+                {earned.length} of {s.badges.length} badges earned, and how to win each of the rest.
               </p>
-              <div className="ov-two">
-                <div>
-                  <h3 className="report-sub">Won</h3>
-                  {earned.length === 0 && <p className="small muted">No badges yet. The first one comes with the first lesson!</p>}
-                  {earned.length > 0 && (
-                    <ul className="achievements">
-                      {earned.map((b) => (
-                        <li key={b.id}>
-                          <span className="ach-mark" aria-hidden>
-                            {b.emoji}
-                          </span>
-                          <div>
-                            <strong>{b.name}</strong>
-                            <span className="small muted">{b.how}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div>
-                  {upcoming.length > 0 && (
-                    <>
-                      <h3 className="report-sub">Working towards</h3>
-                      <ul className="achievements upcoming">
-                        {upcoming.map((b) => (
-                          <li key={b.id}>
-                            <span className="ach-mark" aria-hidden>
-                              {b.emoji}
-                            </span>
-                            <div>
-                              <strong>{b.name}</strong>
-                              <span className="small muted">{b.how}</span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </div>
-              </div>
+              <BadgeGrid badges={s.badges} how />
             </section>
           </div>
           <div {...pane("units")}>

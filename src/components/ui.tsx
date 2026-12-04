@@ -385,7 +385,8 @@ export function Rings({ rings, size = 116 }: { rings: { value: number; color: st
 
 // `also`: paths in the same section. `on`: the exact pages this item is for, which wins over a
 // section match. `side`: in the teacher's sidebar only, not the top bar or the phone tab bar.
-type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; label: string; short?: string; icon: IconName };
+// `tab`: in the phone tab bar only, not the top bar.
+type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; tab?: true; label: string; short?: string; icon: IconName };
 const TEACHER_NAV: NavItem[] = [
   { to: "/", also: ["/class/", "/student/", "/exam/"], label: "Home", icon: "home" },
   { to: "/my-class", on: /^\/class\/[^/]+$/, side: true, label: "My class", icon: "classes" },
@@ -395,18 +396,20 @@ const TEACHER_NAV: NavItem[] = [
   { to: "/unit/1", also: ["/unit/", "/activity/"], label: "Student view", short: "Student", icon: "cap" },
   { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
 ];
+// AI Studio and Games are off the top bar (the user asked on 2026-12-04; the Learn page's menu has
+// them), but stay in the phone tab bar.
 const STUDENT_NAV: NavItem[] = [
   { to: "/", also: ["/unit/", "/activity/"], label: "Home", icon: "home" },
-  { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
-  { to: "/maths", also: ["/maths/"], label: "Games", icon: "maths" },
+  { to: "/studio", also: ["/studio/"], tab: true, label: "AI Studio", icon: "sparkles" },
+  { to: "/maths", also: ["/maths/"], tab: true, label: "Games", icon: "maths" },
   { to: "/me", label: "My profile", short: "Me", icon: "user" },
 ];
 // A parent's menu: their overview, then everything their child can do from the same sign-in.
 const PARENT_NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: "grid" },
   { to: "/kids", also: ["/unit/", "/activity/"], label: "Learn", icon: "book" },
-  { to: "/studio", also: ["/studio/"], label: "AI Studio", short: "Studio", icon: "sparkles" },
-  { to: "/maths", also: ["/maths/"], label: "Games", icon: "maths" },
+  { to: "/studio", also: ["/studio/"], tab: true, label: "AI Studio", short: "Studio", icon: "sparkles" },
+  { to: "/maths", also: ["/maths/"], tab: true, label: "Games", icon: "maths" },
 ];
 
 // The menu item for the page you're on.
@@ -451,7 +454,7 @@ function useNavPill(path: string) {
 function NavBar({ items: all, tabbar }: { items: NavItem[]; tabbar?: boolean }) {
   const path = usePath();
   const { nav, pill } = useNavPill(path);
-  const items = all.filter((i) => !i.side);
+  const items = all.filter((i) => !i.side && (tabbar || !i.tab));
   const current = currentItem(items, path);
   return (
     <nav className={tabbar ? "tabbar" : "topnav"} aria-label="Main" ref={nav}>

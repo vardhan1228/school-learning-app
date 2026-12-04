@@ -1692,8 +1692,7 @@ button.reg-date:hover {
   margin: 22px 0 10px;
   font-size: 0.95rem;
 }
-.skill-list,
-.achievements {
+.skill-list {
   list-style: none;
   margin: 14px 0 0;
   padding: 0;
@@ -1881,29 +1880,6 @@ button.reg-date:hover {
 .unit-table .bar {
   height: 8px;
   margin: 0;
-}
-.achievements li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.achievements li > div {
-  display: grid;
-}
-.ach-mark {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--sun-soft);
-  font-size: 1.2rem;
-}
-.achievements.upcoming .ach-mark {
-  background: var(--surface-2);
-  filter: grayscale(1);
-  opacity: 0.6;
 }
 .report-foot {
   margin: 28px auto 8px;
@@ -8193,17 +8169,17 @@ a.card:active {
    the middle, units and badges on the right. Narrower screens move the right column under the
    tiles, and phones stack it all. Cards pop in one after another (tile-pop); hover lifts only under
    a mouse; reduced motion turns the movement off. */
-/* The menu on the left from the top bar to the bottom, the hello strip across the top, the
-   child's card and units in the middle, badges on the right. */
+/* The menu on the left from the top bar to the bottom (Tara's hello, everything to do and the
+   units), today's lessons in a strip across the top, the child's card in the middle, badges on the
+   right. */
 .home {
   --edge: clamp(10px, 2vw, 28px);
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr) 350px;
   grid-template-areas:
     "menu hero hero"
-    "menu me badges"
-    "menu units badges";
-  grid-template-rows: auto auto 1fr;
+    "menu me badges";
+  grid-template-rows: auto 1fr;
   align-items: start;
 }
 .home-hero {
@@ -8214,10 +8190,6 @@ a.card:active {
 }
 .home-me {
   grid-area: me;
-  margin: 20px 0 0 20px;
-}
-.home-units-panel {
-  grid-area: units;
   margin: 20px 0 80px 20px;
 }
 .home-badges-panel {
@@ -8533,7 +8505,7 @@ a.card:active {
 }
 /* The play tiles: different sizes, the 3D picture big, the name at the bottom. */
 
-/* Units and badges */
+/* Badges */
 .home-panel h2 {
   margin: 0 0 12px;
   font: 800 1.3rem var(--heading);
@@ -8548,82 +8520,6 @@ a.card:active {
 }
 .home-panel-head h2 {
   margin: 0;
-}
-.home-units {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
-}
-.home-unit {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 2px solid color-mix(in srgb, var(--tile) 35%, #fff);
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--tile) 8%, #fff);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    transform 0.18s var(--ease-out),
-    border-color 0.18s ease;
-}
-.home-unit.here {
-  border-color: var(--tile);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tile) 18%, transparent);
-}
-.home-unit-pic {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  flex-shrink: 0;
-  font-size: 2.2rem;
-}
-.home-unit-pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.home-unit-text {
-  flex: 1;
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.home-unit-eyebrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--tile-side);
-  font-size: 0.7rem;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.home-unit-eyebrow b {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--tile);
-  color: #fff;
-  letter-spacing: 0.04em;
-}
-.home-unit strong {
-  font: 800 1.05rem/1.2 var(--heading);
-  color: var(--ink);
-}
-.home-unit-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-.home-unit-go {
-  color: var(--tile-side);
-  font-weight: 900;
 }
 .home-badges {
   display: grid;
@@ -8678,25 +8574,16 @@ a.card:active {
   margin-top: 14px;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .home-unit:hover {
-    transform: translateY(-2px);
-    border-color: var(--tile);
-  }
-}
-
 @media (max-width: 1279px) {
   .home {
     grid-template-columns: 264px minmax(0, 1fr);
     grid-template-areas:
       "menu hero"
       "menu me"
-      "menu units"
       "menu badges";
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto 1fr;
   }
-  .home-me,
-  .home-units-panel {
+  .home-me {
     margin: 20px var(--edge) 0 20px;
   }
 }
@@ -8704,11 +8591,10 @@ a.card:active {
 @media (max-width: 900px) {
   .home {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "menu" "hero" "me" "units" "badges";
+    grid-template-areas: "menu" "hero" "me" "badges";
     grid-template-rows: none;
   }
-  .home-me,
-  .home-units-panel {
+  .home-me {
     margin: 16px var(--edge) 0;
   }
   .home-badges-panel {
@@ -9580,6 +9466,67 @@ a.card:active {
 .home-menu .ov-link {
   text-decoration: none;
 }
+.ov-group {
+  margin: 14px 10px 4px;
+  color: var(--muted);
+  font: 800 0.72rem/1 var(--heading);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ov-num {
+  font: 800 1.05rem/1 var(--heading);
+}
+.home-menu .ov-link.here {
+  border-color: color-mix(in srgb, var(--tile) 32%, #fff);
+  background: color-mix(in srgb, var(--tile) 8%, #fff);
+}
+/* Tara's hello: in the menu on a computer, in the strip on a phone. */
+.home-hero .home-hello {
+  display: none;
+}
+.home-menu .home-hello {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin: 0 0 6px;
+  padding: 4px 4px 16px;
+  border-bottom: 2px solid var(--line);
+  text-align: center;
+}
+.home-menu .home-tara {
+  width: 84px;
+  height: 84px;
+  background: var(--sun-soft);
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 0 7px #f1ecff;
+}
+.home-menu .home-tara svg {
+  width: 94px;
+  margin-bottom: -10px;
+}
+.home-menu .home-bubble {
+  padding: 9px 12px;
+  background: #f3f0fb;
+  box-shadow: none;
+  font-size: 0.9rem;
+  transform-origin: top center;
+}
+.home-menu .home-bubble::before {
+  top: -7px;
+  left: 50%;
+  margin: 0 0 0 -7px;
+  border: 7px solid transparent;
+  border-top: 0;
+  border-bottom-color: #f3f0fb;
+}
+.home-menu .home-speaker {
+  position: absolute;
+  top: 58px;
+  left: calc(50% + 26px);
+  box-shadow: 0 2px 6px rgb(42 34 84 / 0.18);
+}
 .home-hero {
   padding: 14px var(--edge) 18px 24px;
   border: 0;
@@ -9592,4 +9539,23 @@ a.card:active {
   .home-hero {
     padding: 14px 16px 16px;
   }
+  .home-hero .home-hello {
+    display: inline-flex;
+  }
+  .home-menu .home-hello,
+  .ov-group {
+    display: none;
+  }
+}
+/* The parent's Overview shows every badge with how to win it. */
+.home-badges.with-how {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 18px 12px;
+  margin-top: 16px;
+}
+.home-badge-how {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
