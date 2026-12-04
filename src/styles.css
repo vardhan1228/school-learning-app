@@ -343,10 +343,10 @@ select {
 .topbar.scrolled {
   box-shadow: 0 10px 30px -18px rgb(42 34 84 / 0.35);
 }
+/* Across the whole width, the logo at the left edge in line with the Overview menu's symbols (the
+   user asked for it on the left, 2026-12-04). */
 .topbar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 10px 16px;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -451,6 +451,7 @@ select {
   .topbar-inner {
     flex-wrap: wrap;
     gap: 8px;
+    padding-inline: 16px;
   }
   /* Phones use the floating tab bar instead. */
   .topnav {
@@ -9459,27 +9460,43 @@ a.card:active {
 }
 
 /* ---- Overview (ParentHome; 2026-12-04, the user asked for every option on the left side, each
-   opening on this page): the child's details across the top, a menu down the left with a 3D
-   picture and a short figure for each section, and the section picked on the right. On a phone the
-   menu is a row of buttons that scrolls sideways. Printing shows every section. ---- */
+   opening on this page, then for the menu attached right to the left edge, with symbols, not
+   cartoons): a white menu panel against the left edge of the screen from the top bar to the
+   bottom, and the child's details and the section picked on the right. On a phone the menu is a
+   row of buttons under the top bar that scrolls sideways. Printing shows every section. ---- */
+.page-full:has(> .ov) {
+  padding: 0;
+}
 .ov {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 264px minmax(0, 1fr);
   align-items: start;
 }
 .ov-nav {
   position: sticky;
-  top: 90px;
-  display: grid;
-  gap: 6px;
-  padding: 12px;
-  border: 2px solid var(--line);
-  border-radius: 26px;
-  background: rgb(255 255 255 / 0.94);
-  box-shadow:
-    0 5px 0 var(--line-strong),
-    0 22px 36px -28px rgb(42 34 84 / 0.4);
+  top: var(--bar-h, 75px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: calc(100vh - var(--bar-h, 75px));
+  height: calc(100dvh - var(--bar-h, 75px));
+  overflow-y: auto;
+  padding: 18px 12px;
+  border-right: 2px solid var(--line);
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 12px 0 30px -28px rgb(42 34 84 / 0.45);
+  scrollbar-width: thin;
+}
+.ov-main {
+  min-width: 0;
+  padding: 20px clamp(12px, 2vw, 28px) 80px;
+}
+.ov-main > .card {
+  margin: 0 0 16px;
+}
+.ov-main .report-head .btn {
+  white-space: nowrap;
 }
 .ov-link {
   display: flex;
@@ -9487,7 +9504,7 @@ a.card:active {
   gap: 12px;
   padding: 8px 10px;
   border: 2px solid transparent;
-  border-radius: 18px;
+  border-radius: 16px;
   background: none;
   color: var(--ink);
   font: inherit;
@@ -9498,13 +9515,24 @@ a.card:active {
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
-.ov-link img {
-  width: 40px;
-  height: 40px;
+.ov-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
-  object-fit: contain;
+  border-radius: 12px;
+  background: #f3f0fb;
+  color: #6c5fc7;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
-.ov-link span {
+.ov-ico .icon {
+  width: 21px;
+  height: 21px;
+}
+.ov-link > span:last-child {
   display: grid;
   min-width: 0;
 }
@@ -9525,6 +9553,10 @@ a.card:active {
 }
 .ov-link.on strong {
   color: #5a4ab3;
+}
+.ov-link.on .ov-ico {
+  background: #7462d4;
+  color: #fff;
 }
 .ov-link:active {
   transform: scale(0.98);
@@ -9565,25 +9597,34 @@ a.card:active {
 @media (max-width: 900px) {
   .ov {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
   }
   .ov-nav {
-    position: static;
-    display: flex;
+    flex-direction: row;
     gap: 6px;
-    overflow-x: auto;
-    padding: 8px;
-    border-radius: 20px;
+    height: auto;
+    overflow: auto hidden;
+    padding: 8px clamp(10px, 2vw, 28px);
+    border-right: 0;
+    border-bottom: 2px solid var(--line);
+    box-shadow: 0 12px 26px -24px rgb(42 34 84 / 0.45);
     scrollbar-width: none;
+  }
+  .ov-main {
+    padding-top: 14px;
   }
   .ov-link {
     flex-shrink: 0;
     gap: 8px;
-    padding: 6px 12px 6px 8px;
+    padding: 5px 12px 5px 6px;
   }
-  .ov-link img {
-    width: 30px;
-    height: 30px;
+  .ov-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .ov-ico .icon {
+    width: 18px;
+    height: 18px;
   }
   .ov-link small {
     display: none;
@@ -9595,6 +9636,9 @@ a.card:active {
 @media print {
   .ov {
     display: block;
+  }
+  .ov-main {
+    padding: 0;
   }
   .ov-pane[hidden] {
     display: block;

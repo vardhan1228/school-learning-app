@@ -52,7 +52,19 @@ export function Confetti() {
 // A full-screen party for a big win: two party poppers burst confetti from the bottom corners,
 // more confetti rains down, and a big message pops up. Tap anywhere, press a key, or wait.
 const POP_PIECES = 34;
-export function PartyPop({ emoji = "🏆", title, message, onDone, ms = 4500 }: { emoji?: string; title: string; message: string; onDone: () => void; ms?: number }) {
+export function PartyPop({
+  emoji = "🏆",
+  title,
+  message,
+  onDone,
+  ms = 4500,
+}: {
+  emoji?: string;
+  title: string;
+  message: string;
+  onDone: () => void;
+  ms?: number;
+}) {
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -288,8 +300,28 @@ const ICONS = {
     </>
   ),
   chart: <path d="M6 19.5v-6M12 19.5v-11M18 19.5v-15" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  award: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="m8.6 13.3-1.6 7.2 5-2.6 5 2.6-1.6-7.2" />
+    </>
+  ),
+  activity: <path d="M3 12h4l2.5-6.5 5 13 2.5-6.5h4" />,
+  userCheck: (
+    <>
+      <circle cx="9.5" cy="8" r="4" />
+      <path d="M2.5 20c1.2-3.6 3.8-5.6 7-5.6 1.6 0 3 .5 4.2 1.4" />
+      <path d="m15.5 17.5 2 2 4-4.5" />
+    </>
+  ),
 };
-type IconName = keyof typeof ICONS;
+export type IconName = keyof typeof ICONS;
 
 export function Icon({ name }: { name: IconName }) {
   return (

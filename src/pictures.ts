@@ -28,7 +28,6 @@ export const PICS = {
   chick: "/pics/chick.webp",
   eagle: "/pics/eagle.webp",
   family: "/pics/unit-2.webp",
-  clock: "/pics/clock.webp",
 } satisfies Record<Kind | string, string>;
 export type Pic = keyof typeof PICS;
 

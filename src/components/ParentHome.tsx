@@ -1,21 +1,21 @@
-// The parent's page, laid out as a progress report: the child's details across the top, then a menu
-// down the left (summary with the way in for the child and the headline figures, the progress card,
-// school attendance, app practice, skills, achievements, course units and recent practice), and the
-// section picked open on the right. On a phone the menu is a row of buttons above it.
+// The parent's page, laid out as a progress report: a menu attached to the left edge of the screen,
+// from the top bar to the bottom (summary with the way in for the child and the headline figures,
+// the progress card, school attendance, app practice, skills, achievements, course units and recent
+// practice), and on the right the child's details and the section picked. On a phone the menu is a
+// row of buttons under the top bar.
 import { Fragment, useEffect, useState } from "react";
 
 import { api } from "../api";
 import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
 import { Link } from "../router";
 import { useApp } from "../state";
-import { PICS, type Pic } from "../pictures";
 import { allActivities, localDay, studentStats } from "../stats";
 import { downloadProgressCard } from "../progressCard";
 import type { Kind, ParentView, StudentExam, User } from "../types";
 import { Avatar, hasPhoto, photoUrl } from "./Avatar";
 import { StudentActivityView } from "./StudentActivity";
 import { Tara } from "./Tara";
-import { activeAt, Bar, ErrorBox, Icon, Page, Spinner } from "./ui";
+import { activeAt, Bar, ErrorBox, Icon, type IconName, Page, Spinner } from "./ui";
 
 // Activity kinds grouped the way a parent thinks about English.
 const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
@@ -26,15 +26,15 @@ const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
 ];
 const CALENDAR_WEEKS = 4;
 type Section = "summary" | "card" | "attendance" | "practice" | "skills" | "badges" | "units" | "recent";
-const SECTIONS: { id: Section; name: string; pic: Pic }[] = [
-  { id: "summary", name: "Summary", pic: "rocket" },
-  { id: "card", name: "Progress card", pic: "graduate" },
-  { id: "attendance", name: "School attendance", pic: "checklist" },
-  { id: "practice", name: "App practice", pic: "flame" },
-  { id: "skills", name: "Skills", pic: "star" },
-  { id: "badges", name: "Achievements", pic: "trophy" },
-  { id: "units", name: "Course units", pic: "book" },
-  { id: "recent", name: "Recent practice", pic: "clock" },
+const SECTIONS: { id: Section; name: string; icon: IconName }[] = [
+  { id: "summary", name: "Summary", icon: "home" },
+  { id: "card", name: "Progress card", icon: "clipboard" },
+  { id: "attendance", name: "School attendance", icon: "userCheck" },
+  { id: "practice", name: "App practice", icon: "activity" },
+  { id: "skills", name: "Skills", icon: "chart" },
+  { id: "badges", name: "Achievements", icon: "award" },
+  { id: "units", name: "Course units", icon: "book" },
+  { id: "recent", name: "Recent practice", icon: "clock" },
 ];
 const sectionFromHash = (): Section => SECTIONS.find((x) => `#${x.id}` === location.hash)?.id ?? "summary";
 
@@ -65,13 +65,31 @@ export function ParentHome() {
     const left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
     nav.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [tab]);
+  // The menu stays put under the top bar, so it needs the bar's height (it's shorter on a phone).
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>(".topbar");
+    if (!bar) return;
+    const set = () => document.documentElement.style.setProperty("--bar-h", `${bar.offsetHeight}px`);
+    set();
+    const watch = new ResizeObserver(set);
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, []);
   const open = (id: Section) => {
     if (id === tab) return;
     setTab(id);
     history.pushState(history.state, "", id === "summary" ? location.pathname : `#${id}`);
-    // On a phone the menu is above the section: bring the section into view.
-    const top = document.querySelector(".ov-main")?.getBoundingClientRect().top ?? 0;
-    if (top < 0 || top > innerHeight * 0.6) document.querySelector(".ov-main")?.scrollIntoView({ block: "start" });
+    // Bring the section into view if its start is hidden under the bars or far down (on a phone
+    // the menu is a row above the child's details).
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`ov-${id}`);
+      const nav = document.querySelector(".ov-nav");
+      if (!el || !nav) return;
+      const row = matchMedia("(max-width: 900px)").matches;
+      const under = row ? nav.getBoundingClientRect().bottom : (document.querySelector(".topbar")?.getBoundingClientRect().bottom ?? 0);
+      const top = el.getBoundingClientRect().top;
+      if (top < under || top > innerHeight * 0.6) window.scrollBy({ top: top - under - 12 });
+    });
   };
 
   const s = studentStats(course, progress, days, studio);
@@ -137,37 +155,6 @@ export function ParentHome() {
 
   return (
     <Page full>
-      <header className="card report-head">
-        <div className="report-avatar">
-          <Avatar value={user.avatar} size="lg" />
-        </div>
-        <div className="report-title">
-          <p className="eyebrow">Progress report</p>
-          <h1>{user.name}</h1>
-          <dl className="report-meta">
-            <div>
-              <dt>Class</dt>
-              <dd>{user.className ?? "Not in a class"}</dd>
-            </div>
-            <div>
-              <dt>Teacher</dt>
-              <dd>{teacher ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Username</dt>
-              <dd>{user.login}</dd>
-            </div>
-            <div>
-              <dt>Last active</dt>
-              <dd>{activeAt(lastActive)}</dd>
-            </div>
-          </dl>
-        </div>
-        <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
-          Print report
-        </button>
-      </header>
-
       <div className="ov">
         <nav className="ov-nav no-print" aria-label="Report">
           {SECTIONS.map((x) => (
@@ -179,7 +166,9 @@ export function ParentHome() {
               aria-controls={`ov-${x.id}`}
               onClick={() => open(x.id)}
             >
-              <img src={PICS[x.pic]} alt="" width={256} height={256} />
+              <span className="ov-ico">
+                <Icon name={x.icon} />
+              </span>
               <span>
                 <strong>{x.name}</strong>
                 <small>{notes[x.id]}</small>
@@ -189,6 +178,37 @@ export function ParentHome() {
         </nav>
 
         <div className="ov-main">
+          <header className="card report-head">
+            <div className="report-avatar">
+              <Avatar value={user.avatar} size="lg" />
+            </div>
+            <div className="report-title">
+              <p className="eyebrow">Progress report</p>
+              <h1>{user.name}</h1>
+              <dl className="report-meta">
+                <div>
+                  <dt>Class</dt>
+                  <dd>{user.className ?? "Not in a class"}</dd>
+                </div>
+                <div>
+                  <dt>Teacher</dt>
+                  <dd>{teacher ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Username</dt>
+                  <dd>{user.login}</dd>
+                </div>
+                <div>
+                  <dt>Last active</dt>
+                  <dd>{activeAt(lastActive)}</dd>
+                </div>
+              </dl>
+            </div>
+            <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
+              Print report
+            </button>
+          </header>
+
           <div {...pane("summary")}>
             <section className="card kids-cta no-print">
               <Tara size={92} className="kids-cta-tara" />
@@ -456,13 +476,13 @@ export function ParentHome() {
           <div {...pane("recent")}>
             {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} words={false} /> : <Spinner />}
           </div>
+
+          <footer className="report-foot small muted">
+            This report is view-only. {first} does the lessons with their own username and password
+            {teacher ? `. For questions about ${first}'s learning, please speak to ${teacher}.` : "."}
+          </footer>
         </div>
       </div>
-
-      <footer className="report-foot small muted">
-        This report is view-only. {first} does the lessons with their own username and password
-        {teacher ? `. For questions about ${first}'s learning, please speak to ${teacher}.` : "."}
-      </footer>
     </Page>
   );
 }
