@@ -41,7 +41,9 @@ const load = (src: string) =>
 export const MAX_EXAMS_IN_PICTURE = 5;
 
 export async function drawProgressCard(d: CardData): Promise<Blob> {
-  await Promise.all([document.fonts.load(`800 40px ${HEAD}`), document.fonts.load(`700 20px ${BODY}`), document.fonts.load(`900 20px ${BODY}`)]).catch(() => undefined);
+  await Promise.all([document.fonts.load(`800 40px ${HEAD}`), document.fonts.load(`700 20px ${BODY}`), document.fonts.load(`900 20px ${BODY}`)]).catch(
+    () => undefined,
+  );
   const [logo, photo] = await Promise.all([load("/vins-spark-logo.webp"), d.photo ? load(d.photo) : Promise.resolve(null)]);
   const exams = d.exams.slice(-MAX_EXAMS_IN_PICTURE);
   const skip = d.exams.length - exams.length;
@@ -153,7 +155,15 @@ export async function drawProgressCard(d: CardData): Promise<Blob> {
       const x = PAD + sw + i * ew;
       cell(x, y, ew, headH, PURPLE);
       text(e.name, x + ew / 2, y + (e.heldOn ? 28 : headH / 2), `800 22px ${BODY}`, "#fff", "center", ew - 16);
-      if (e.heldOn) text(new Date(`${e.heldOn}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }), x + ew / 2, y + 54, `700 18px ${BODY}`, "#e9ddff", "center");
+      if (e.heldOn)
+        text(
+          new Date(`${e.heldOn}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+          x + ew / 2,
+          y + 54,
+          `700 18px ${BODY}`,
+          "#e9ddff",
+          "center",
+        );
     });
     cell(PAD + sw + exams.length * ew, y, aw, headH, PURPLE);
     text("Average", PAD + sw + exams.length * ew + aw / 2, y + headH / 2, `800 22px ${BODY}`, "#fff", "center");
@@ -169,11 +179,25 @@ export async function drawProgressCard(d: CardData): Promise<Blob> {
         const s = e.subjects.find((z) => z.name === name);
         if (!s) return text("—", x + ew / 2, y + rh / 2, `700 22px ${BODY}`, "#9a90c4", "center");
         const low = s.absent || (s.marks !== null && (s.marks / s.maxMarks) * 100 < PASS_PERCENT);
-        text(s.absent ? "AB" : s.marks === null ? "—" : `${fmt(s.marks)} / ${s.maxMarks}`, x + ew / 2, y + rh / 2, `800 23px ${BODY}`, low ? RED : INK, "center");
+        text(
+          s.absent ? "AB" : s.marks === null ? "—" : `${fmt(s.marks)} / ${s.maxMarks}`,
+          x + ew / 2,
+          y + rh / 2,
+          `800 23px ${BODY}`,
+          low ? RED : INK,
+          "center",
+        );
       });
       const avg = d.averages[name] ?? null;
       cell(PAD + sw + exams.length * ew, y, aw, rh, fill);
-      text(avg === null ? "—" : `${fmt(Math.round(avg))}%`, PAD + sw + exams.length * ew + aw / 2, y + rh / 2, `800 23px ${BODY}`, avg !== null && avg < PASS_PERCENT ? RED : INK, "center");
+      text(
+        avg === null ? "—" : `${fmt(Math.round(avg))}%`,
+        PAD + sw + exams.length * ew + aw / 2,
+        y + rh / 2,
+        `800 23px ${BODY}`,
+        avg !== null && avg < PASS_PERCENT ? RED : INK,
+        "center",
+      );
       y += rh;
     });
     const results = d.results.slice(offset);
@@ -181,7 +205,11 @@ export async function drawProgressCard(d: CardData): Promise<Blob> {
       ["Total", (i) => [results[i].filled ? `${fmt(results[i].total)} / ${exams[i].subjects.reduce((n, x) => n + x.maxMarks, 0)}` : "—"]],
       ["Percentage", (i) => [results[i].pct === null ? "—" : `${fmt(Math.round(results[i].pct! * 10) / 10)}%`]],
       ["Grade", (i) => [results[i].grade ?? "—", PURPLE]],
-      ["Result", (i) => (results[i].pass === null ? [results[i].filled ? "Marks coming" : "—", "#6b5fa8"] : results[i].pass ? ["Pass", "#15803d"] : ["Needs support", RED])],
+      [
+        "Result",
+        (i) =>
+          results[i].pass === null ? [results[i].filled ? "Marks coming" : "—", "#6b5fa8"] : results[i].pass ? ["Pass", "#15803d"] : ["Needs support", RED],
+      ],
     ];
     foot.forEach(([label, value]) => {
       cell(PAD, y, sw, rh, SOFT);
@@ -234,6 +262,19 @@ export async function drawProgressCard(d: CardData): Promise<Blob> {
 
 export async function downloadProgressCard(d: CardData): Promise<void> {
   const blob = await drawProgressCard(d);
+  // In the phone app a page can't save files, so the picture goes to the app, which opens the
+  // phone's share sheet to save or send it (mobile/lib/main.dart).
+  const app = (window as { VinsSparkApp?: { postMessage: (message: string) => void } }).VinsSparkApp;
+  if (app) {
+    const data = await new Promise<string>((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done(String(reader.result));
+      reader.onerror = () => fail(new Error("Couldn't make the picture."));
+      reader.readAsDataURL(blob);
+    });
+    app.postMessage(JSON.stringify({ type: "save", name: `${d.name} - progress card.png`, data }));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

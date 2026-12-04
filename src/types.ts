@@ -170,6 +170,8 @@ export type ClassSummary = {
   // Today's note to parents, and how many students used the app today (the dashboard only).
   note?: string;
   activeToday?: number;
+  // Parents' leave requests waiting in the class (the dashboard only).
+  leaveWaiting?: number;
 };
 
 // A student's drawing from AI Studio, on the teacher's dashboard.

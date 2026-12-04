@@ -10680,3 +10680,28 @@ a.card:active {
   background: #fde6e8;
   color: #8f1d27;
 }
+/* Leave requests, class by class (2026-12-04): the class's name on the card and a count on its tab. */
+.leave-class {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1ecff;
+  color: #5a4ab3;
+  font: 800 0.8rem/1.4 var(--ui-font);
+}
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f2b544;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+/* In the phone app (main.tsx adds .in-app): what a web view can't do, like printing, is hidden. */
+.in-app .no-app {
+  display: none !important;
+}

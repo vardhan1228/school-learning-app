@@ -179,6 +179,11 @@ export function TeacherHome() {
                       onClick={() => pick(c.id)}
                     >
                       {c.name}
+                      {(c.leaveWaiting ?? 0) > 0 && (
+                        <span className="tab-count" title={`${c.leaveWaiting} leave ${c.leaveWaiting === 1 ? "request" : "requests"} waiting`}>
+                          {c.leaveWaiting}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -227,10 +232,15 @@ export function TeacherHome() {
               </div>
 
               {cls.students > 0 && <ClassRoll key={cls.id} classId={cls.id} />}
+
+              <TeacherLeave
+                key={`leave-${cls.id}`}
+                classId={cls.id}
+                className={cls.name}
+                onChange={(n) => setClasses((all) => all && all.map((c) => (c.id === cls.id ? { ...c, leaveWaiting: n } : c)))}
+              />
             </>
           )}
-
-          <TeacherLeave />
 
           {list.length > 0 && (
             <section className="dash-classes">

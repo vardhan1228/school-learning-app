@@ -128,7 +128,7 @@ export const api = {
   // With the teacher's date and time zone, so "today" is their today.
   classes: () =>
     call<{ classes: ClassSummary[]; drawings: ClassDrawing[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}&tz=${new Date().getTimezoneOffset()}`),
-  leave: () => call<{ requests: LeaveRequest[] }>("leave"),
+  leave: (classId?: string) => call<{ requests: LeaveRequest[] }>(`leave${classId ? `?class=${encodeURIComponent(classId)}` : ""}`),
   askLeave: (from: string, to: string, reason: string) => post<{ requests: LeaveRequest[] }>("leave", { from, to, reason }),
   cancelLeave: (id: string) => post<{ requests: LeaveRequest[] }>(`leave/${encodeURIComponent(id)}/cancel`, {}),
   decideLeave: (id: string, status: "approved" | "rejected", note: string) =>

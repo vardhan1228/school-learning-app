@@ -22,11 +22,14 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
   const tz = Math.max(-840, Math.min(840, Math.round(Number(url.searchParams.get("tz")) || 0)));
   // The start of the teacher's day, as the UTC time the activity tables keep.
   const dayStart = new Date(Date.parse(`${day}T00:00:00Z`) + tz * 60_000).toISOString();
-  const [attendance, exams, [notes, active, drawings]] = await Promise.all([
+  const [attendance, exams, [notes, active, drawings, leave]] = await Promise.all([
     attendanceByClass(env, teacher.id, day),
     latestExams(env, teacher.id),
     env.DB.batch([
-      env.DB.prepare("SELECT n.class_id, n.text FROM class_notes n JOIN classes c ON c.id = n.class_id WHERE c.teacher_id = ?1 AND n.day = ?2").bind(teacher.id, day),
+      env.DB.prepare("SELECT n.class_id, n.text FROM class_notes n JOIN classes c ON c.id = n.class_id WHERE c.teacher_id = ?1 AND n.day = ?2").bind(
+        teacher.id,
+        day,
+      ),
       // Students who did anything in the app today: a lesson, a chat, typing, a drawing or a game.
       env.DB.prepare(
         `SELECT u.class_id, COUNT(*) AS n FROM users u JOIN classes c ON c.id = u.class_id
@@ -47,8 +50,14 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
            WHERE c.teacher_id = ?1)
          WHERE n <= 3 ORDER BY created_at DESC`,
       ).bind(teacher.id),
+      // Parents' leave requests still waiting, in each class (from children still in it).
+      env.DB.prepare(
+        `SELECT l.class_id, COUNT(*) AS n FROM leave_requests l JOIN classes c ON c.id = l.class_id JOIN users u ON u.id = l.student_id AND u.class_id = l.class_id
+         WHERE c.teacher_id = ?1 AND l.status = 'pending' GROUP BY l.class_id`,
+      ).bind(teacher.id),
     ]),
   ]);
+  const leaveWaiting = new Map((leave.results as { class_id: string; n: number }[]).map((r) => [r.class_id, r.n]));
   const note = new Map((notes.results as { class_id: string; text: string }[]).map((r) => [r.class_id, r.text]));
   const activeToday = new Map((active.results as { class_id: string; n: number }[]).map((r) => [r.class_id, r.n]));
   return json({
@@ -61,16 +70,19 @@ export async function listClasses(env: Env, teacher: User, url: URL): Promise<Re
       stats: classStats(attendance.get(c.id), exams.get(c.id)),
       note: note.get(c.id) ?? "",
       activeToday: activeToday.get(c.id) ?? 0,
+      leaveWaiting: leaveWaiting.get(c.id) ?? 0,
     })),
-    drawings: (drawings.results as { id: string; prompt: string; guess: string; created_at: string; student_id: string; name: string; class_id: string }[]).map((d) => ({
-      id: d.id,
-      // What they meant to draw, or what Tara thought it was.
-      title: d.prompt || d.guess,
-      createdAt: d.created_at,
-      studentId: d.student_id,
-      studentName: d.name,
-      classId: d.class_id,
-    })),
+    drawings: (drawings.results as { id: string; prompt: string; guess: string; created_at: string; student_id: string; name: string; class_id: string }[]).map(
+      (d) => ({
+        id: d.id,
+        // What they meant to draw, or what Tara thought it was.
+        title: d.prompt || d.guess,
+        createdAt: d.created_at,
+        studentId: d.student_id,
+        studentName: d.name,
+        classId: d.class_id,
+      }),
+    ),
   });
 }
 
@@ -83,7 +95,9 @@ export async function saveNote(request: Request, env: Env, teacher: User, classI
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new HttpError(422, "Pick a date.");
   const text = str(input.text, 1000);
   await (text
-    ? env.DB.prepare("INSERT INTO class_notes (class_id, day, text, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (class_id, day) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at")
+    ? env.DB.prepare(
+        "INSERT INTO class_notes (class_id, day, text, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (class_id, day) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at",
+      )
         .bind(classId, day, text, nowIso())
         .run()
     : env.DB.prepare("DELETE FROM class_notes WHERE class_id = ?1 AND day = ?2").bind(classId, day).run());
@@ -117,7 +131,7 @@ export async function createClass(request: Request, env: Env, teacher: User): Pr
   throw new HttpError(500, "Couldn't make a class code. Please try again.");
 }
 
-async function ownClass(env: Env, teacher: User, classId: string) {
+export async function ownClass(env: Env, teacher: User, classId: string) {
   const row = await env.DB.prepare("SELECT id, name, code FROM classes WHERE id = ?1 AND teacher_id = ?2")
     .bind(classId, teacher.id)
     .first<{ id: string; name: string; code: string }>();
@@ -139,7 +153,8 @@ const ACTIVITY: [table: string, column: string][] = [
   ["ai_games", "updated_at"],
   ["maths_results", "created_at"],
 ];
-const lastActiveSql = (id: string) => `NULLIF(MAX(${ACTIVITY.map(([t, c]) => `COALESCE((SELECT MAX(${c}) FROM ${t} WHERE user_id = ${id}), '')`).join(", ")}), '')`;
+const lastActiveSql = (id: string) =>
+  `NULLIF(MAX(${ACTIVITY.map(([t, c]) => `COALESCE((SELECT MAX(${c}) FROM ${t} WHERE user_id = ${id}), '')`).join(", ")}), '')`;
 
 export async function classDetail(env: Env, teacher: User, classId: string, url: URL): Promise<Response> {
   const cls = await ownClass(env, teacher, classId);
@@ -220,7 +235,9 @@ export async function studentDetail(env: Env, teacher: User, studentId: string):
   )
     .bind(studentId)
     .all<{ day: string; status: "present" | "absent" }>();
-  const summary = await env.DB.prepare("SELECT COALESCE(SUM(stars), 0) AS stars, COUNT(CASE WHEN stars > 0 THEN 1 END) AS done FROM learning_progress WHERE user_id = ?1")
+  const summary = await env.DB.prepare(
+    "SELECT COALESCE(SUM(stars), 0) AS stars, COUNT(CASE WHEN stars > 0 THEN 1 END) AS done FROM learning_progress WHERE user_id = ?1",
+  )
     .bind(studentId)
     .first<{ stars: number; done: number }>();
   const activity = await studentActivity(env, studentId);
@@ -249,12 +266,26 @@ export async function studentActivity(env: Env, studentId: string) {
     recentMaths(env, studentId, 20),
     env.DB.prepare(`SELECT ${lastActiveSql("?1")} AS at`).bind(studentId),
   ]);
-  const results = tries.results as { id: number; score: number; detail: string; created_at: string; activity_id: number; title: string; kind: string; period_no: number }[];
+  const results = tries.results as {
+    id: number;
+    score: number;
+    detail: string;
+    created_at: string;
+    activity_id: number;
+    title: string;
+    kind: string;
+    period_no: number;
+  }[];
   return {
     lastActive: (last.results[0] as { at: string | null } | undefined)?.at ?? null,
     games: (games.results as GameRow[]).map(gameRecord),
     maths: (maths.results as MathsRow[]).map(mathsRecord),
-    talks: (talks.results as { id: number; said: string; reply: string; created_at: string }[]).map((t) => ({ id: t.id, said: t.said, reply: t.reply, at: t.created_at })),
+    talks: (talks.results as { id: number; said: string; reply: string; created_at: string }[]).map((t) => ({
+      id: t.id,
+      said: t.said,
+      reply: t.reply,
+      at: t.created_at,
+    })),
     typing: (typing.results as { id: number; text: string; wpm: number; accuracy: number; created_at: string }[]).map((t) => ({
       id: t.id,
       text: t.text,
@@ -306,7 +337,19 @@ export async function removeStudent(env: Env, teacher: User, studentId: string):
 // Deletes a student for good: the account, their sign-ins, stars, every try, chats with Tara,
 // typing results and drawings. The tables cascade from users already; the explicit deletes make
 // sure nothing is left even where foreign keys aren't enforced. One batch, so it's all or nothing.
-const STUDENT_TABLES = ["sessions", "learning_progress", "learning_attempts", "ai_talks", "typing_results", "drawings", "ai_games", "maths_results", "attendance", "marks", "photos"];
+const STUDENT_TABLES = [
+  "sessions",
+  "learning_progress",
+  "learning_attempts",
+  "ai_talks",
+  "typing_results",
+  "drawings",
+  "ai_games",
+  "maths_results",
+  "attendance",
+  "marks",
+  "photos",
+];
 export async function deleteStudent(env: Env, teacher: User, studentId: string): Promise<Response> {
   const s = await ownStudent(env, teacher, studentId);
   await env.DB.batch([
@@ -332,7 +375,12 @@ const newPassword = () => String(1000 + randomInt(9000));
 // "Riya Sharma" → "riya42": the first name (up to 8 letters) and 2 digits. Names in other scripts
 // get "student" plus digits.
 function newLogin(name: string, attempt: number): string {
-  const base = name.split(/\s+/)[0].normalize("NFKD").toLowerCase().replace(/[^a-z]/g, "").slice(0, 8);
+  const base = name
+    .split(/\s+/)[0]
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .slice(0, 8);
   const digits = attempt < TWO_DIGIT_TRIES ? 10 + randomInt(90) : 100 + randomInt(900);
   return `${base.length >= 2 ? base : "student"}${digits}`;
 }

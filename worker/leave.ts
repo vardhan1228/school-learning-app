@@ -1,9 +1,12 @@
 // Leave requests (the user asked for them on 2026-12-04): a parent asks for their child to be away
 // from school for some days, with a reason; the class teacher approves or rejects it, with an
 // optional note back. The parent sees each request's answer and can take back one still waiting.
-// Parents sign in on the child's account (auth.ts), so the parent's user is the child.
+// Parents sign in on the child's account (auth.ts), so the parent's user is the child. A request
+// goes to the child's own class only (the user asked, 2026-12-04): only that class's teacher sees
+// it, class by class, and only while the child is still in that class.
 import type { User } from "./auth";
 import { allow, HttpError, json, nowIso, readJson, str, type Env } from "./http";
+import { ownClass } from "./teacher";
 
 type Row = {
   id: string;
@@ -45,21 +48,25 @@ async function childRequests(env: Env, child: User) {
   return results.map(view);
 }
 
-// The parent's requests, or, for a teacher, every request still waiting in their classes and the
-// ones answered in the last 30 days.
-export async function listLeave(env: Env, user: User): Promise<Response> {
+// The parent's requests, or, for a teacher, one of their classes' (?class=): every request still
+// waiting and the ones answered in the last 30 days.
+export async function listLeave(env: Env, user: User, url: URL): Promise<Response> {
   if (user.role === "parent") return json({ requests: await childRequests(env, user) });
   if (user.role !== "teacher") throw new HttpError(403, "Only parents and teachers see leave requests.");
+  return json({ requests: await classRequests(env, user, url.searchParams.get("class") ?? "") });
+}
+
+async function classRequests(env: Env, teacher: User, classId: string) {
+  const cls = await ownClass(env, teacher, classId);
   const { results } = await env.DB.prepare(
-    `SELECT l.id, l.student_id, l.from_day, l.to_day, l.reason, l.status, l.note, l.created_at, l.decided_at,
-            u.name, u.avatar, c.name AS class_name
-     FROM leave_requests l JOIN classes c ON c.id = l.class_id JOIN users u ON u.id = l.student_id
-     WHERE c.teacher_id = ?1 AND (l.status = 'pending' OR l.decided_at >= ?2)
+    `SELECT l.id, l.student_id, l.from_day, l.to_day, l.reason, l.status, l.note, l.created_at, l.decided_at, u.name, u.avatar
+     FROM leave_requests l JOIN users u ON u.id = l.student_id AND u.class_id = l.class_id
+     WHERE l.class_id = ?1 AND (l.status = 'pending' OR l.decided_at >= ?2)
      ORDER BY l.status = 'pending' DESC, l.created_at DESC LIMIT 100`,
   )
-    .bind(user.id, new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .bind(cls.id, new Date(Date.now() - 30 * 86_400_000).toISOString())
     .all<Row>();
-  return json({ requests: results.map(view) });
+  return results.map((r) => view({ ...r, class_name: cls.name }));
 }
 
 // A parent sends a request to the class teacher.
@@ -90,18 +97,22 @@ export async function cancelLeave(env: Env, child: User, id: string): Promise<Re
   return json({ requests: await childRequests(env, child) });
 }
 
-// The class teacher approves or rejects a waiting request.
+// The class teacher approves or rejects a waiting request from a child in their class.
 export async function decideLeave(request: Request, env: Env, teacher: User, id: string): Promise<Response> {
   const input = await readJson<{ status: string; note: string }>(request);
   const status = input.status === "approved" || input.status === "rejected" ? input.status : null;
   if (!status) throw new HttpError(422, "Approve or reject the request.");
   const note = str(input.note, 300) || null;
-  const done = await env.DB.prepare(
-    `UPDATE leave_requests SET status = ?1, note = ?2, decided_at = ?3
-     WHERE id = ?4 AND status = 'pending' AND class_id IN (SELECT id FROM classes WHERE teacher_id = ?5)`,
+  const row = await env.DB.prepare(
+    `SELECT l.class_id FROM leave_requests l JOIN classes c ON c.id = l.class_id JOIN users u ON u.id = l.student_id AND u.class_id = l.class_id
+     WHERE l.id = ?1 AND c.teacher_id = ?2`,
   )
-    .bind(status, note, nowIso(), id, teacher.id)
+    .bind(id, teacher.id)
+    .first<{ class_id: string }>();
+  if (!row) throw new HttpError(404, "This request isn't for your class.");
+  const done = await env.DB.prepare("UPDATE leave_requests SET status = ?1, note = ?2, decided_at = ?3 WHERE id = ?4 AND status = 'pending'")
+    .bind(status, note, nowIso(), id)
     .run();
-  if (!done.meta.changes) throw new HttpError(409, "This request has already been answered, or isn't in your class.");
-  return listLeave(env, teacher);
+  if (!done.meta.changes) throw new HttpError(409, "This request has already been answered.");
+  return json({ requests: await classRequests(env, teacher, row.class_id) });
 }

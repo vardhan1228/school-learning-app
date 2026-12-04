@@ -8,6 +8,7 @@ import { useApp } from "../../state";
 import type { ClassDetail, NewAccount } from "../../types";
 import { Avatar } from "../Avatar";
 import { activeAt, BackLink, ErrorBox, Icon, Page, Spinner } from "../ui";
+import { TeacherLeave } from "../Leave";
 import { AddStudents, showMobile } from "./AddStudents";
 import { ClassHeader } from "./ClassHeader";
 import { ClassRoll } from "./ClassRoll";
@@ -26,8 +27,19 @@ export function ClassPage({ classId }: { classId: string }) {
   };
   useEffect(load, [classId]);
 
-  if (error) return <Page><BackLink to="/" label="Classes" /><ErrorBox message={error} onRetry={load} /></Page>;
-  if (!data) return <Page><Spinner /></Page>;
+  if (error)
+    return (
+      <Page>
+        <BackLink to="/" label="Classes" />
+        <ErrorBox message={error} onRetry={load} />
+      </Page>
+    );
+  if (!data)
+    return (
+      <Page>
+        <Spinner />
+      </Page>
+    );
 
   const periods = course.units.flatMap((u) => u.weeks.flatMap((w) => w.periods));
   const total = periods.reduce((n, p) => n + p.activities.length, 0);
@@ -59,7 +71,13 @@ export function ClassPage({ classId }: { classId: string }) {
                 "—"
               )}
             </strong>
-            <span className="kpi-sub">{today.marked ? (today.marked < data.students.length ? `${data.students.length - today.marked} not marked yet` : "Everyone marked") : "Take attendance →"}</span>
+            <span className="kpi-sub">
+              {today.marked
+                ? today.marked < data.students.length
+                  ? `${data.students.length - today.marked} not marked yet`
+                  : "Everyone marked"
+                : "Take attendance →"}
+            </span>
           </Link>
           <div className="card kpi">
             <span className="kpi-label">Attendance, 30 days</span>
@@ -73,6 +91,7 @@ export function ClassPage({ classId }: { classId: string }) {
           </Link>
         </section>
         {data.students.length > 0 && <ClassRoll classId={classId} />}
+        <TeacherLeave classId={classId} className={data.class.name} />
       </div>
 
       <AddStudents key={classId} classId={classId} className={data.class.name} open={data.students.length === 0} onAdded={load} onSlips={setSlips} />
@@ -179,7 +198,11 @@ export function ClassPage({ classId }: { classId: string }) {
                       const share = g ? g.done / p.activities.length : 0;
                       const level = share === 0 ? 0 : share < 0.5 ? 1 : share < 1 ? 2 : 3;
                       return (
-                        <td key={p.id} className={`heat heat-${level}`} title={`${s.name}, period ${p.periodNo}: ${g?.done ?? 0} of ${p.activities.length} done`}>
+                        <td
+                          key={p.id}
+                          className={`heat heat-${level}`}
+                          title={`${s.name}, period ${p.periodNo}: ${g?.done ?? 0} of ${p.activities.length} done`}
+                        >
                           {g ? `${g.done}/${p.activities.length}` : ""}
                         </td>
                       );
@@ -189,7 +212,8 @@ export function ClassPage({ classId }: { classId: string }) {
               </tbody>
             </table>
             <p className="small muted legend">
-              <span className="heat heat-1">some</span> <span className="heat heat-2">most</span> <span className="heat heat-3">all</span> activities done in that period
+              <span className="heat heat-1">some</span> <span className="heat heat-2">most</span> <span className="heat heat-3">all</span> activities done in
+              that period
             </p>
           </div>
         </div>

@@ -8,7 +8,7 @@
 //   GET|POST /api/classes/:id/attendance   a month's register (?month=YYYY-MM) | mark a day present or absent
 //   POST /api/classes/:id/holiday    make a day a holiday for the class, or a school day again
 //   POST /api/classes/:id/note       the teacher's note to parents for a day ("Today's update")
-//   GET|POST /api/leave   leave requests (a parent's, or a teacher's classes') | a parent asks for leave
+//   GET|POST /api/leave   leave requests (a parent's, or one class's: ?class=) | a parent asks for leave
 //   POST /api/leave/:id/cancel   the parent takes back a waiting one   POST /api/leave/:id/decide   the teacher answers
 //   GET|POST /api/classes/:id/exams        a class's exams | a new exam with its subjects and maximum marks
 //   GET|POST /api/exams/:id   an exam's marks sheet | change its name, date and subjects
@@ -131,7 +131,7 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
     case "GET parent":
       return parentHome(env, await requireUser(request, env, "parent"));
     case "GET leave":
-      return listLeave(env, await requireUser(request, env));
+      return listLeave(env, await requireUser(request, env), url);
     case "POST leave":
       return askLeave(request, env, await requireUser(request, env, "parent"));
     case "POST leave/:id/cancel":

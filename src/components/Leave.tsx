@@ -175,19 +175,24 @@ export function ParentLeave({
   );
 }
 
-// The teacher's card: requests waiting in any of their classes, then the ones answered lately.
-export function TeacherLeave() {
+// The teacher's card for one class: its waiting requests, then the ones answered lately. Requests
+// only ever reach the child's own class (the user asked, 2026-12-04).
+export function TeacherLeave({ classId, className, onChange }: { classId: string; className: string; onChange?: (waiting: number) => void }) {
   const [requests, setRequests] = useState<LeaveRequest[] | null>(null);
   const [error, setError] = useState("");
   const [showDone, setShowDone] = useState(false);
   const load = () => {
     setError("");
-    api.leave().then(
+    api.leave(classId).then(
       (r) => setRequests(r.requests),
       (e: Error) => setError(e.message),
     );
   };
-  useEffect(load, []);
+  useEffect(load, [classId]);
+  const waitingCount = requests?.filter((r) => r.status === "pending").length;
+  useEffect(() => {
+    if (waitingCount !== undefined) onChange?.(waitingCount);
+  }, [waitingCount]);
 
   if (error) return <ErrorBox message={error} onRetry={load} />;
   if (!requests || requests.length === 0) return null;
@@ -197,7 +202,7 @@ export function TeacherLeave() {
   return (
     <section className="card leave-card" aria-labelledby="leave-title">
       <h2 id="leave-title">
-        <Icon name="calendar" /> Leave requests
+        <Icon name="calendar" /> Leave requests <span className="leave-class">{className}</span>
         {waiting.length > 0 && <span className="leave-badge">{waiting.length} waiting</span>}
       </h2>
       {waiting.length === 0 ? (
@@ -244,7 +249,6 @@ function Who({ request }: { request: LeaveRequest }) {
     <span className="leave-who">
       <Avatar value={request.student?.avatar ?? ""} size="xs" />
       <strong>{request.student?.name}</strong>
-      <span className="small muted">{request.student?.className}</span>
     </span>
   );
 }

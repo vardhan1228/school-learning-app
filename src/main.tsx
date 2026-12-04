@@ -12,6 +12,10 @@ try {
   // Private mode: the reload guard just stays off.
 }
 
+// Inside the phone app (mobile/, a Flutter web view: its user agent ends "VinsSparkApp/1.0"), for
+// what a web view can't do, like printing.
+if (/\bVinsSparkApp\//.test(navigator.userAgent)) document.documentElement.classList.add("in-app");
+
 // Tilt: with a mouse, clickable cards lean toward the pointer.
 if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
   document.addEventListener(

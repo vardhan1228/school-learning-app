@@ -348,7 +348,7 @@ export function ParentHome() {
                 </div>
               </dl>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
+            <button type="button" className="btn btn-ghost btn-sm no-print no-app" onClick={() => window.print()}>
               Print report
             </button>
           </header>
