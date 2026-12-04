@@ -1,5 +1,5 @@
 // The student's home, the Learn tab, across the whole screen (redesigned 2026-12-04): everything to
-// do (lessons, Talk to Tara, games and the rest) in a menu attached to the left edge of the screen,
+// do (lessons, games and the rest) in a menu attached to the left edge of the screen,
 // like the Overview's; Tara's hello with today's lessons as a strip across the top; the child's
 // own card with their photo, level and progress, and their units, in the middle; their badges on
 // the right. On phones the menu is a row of buttons under the top bar and the rest is one column.
@@ -124,7 +124,6 @@ export function StudentHome() {
   // each with a symbol in its own soft colour. Phonics is for LKG and UKG.
   const services: { to: string; name: string; note: string; icon: IconName; tone: string }[] = [
     { to: "/lessons", name: "Lessons", note: now ? `${set.length} ready for you` : "All done!", icon: "cap", tone: "orange" },
-    { to: "/studio/talk", name: "Talk to Tara", note: "Chat in English", icon: "chat", tone: "blue" },
     ...(little ? [{ to: "/studio/phonics", name: "Phonics", note: "ABC and 123", icon: "sound" as const, tone: "teal" }] : []),
     { to: "/maths", name: "Maths games", note: "Sums and listening", icon: "maths", tone: "green" },
     { to: "/studio/draw", name: "Drawing", note: "Tara guesses it", icon: "pencil", tone: "purple" },
