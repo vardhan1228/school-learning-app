@@ -6,20 +6,10 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import { Link } from "../router";
 import { useApp } from "../state";
-import { KINDS } from "../stats";
-import type { Activity, Kind, Period } from "../types";
-import { BackLink, ErrorBox, Page, Stars } from "./ui";
+import { KIND_TONE, KINDS } from "../stats";
+import type { Activity, Period } from "../types";
+import { BackLink, ErrorBox, Page, Ring, Stars } from "./ui";
 
-const KIND_TONE: Record<Kind, string> = {
-  quiz: "orange",
-  listen: "blue",
-  words: "purple",
-  repeat: "teal",
-  roleplay: "pink",
-  speak: "green",
-  present: "red",
-  checklist: "yellow",
-};
 // Where each stone sits across the trail (-1 is far left, 1 far right): a gentle wave.
 const WAVE = [-0.9, -0.3, 0.35, 0.9, 0.35, -0.3];
 // How far the wave swings, as a percentage of the trail's width (the CSS uses the same).
@@ -37,24 +27,6 @@ function TrailLink({ from, to, walked }: { from: number; to: number; walked: boo
     <svg className={walked ? "trail walked" : "trail"} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
       <path d={`M ${a} 0 C ${a} 55, ${b} 45, ${b} 100`} vectorEffect="non-scaling-stroke" />
     </svg>
-  );
-}
-
-function Ring({ value, label }: { value: number; label: string }) {
-  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
-  const r = 42;
-  const around = 2 * Math.PI * r;
-  return (
-    <div className="path-ring" role="img" aria-label={label}>
-      <svg viewBox="0 0 100 100" aria-hidden>
-        <circle cx="50" cy="50" r={r} className="path-ring-track" />
-        <circle cx="50" cy="50" r={r} className="path-ring-fill" strokeDasharray={`${(around * pct) / 100} ${around}`} />
-      </svg>
-      <span>
-        <strong>{pct}%</strong>
-        <small>done</small>
-      </span>
-    </div>
   );
 }
 

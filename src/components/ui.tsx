@@ -497,6 +497,27 @@ function SideBar({ items }: { items: NavItem[] }) {
   );
 }
 
+// A ring that fills to a percentage, with the number in the middle (the lesson path's header and
+// the Learn page's units). `small` is the units' size.
+export function Ring({ value, label, small }: { value: number; label: string; small?: boolean }) {
+  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  const r = 42;
+  const around = 2 * Math.PI * r;
+  return (
+    <div className={small ? "path-ring small" : "path-ring"} role="img" aria-label={label}>
+      <svg viewBox="0 0 100 100" aria-hidden>
+        <circle cx="50" cy="50" r={r} className="path-ring-track" />
+        {/* Nothing at 0%: a round line end would still draw a dot. */}
+        {pct > 0 && <circle cx="50" cy="50" r={r} className="path-ring-fill" strokeDasharray={`${(around * pct) / 100} ${around}`} />}
+      </svg>
+      <span>
+        <strong>{pct}%</strong>
+        {!small && <small>done</small>}
+      </span>
+    </div>
+  );
+}
+
 export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return <main className={wide ? "page page-wide" : "page"}>{children}</main>;
 }

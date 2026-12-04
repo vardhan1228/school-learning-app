@@ -6766,8 +6766,10 @@ button.quick {
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.2s var(--bounce);
 }
-.tara-talk:hover {
-  transform: rotate(-3deg) scale(1.03);
+@media (hover: hover) and (pointer: fine) {
+  .tara-talk:hover {
+    transform: rotate(-3deg) scale(1.03);
+  }
 }
 .tara-talk:active {
   transform: scale(0.95);
@@ -6807,33 +6809,6 @@ button.quick {
   font-size: 0.9rem;
   font-weight: 800;
   color: var(--muted);
-}
-.hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.hero-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  border: 2px solid;
-  background: #fff;
-  font-weight: 900;
-}
-.hero-chip.sun {
-  border-color: #ffd968;
-  color: #a86f00;
-}
-.hero-chip.red {
-  border-color: #ffb3b5;
-  color: #d1343a;
-}
-.hero-chip.purple {
-  border-color: #d8c6ff;
-  color: var(--primary-strong);
 }
 .kid-hero-me {
   display: grid;
@@ -6916,11 +6891,13 @@ button.quick {
   filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.18));
   transition: transform 0.3s var(--bounce);
 }
-.play-tile:hover {
-  transform: translateY(-4px) rotate(-1.5deg);
-}
-.play-tile:hover .play-emoji {
-  transform: scale(1.12) rotate(6deg);
+@media (hover: hover) and (pointer: fine) {
+  .play-tile:hover {
+    transform: translateY(-4px) rotate(-1.5deg);
+  }
+  .play-tile:hover .play-emoji {
+    transform: scale(1.12) rotate(6deg);
+  }
 }
 .play-tile:active {
   transform: translateY(5px);
@@ -6952,59 +6929,6 @@ button.quick {
     opacity: 0;
     transform: translateY(14px) scale(0.94);
   }
-}
-.play-grid + .up-next {
-  margin-top: 30px;
-}
-.up-next h2 {
-  color: var(--orange-side);
-}
-.my-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-around;
-  gap: 20px;
-}
-.progress-side {
-  flex: 1;
-  min-width: 240px;
-  max-width: 380px;
-}
-.progress-side .week-dots {
-  margin-bottom: 14px;
-}
-/* Units cycle through the toy colours. */
-.unit-grid > :nth-child(4n + 1) {
-  --tile: var(--blue);
-}
-.unit-grid > :nth-child(4n + 2) {
-  --tile: var(--pink);
-}
-.unit-grid > :nth-child(4n + 3) {
-  --tile: var(--green);
-}
-.unit-grid > :nth-child(4n + 4) {
-  --tile: var(--orange);
-}
-.unit-card {
-  border: 3px solid color-mix(in srgb, var(--tile, var(--purple)) 30%, #fff);
-  box-shadow: 0 6px 0 color-mix(in srgb, var(--tile, var(--purple)) 30%, #fff);
-}
-.unit-card .unit-emoji {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: 8px;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--tile, var(--purple)) 16%, #fff);
-}
-.unit-card h3 {
-  font-size: 1.35rem;
-}
-.unit-card .bar span {
-  background: var(--tile, var(--primary));
 }
 .badge {
   border-radius: 22px;
@@ -7449,14 +7373,6 @@ textarea:focus {
   .tap-hint {
     margin: 0;
   }
-  .hero-chips {
-    justify-content: center;
-    gap: 6px;
-  }
-  .hero-chip {
-    padding: 3px 9px;
-    font-size: 0.82rem;
-  }
   /* Tara stands above the bubble here, so its tail points up at her. */
   .kid-hero-text .bubble::before {
     left: 50%;
@@ -7640,4 +7556,758 @@ a.card:active {
 }
 .mic-tip svg {
   flex: none;
+}
+
+/* ---- Learn page (StudentHome; redone 2026-12-04, when the user asked for a "very advance and
+   super" Learn page with the best animation and motion) ----
+   Opening the page: the sections rise in turn (.page > *), the cards in each pop in one after
+   another (tile-pop), numbers count up (CountUp), and bars and rings fill. After that only a few
+   small things keep moving: the next lesson's ring, the Start button's shine and the streak's
+   flame. Hover lifts only under a mouse; reduced motion ("Motion and light") cuts it all short. */
+.kid-hero-text .bubble {
+  transform-origin: left center;
+  animation: bubble-in 0.45s var(--ease-out) 0.12s backwards;
+}
+@media (max-width: 640px) {
+  .kid-hero-text .bubble {
+    transform-origin: center top;
+  }
+}
+
+/* Today's lessons: a big purple card with the next lesson, the set's lessons as little blocks and
+   a chunky Start button. */
+.learn-mission {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 22px;
+  margin-top: 18px;
+  padding: 22px 26px;
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 10% 0%, rgb(255 255 255 / 0.3), transparent 45%),
+    linear-gradient(120deg, var(--primary) 0%, #a855f7 55%, var(--pink) 100%);
+  box-shadow:
+    0 7px 0 var(--primary-deep),
+    0 24px 36px -20px rgb(91 33 182 / 0.75);
+  color: #fff;
+  overflow: hidden;
+  isolation: isolate;
+}
+.learn-mission.done {
+  background:
+    radial-gradient(circle at 10% 0%, rgb(255 255 255 / 0.3), transparent 45%),
+    linear-gradient(120deg, var(--green) 0%, var(--teal) 100%);
+  box-shadow:
+    0 7px 0 var(--green-side),
+    0 24px 36px -20px rgb(22 138 57 / 0.7);
+}
+.learn-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.learn-sparkles span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  animation: learn-twinkle 3.4s ease-in-out infinite;
+}
+.learn-sparkles span:nth-child(1) {
+  top: 14%;
+  left: 38%;
+}
+.learn-sparkles span:nth-child(2) {
+  top: 70%;
+  left: 52%;
+  width: 11px;
+  height: 11px;
+  animation-delay: 0.6s;
+}
+.learn-sparkles span:nth-child(3) {
+  top: 22%;
+  left: 66%;
+  width: 20px;
+  height: 20px;
+  animation-delay: 1.2s;
+}
+.learn-sparkles span:nth-child(4) {
+  top: 78%;
+  left: 18%;
+  width: 12px;
+  height: 12px;
+  animation-delay: 1.8s;
+}
+.learn-sparkles span:nth-child(5) {
+  top: 10%;
+  left: 88%;
+  width: 13px;
+  height: 13px;
+  animation-delay: 2.3s;
+}
+.learn-sparkles span:nth-child(6) {
+  top: 64%;
+  left: 92%;
+  animation-delay: 2.9s;
+}
+@keyframes learn-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1) rotate(45deg);
+  }
+}
+.learn-mission-icon {
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 28px;
+  border: 4px solid rgb(255 255 255 / 0.9);
+  background: var(--tile);
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.14);
+  font-size: 2.8rem;
+  animation: tile-pop 0.5s var(--bounce) 0.15s backwards;
+}
+.learn-mission-text {
+  min-width: 0;
+}
+.learn-mission-eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+.learn-mission h2 {
+  margin: 2px 0 4px;
+  color: #fff;
+  font-size: clamp(1.4rem, 3vw, 1.95rem);
+  line-height: 1.1;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.15);
+}
+.learn-mission-where {
+  margin: 0;
+  font-weight: 800;
+  opacity: 0.92;
+}
+.learn-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.learn-set li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 2px solid rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.2);
+  font-size: 1.2rem;
+  animation: tile-pop 0.4s var(--bounce) backwards;
+}
+.learn-set li.now {
+  border-color: #fff;
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.15);
+}
+/* The lesson that's next sends out a ring now and then. */
+.learn-set li.now::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  opacity: 0;
+  animation: learn-ring 2s var(--ease-out) 1s infinite;
+}
+@keyframes learn-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+.learn-go {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 26px;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--primary-strong);
+  font-family: var(--heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow:
+    0 6px 0 #e3d6ff,
+    0 14px 22px -12px rgb(42 34 84 / 0.55);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.16s var(--ease-out),
+    box-shadow 0.16s var(--ease-out);
+}
+.learn-mission.done .learn-go {
+  color: var(--green-side);
+  box-shadow:
+    0 6px 0 #c9f0d5,
+    0 14px 22px -12px rgb(42 34 84 / 0.55);
+}
+/* A shine slides across the Start button every few seconds. */
+.learn-go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(124 58 237 / 0.2) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: learn-shine 3.6s var(--ease-out) 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes learn-shine {
+  35%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+.learn-go > span:last-child {
+  transition: transform 0.2s var(--ease-out);
+}
+.learn-go:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #e3d6ff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .learn-go:hover {
+    transform: translateY(-2px);
+  }
+  .learn-go:hover > span:last-child {
+    transform: translateX(4px);
+  }
+}
+@media (max-width: 720px) {
+  .learn-mission {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 20px 18px;
+  }
+  .learn-mission-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 22px;
+    font-size: 2.1rem;
+  }
+  .learn-go {
+    grid-column: 1 / -1;
+  }
+  .learn-set li {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    font-size: 1rem;
+  }
+}
+
+/* My progress: four little cards. */
+.learn-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.learn-stat {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 18px 16px;
+  border-radius: 24px;
+  background: #fff;
+  border: 2px solid var(--line);
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--tile) 35%, #fff),
+    0 18px 30px -24px rgb(42 34 84 / 0.45);
+  animation: tile-pop 0.45s var(--bounce) backwards;
+}
+.learn-stat:nth-child(2) {
+  animation-delay: 60ms;
+}
+.learn-stat:nth-child(3) {
+  animation-delay: 120ms;
+}
+.learn-stat:nth-child(4) {
+  animation-delay: 180ms;
+}
+.learn-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--tile) 18%, #fff);
+  font-size: 1.5rem;
+}
+.learn-stat-icon > span {
+  display: block;
+}
+/* The star turns once as the card arrives; a streak's flame keeps flickering. */
+.learn-stat-icon .spin {
+  animation: learn-spin 0.8s var(--bounce) 0.4s backwards;
+}
+@keyframes learn-spin {
+  from {
+    opacity: 0;
+    transform: rotate(-180deg) scale(0.6);
+  }
+}
+.learn-stat-icon .flame {
+  transform-origin: 50% 85%;
+  animation: learn-flame 1.4s ease-in-out infinite;
+}
+@keyframes learn-flame {
+  0%,
+  100% {
+    transform: rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.1);
+  }
+}
+.learn-stat-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--heading);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.learn-stat-num small {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.learn-stat-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.learn-days {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.learn-days span {
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  max-width: 32px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 900;
+  animation: tile-pop 0.35s var(--bounce) backwards;
+}
+.learn-days span.on {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--red-side);
+}
+.learn-days span.today {
+  outline: 3px solid var(--yellow);
+  outline-offset: 1px;
+}
+@media (max-width: 860px) {
+  /* Two across, with the streak's seven days and the level on full rows. */
+  .learn-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+  .learn-stat.tone-red,
+  .learn-stat.tone-purple {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  :is(.learn-stat.tone-red, .learn-stat.tone-purple) > * {
+    grid-column: 2;
+  }
+  :is(.learn-stat.tone-red, .learn-stat.tone-purple) > .learn-stat-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 20px;
+    font-size: 1.9rem;
+  }
+  .learn-days {
+    justify-content: flex-start;
+  }
+}
+
+/* A bar that fills as the page opens: its width is set, and it slides in from the left. */
+.learn-fill {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.learn-fill > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tile, var(--primary));
+  animation: learn-fill 1s var(--ease-out) 0.35s backwards;
+}
+@keyframes learn-fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.learn-fill.shimmer > span {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--purple), var(--pink));
+}
+.learn-fill.shimmer > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  transform: translateX(-100%);
+  animation: learn-shimmer 1.6s linear 1.4s 3;
+}
+@keyframes learn-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* My lessons: a card per unit, with its weeks, a ring and where to go. */
+.learn-units {
+  display: grid;
+  gap: 18px;
+}
+.learn-unit {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "emoji text ring"
+    "emoji text go";
+  align-items: center;
+  gap: 8px 18px;
+  padding: 20px 22px;
+  border-radius: 26px;
+  background: #fff;
+  border: 3px solid color-mix(in srgb, var(--tile) 28%, #fff);
+  box-shadow:
+    0 6px 0 color-mix(in srgb, var(--tile) 28%, #fff),
+    0 20px 30px -26px rgb(42 34 84 / 0.5);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: tile-pop 0.45s var(--bounce) backwards;
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+.learn-unit:nth-child(2) {
+  animation-delay: 70ms;
+}
+.learn-unit:nth-child(n + 3) {
+  animation-delay: 140ms;
+}
+.learn-unit.here {
+  border-color: var(--tile);
+  box-shadow:
+    0 6px 0 var(--tile-side),
+    0 0 0 6px color-mix(in srgb, var(--tile) 16%, transparent),
+    0 24px 34px -24px rgb(42 34 84 / 0.5);
+}
+.learn-unit-here {
+  position: absolute;
+  top: -14px;
+  left: 22px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--tile);
+  box-shadow: 0 2px 0 var(--tile-side);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.learn-unit-emoji {
+  grid-area: emoji;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tile) 16%, #fff);
+  font-size: 2.6rem;
+  transition: transform 0.3s var(--bounce);
+}
+.learn-unit-text {
+  grid-area: text;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.learn-unit-text .eyebrow {
+  margin: 0;
+  color: var(--tile-side);
+}
+.learn-unit-text strong {
+  font-family: var(--heading);
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+.learn-unit-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.learn-unit-weeks span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.learn-unit-weeks span.going {
+  background: color-mix(in srgb, var(--tile) 16%, #fff);
+  color: var(--tile-side);
+}
+.learn-unit-weeks span.won {
+  background: var(--green);
+  color: #fff;
+}
+.learn-unit .path-ring {
+  grid-area: ring;
+  justify-self: center;
+}
+.path-ring.small {
+  width: 66px;
+  height: 66px;
+}
+.path-ring.small strong {
+  font-size: 1.05rem;
+}
+.learn-unit .path-ring-fill {
+  stroke: var(--tile);
+  animation: learn-ring-draw 1s var(--ease-out) 0.4s backwards;
+}
+@keyframes learn-ring-draw {
+  from {
+    stroke-dasharray: 0 264;
+  }
+}
+.learn-unit-go {
+  grid-area: go;
+  justify-self: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--tile);
+  box-shadow: 0 3px 0 var(--tile-side);
+  color: #fff;
+  font-family: var(--heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.learn-unit:active {
+  transform: translateY(4px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .learn-unit:hover {
+    transform: translateY(-3px);
+  }
+  .learn-unit:hover .learn-unit-emoji {
+    transform: rotate(-8deg) scale(1.08);
+  }
+}
+/* On a phone the ring sits by the button, so the weeks get the card's width. */
+@media (max-width: 560px) {
+  .learn-unit {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "emoji text"
+      "ring go";
+    gap: 12px 14px;
+    padding: 20px 16px 16px;
+  }
+  .learn-unit-emoji {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    font-size: 1.9rem;
+    align-self: start;
+    justify-self: center;
+  }
+  .learn-unit-weeks span {
+    padding: 3px 8px;
+    font-size: 0.75rem;
+  }
+  .learn-unit-text strong {
+    font-size: 1.2rem;
+  }
+  .learn-unit-go {
+    justify-self: stretch;
+    text-align: center;
+  }
+}
+
+/* My badges: the ones won shine gold, the next few to win wait in grey. */
+.learn-badges {
+  padding: 20px;
+  border-radius: 28px;
+  background: #fff;
+  border: 2px solid var(--line);
+  box-shadow:
+    0 4px 0 var(--line-strong),
+    0 18px 32px -24px rgb(42 34 84 / 0.4);
+}
+.learn-badges-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.learn-badges-head p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 800;
+}
+.learn-badges-head strong {
+  color: var(--text);
+  font-family: var(--heading);
+  font-size: 1.6rem;
+}
+.learn-badges-head .learn-fill {
+  --tile: var(--yellow);
+  flex: 1;
+  min-width: 160px;
+}
+.learn-badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.learn-badge {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 10px 14px;
+  border-radius: 22px;
+  border: 2px dashed var(--line-strong);
+  background: var(--surface-2);
+  text-align: center;
+  overflow: hidden;
+  animation: tile-pop 0.4s var(--bounce) backwards;
+}
+.learn-badge strong {
+  font-family: var(--heading);
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.learn-badge:not(.won) strong {
+  color: var(--muted);
+}
+.learn-badge-emoji {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 2rem;
+  transition: transform 0.25s var(--bounce);
+}
+.learn-badge:not(.won) .learn-badge-emoji {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.learn-badge-lock {
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 14px);
+  font-size: 1.05rem;
+}
+.learn-badge.won {
+  border: 2px solid var(--yellow);
+  background: linear-gradient(160deg, #fff8dc, #ffe69c);
+  box-shadow: 0 4px 0 var(--yellow-side);
+}
+.learn-badge.won .learn-badge-emoji {
+  box-shadow: 0 0 0 4px rgb(255 194 26 / 0.35);
+}
+/* A gleam runs across each won badge once. */
+.learn-badge.won::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.75) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: learn-gleam 1.1s var(--ease-out) 0.8s backwards;
+  pointer-events: none;
+}
+@keyframes learn-gleam {
+  to {
+    transform: translateX(120%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .learn-badge.won:hover .learn-badge-emoji {
+    transform: rotate(-10deg) scale(1.1);
+  }
+}
+.learn-badges-more {
+  display: flex;
+  margin: 16px auto 0;
+}
+@media (max-width: 560px) {
+  .learn-badges {
+    padding: 16px 12px;
+  }
+  .learn-badge-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }

@@ -13,6 +13,17 @@ export const KINDS: Record<Kind, { emoji: string; label: string }> = {
   present: { emoji: "🎤", label: "Present" },
   checklist: { emoji: "✅", label: "Skills check" },
 };
+// Each activity type's toy colour (a .tone-* class), on the lesson path and the Learn page.
+export const KIND_TONE: Record<Kind, string> = {
+  quiz: "orange",
+  listen: "blue",
+  words: "purple",
+  repeat: "teal",
+  roleplay: "pink",
+  speak: "green",
+  present: "red",
+  checklist: "yellow",
+};
 
 export function allActivities(course: Course): Located[] {
   const out: Located[] = [];
