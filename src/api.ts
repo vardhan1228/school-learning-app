@@ -15,6 +15,7 @@ import type {
   GameKind,
   GameRecord,
   GameState,
+  LeaveRequest,
   MarkEntry,
   MathsBest,
   MathsRecord,
@@ -127,6 +128,11 @@ export const api = {
   // With the teacher's date and time zone, so "today" is their today.
   classes: () =>
     call<{ classes: ClassSummary[]; drawings: ClassDrawing[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}&tz=${new Date().getTimezoneOffset()}`),
+  leave: () => call<{ requests: LeaveRequest[] }>("leave"),
+  askLeave: (from: string, to: string, reason: string) => post<{ requests: LeaveRequest[] }>("leave", { from, to, reason }),
+  cancelLeave: (id: string) => post<{ requests: LeaveRequest[] }>(`leave/${encodeURIComponent(id)}/cancel`, {}),
+  decideLeave: (id: string, status: "approved" | "rejected", note: string) =>
+    post<{ requests: LeaveRequest[] }>(`leave/${encodeURIComponent(id)}/decide`, { status, note }),
   saveNote: (classId: string, day: string, text: string) => post<{ ok: true; text: string }>(`classes/${encodeURIComponent(classId)}/note`, { day, text }),
   createClass: (name: string) => post<{ class: ClassSummary }>("classes", { name }),
   classDetail: (id: string) => call<ClassDetail>(`classes/${encodeURIComponent(id)}?day=${new Date().toLocaleDateString("en-CA")}`),

@@ -9948,3 +9948,170 @@ a.card:active {
 .home-menu .home-bubble {
   font: 400 0.92rem/1.4 var(--ui-font);
 }
+
+/* ---- Leave requests (Leave.tsx; 2026-12-04): the parent's form and list in the Overview, and the
+   teacher's card on the dashboard, where rejecting asks twice. ---- */
+.leave-form textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--field, #fff);
+  font: inherit;
+  font-weight: 600;
+  resize: vertical;
+}
+.leave-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.leave-days .field {
+  margin-bottom: 4px;
+}
+.leave-count {
+  margin: 0 0 12px;
+}
+.leave-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: #15803d;
+  font-weight: 700;
+}
+.leave-sent .icon {
+  width: 18px;
+  height: 18px;
+}
+.leave-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.leave-item {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-left-width: 6px;
+  border-radius: 16px;
+  background: #fff;
+}
+.leave-item p {
+  margin: 0;
+}
+.leave-item.is-pending {
+  border-left-color: #f2b544;
+}
+.leave-item.is-approved {
+  border-left-color: #3fb46b;
+}
+.leave-item.is-rejected {
+  border-left-color: #e0606a;
+}
+.leave-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  width: 100%;
+}
+.leave-status {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.leave-status.is-pending {
+  background: #fff3d6;
+  color: #92590a;
+}
+.leave-status.is-approved {
+  background: #e2f6e9;
+  color: #17723c;
+}
+.leave-status.is-rejected {
+  background: #fde6e8;
+  color: #b4232f;
+}
+.leave-reason {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.leave-note {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f3f0fb;
+  overflow-wrap: anywhere;
+}
+.leave-note span {
+  font-weight: 800;
+}
+.leave-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.leave-when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.leave-when .icon,
+.leave-card h2 .icon {
+  width: 20px;
+  height: 20px;
+}
+.leave-card h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leave-badge {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #92590a;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.leave-note-input {
+  min-height: 44px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.leave-actions,
+.leave-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.leave-reject {
+  color: #b4232f;
+}
+.leave-confirm {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fde6e8;
+}
+.leave-confirm p {
+  flex: 1 1 100%;
+  color: #8f1d27;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .leave-days {
+    grid-template-columns: 1fr;
+  }
+}

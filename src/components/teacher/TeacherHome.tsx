@@ -1,6 +1,7 @@
 // A teacher's dashboard: today across all their classes (students, attendance, who practised in
 // the app, latest exam averages); for one class, today's note to parents with the newest drawings
-// from AI Studio, quick actions, and today's attendance as a row of faces; then every class.
+// from AI Studio, quick actions, and today's attendance as a row of faces; parents' leave requests
+// to approve or reject; then every class.
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 
 import { api } from "../../api";
@@ -8,6 +9,7 @@ import { Link } from "../../router";
 import { useApp } from "../../state";
 import type { ClassDrawing, ClassSummary } from "../../types";
 import { Bar, ErrorBox, Icon, Page, Spinner } from "../ui";
+import { TeacherLeave } from "../Leave";
 import { ClassRoll } from "./ClassRoll";
 import { lastClass, rememberClass } from "./OpenClass";
 
@@ -102,9 +104,14 @@ export function TeacherHome() {
         <div>
           <p className="eyebrow">{today}</p>
           <h1>
-            {greeting()}, {callName(user.name)} <span className="wave" aria-hidden>💜</span>
+            {greeting()}, {callName(user.name)}{" "}
+            <span className="wave" aria-hidden>
+              💜
+            </span>
           </h1>
-          <p className="muted">{classes ? `${list.length} ${list.length === 1 ? "class" : "classes"} · ${students} ${students === 1 ? "student" : "students"}` : " "}</p>
+          <p className="muted">
+            {classes ? `${list.length} ${list.length === 1 ? "class" : "classes"} · ${students} ${students === 1 ? "student" : "students"}` : " "}
+          </p>
         </div>
         {!adding && list.length > 0 && (
           <button className="btn btn-primary" onClick={() => setAdding(true)}>
@@ -163,7 +170,14 @@ export function TeacherHome() {
               {list.length > 1 && (
                 <div className="roll-tabs dash-class-tabs" role="tablist" aria-label="Class">
                   {list.map((c) => (
-                    <button key={c.id} type="button" role="tab" aria-selected={c.id === cls.id} className={c.id === cls.id ? "on" : ""} onClick={() => pick(c.id)}>
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={c.id === cls.id}
+                      className={c.id === cls.id ? "on" : ""}
+                      onClick={() => pick(c.id)}
+                    >
                       {c.name}
                     </button>
                   ))}
@@ -215,6 +229,8 @@ export function TeacherHome() {
               {cls.students > 0 && <ClassRoll key={cls.id} classId={cls.id} />}
             </>
           )}
+
+          <TeacherLeave />
 
           {list.length > 0 && (
             <section className="dash-classes">

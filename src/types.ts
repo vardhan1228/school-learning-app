@@ -137,7 +137,18 @@ export type GameState = {
 };
 
 // A finished game.
-export type GameRecord = { id: string; game: GameKind; answer: string; image: string; won: boolean; turns: number; title: string; story: StoryLine[]; talked: Talked[]; at: string };
+export type GameRecord = {
+  id: string;
+  game: GameKind;
+  answer: string;
+  image: string;
+  won: boolean;
+  turns: number;
+  title: string;
+  story: StoryLine[];
+  talked: Talked[];
+  at: string;
+};
 
 // A student account a teacher just made. The password is only ever shown this once.
 export type NewAccount = { id: string; name: string; login: string; password: string; avatar: string; parentPhone: string };
@@ -201,7 +212,12 @@ export type ExamDetail = {
   students: { id: string; name: string; login: string; avatar: string }[];
   marks: MarkEntry[];
 };
-export type StudentExam = { id: string; name: string; heldOn: string | null; subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[] };
+export type StudentExam = {
+  id: string;
+  name: string;
+  heldOn: string | null;
+  subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[];
+};
 
 export type ClassDetail = {
   class: { id: string; name: string; code: string };
@@ -231,6 +247,21 @@ export type StudentDetail = StudentActivity & {
   marks: StudentExam[];
   summary: { stars: number; done: number; lastActive: string | null };
   student: { id: string; name: string; login: string; avatar: string; parentPhone: string; classId: string; className: string };
+};
+
+// A parent's request for their child to be away from school, and the teacher's answer. A teacher
+// also gets the child it's for.
+export type LeaveStatus = "pending" | "approved" | "rejected";
+export type LeaveRequest = {
+  id: string;
+  from: string;
+  to: string;
+  reason: string;
+  status: LeaveStatus;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  student?: { id: string; name: string; avatar: string; className: string };
 };
 
 export type ParentView = StudentActivity & {

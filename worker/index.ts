@@ -8,6 +8,8 @@
 //   GET|POST /api/classes/:id/attendance   a month's register (?month=YYYY-MM) | mark a day present or absent
 //   POST /api/classes/:id/holiday    make a day a holiday for the class, or a school day again
 //   POST /api/classes/:id/note       the teacher's note to parents for a day ("Today's update")
+//   GET|POST /api/leave   leave requests (a parent's, or a teacher's classes') | a parent asks for leave
+//   POST /api/leave/:id/cancel   the parent takes back a waiting one   POST /api/leave/:id/decide   the teacher answers
 //   GET|POST /api/classes/:id/exams        a class's exams | a new exam with its subjects and maximum marks
 //   GET|POST /api/exams/:id   an exam's marks sheet | change its name, date and subjects
 //   POST /api/exams/:id/marks   save marks (or AB for absent)      POST /api/exams/:id/delete
@@ -35,6 +37,7 @@ import { HttpError, json, type Env } from "./http";
 import { course, progress, saveAttempt } from "./learn";
 import { createExam, deleteExam, examDetail, listExams, saveMarks, updateExam } from "./marks";
 import { listMaths, saveMaths } from "./maths";
+import { askLeave, cancelLeave, decideLeave, listLeave } from "./leave";
 import { parentHome } from "./parent";
 import { bookPage, gameImage, getGame, keepPicture, listGames, playGame, startGame } from "./games";
 import { deleteDrawing, drawingImage, saveDrawing, saveTyping, studio, talk } from "./studio";
@@ -127,6 +130,14 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return deleteDrawing(env, await requireUser(request, env), id);
     case "GET parent":
       return parentHome(env, await requireUser(request, env, "parent"));
+    case "GET leave":
+      return listLeave(env, await requireUser(request, env));
+    case "POST leave":
+      return askLeave(request, env, await requireUser(request, env, "parent"));
+    case "POST leave/:id/cancel":
+      return cancelLeave(env, await requireUser(request, env, "parent"), id);
+    case "POST leave/:id/decide":
+      return decideLeave(request, env, await requireUser(request, env, "teacher"), id);
     case "GET classes":
       return listClasses(env, await requireUser(request, env, "teacher"), url);
     case "POST classes":

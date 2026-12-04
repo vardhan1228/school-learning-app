@@ -1,7 +1,7 @@
 // The parent's page, laid out as a progress report: a menu attached to the left edge of the screen,
 // from the top bar to the bottom (summary with the way in for the child and the headline figures,
-// the progress card, school attendance, app practice, skills, achievements, course units and recent
-// practice), and on the right the child's details and the section picked. On a phone the menu is a
+// the progress card, school attendance, leave requests to the teacher, app practice, skills,
+// achievements, course units and recent practice), and on the right the child's details and the section picked. On a phone the menu is a
 // row of buttons under the top bar.
 import { Fragment, useEffect, useState } from "react";
 
@@ -11,9 +11,10 @@ import { Link } from "../router";
 import { useApp } from "../state";
 import { allActivities, localDay, studentStats } from "../stats";
 import { downloadProgressCard } from "../progressCard";
-import type { Kind, ParentView, StudentExam, User } from "../types";
+import type { Kind, LeaveRequest, ParentView, StudentExam, User } from "../types";
 import { Avatar, hasPhoto, photoUrl } from "./Avatar";
 import { BadgeGrid } from "./Badges";
+import { leaveNote, ParentLeave } from "./Leave";
 import { StudentActivityView } from "./StudentActivity";
 import { Tara } from "./Tara";
 import { activeAt, Bar, ErrorBox, Icon, type IconName, Page, Spinner } from "./ui";
@@ -26,11 +27,12 @@ const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
   { name: "Understanding", about: "Quizzes and skills checks", kinds: ["quiz", "checklist"] },
 ];
 const CALENDAR_WEEKS = 4;
-type Section = "summary" | "card" | "attendance" | "practice" | "skills" | "badges" | "units" | "recent";
+type Section = "summary" | "card" | "attendance" | "leave" | "practice" | "skills" | "badges" | "units" | "recent";
 const SECTIONS: { id: Section; name: string; icon: IconName }[] = [
   { id: "summary", name: "Summary", icon: "home" },
   { id: "card", name: "Progress card", icon: "clipboard" },
   { id: "attendance", name: "School attendance", icon: "userCheck" },
+  { id: "leave", name: "Leave requests", icon: "calendar" },
   { id: "practice", name: "App practice", icon: "activity" },
   { id: "skills", name: "Skills", icon: "chart" },
   { id: "badges", name: "Achievements", icon: "award" },
@@ -75,6 +77,13 @@ export function ParentHome() {
     api.parent().then(setData, (e: Error) => setError(e.message));
   };
   useEffect(load, []);
+  const [leave, setLeave] = useState<LeaveRequest[] | null>(null);
+  useEffect(() => {
+    api.leave().then(
+      (r) => setLeave(r.requests),
+      () => setLeave([]),
+    );
+  }, []);
   const [tab, setTab] = useState<Section>(sectionFromHash);
   useEffect(() => {
     const back = () => setTab(sectionFromHash());
@@ -159,6 +168,7 @@ export function ParentHome() {
     summary: "At a glance",
     card: !data ? " " : data.marks.length ? `${data.marks.length} ${data.marks.length === 1 ? "exam" : "tests and exams"}` : "No exams yet",
     attendance: !data ? " " : data.attendance.length ? `${pct((presentDays / data.attendance.length) * 100)} present` : "Not marked yet",
+    leave: leaveNote(leave),
     practice: `${last7} of 7 days this week`,
     skills: `${skills.filter((sk) => sk.score !== null).length} of ${skills.length} started`,
     badges: `${earned.length} of ${s.badges.length} badges`,
@@ -341,6 +351,9 @@ export function ParentHome() {
           </div>
           <div {...pane("attendance")}>
             <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
+          </div>
+          <div {...pane("leave")}>
+            <ParentLeave requests={leave} onChange={setLeave} first={first} teacher={teacher} />
           </div>
           <div {...pane("practice")}>
             <section className="card">
