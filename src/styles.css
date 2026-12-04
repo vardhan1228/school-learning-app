@@ -9457,3 +9457,151 @@ a.card:active {
     animation: none;
   }
 }
+
+/* ---- Overview (ParentHome; 2026-12-04, the user asked for every option on the left side, each
+   opening on this page): the child's details across the top, a menu down the left with a 3D
+   picture and a short figure for each section, and the section picked on the right. On a phone the
+   menu is a row of buttons that scrolls sideways. Printing shows every section. ---- */
+.ov {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ov-nav {
+  position: sticky;
+  top: 90px;
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 5px 0 var(--line-strong),
+    0 22px 36px -28px rgb(42 34 84 / 0.4);
+}
+.ov-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.ov-link img {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.ov-link span {
+  display: grid;
+  min-width: 0;
+}
+.ov-link strong {
+  font: 800 0.98rem/1.2 var(--heading);
+}
+.ov-link small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ov-link.on {
+  border-color: #ddd4f6;
+  background: #f1ecff;
+}
+.ov-link.on strong {
+  color: #5a4ab3;
+}
+.ov-link:active {
+  transform: scale(0.98);
+}
+.ov-pane > .card,
+.ov-pane > .kpi-row {
+  margin: 0 0 16px;
+}
+.ov-pane > :first-child,
+.ov-pane > :first-child > :first-child {
+  margin-top: 0;
+}
+.ov-pane {
+  animation: page-rise 0.24s var(--ease-out) backwards;
+}
+.ov-pane h2 {
+  font-size: 1.2rem;
+}
+.ov-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+.ov-pane .cal {
+  max-width: 520px;
+}
+/* The progress card has its own place in the menu, so it shows open with no Open button. */
+.ov-pane .progress-card-tab:disabled {
+  cursor: default;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ov-link:hover:not(.on) {
+    background: #f8f6fe;
+  }
+}
+@media (max-width: 900px) {
+  .ov {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ov-nav {
+    position: static;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px;
+    border-radius: 20px;
+    scrollbar-width: none;
+  }
+  .ov-link {
+    flex-shrink: 0;
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+  }
+  .ov-link img {
+    width: 30px;
+    height: 30px;
+  }
+  .ov-link small {
+    display: none;
+  }
+  .ov-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .ov {
+    display: block;
+  }
+  .ov-pane[hidden] {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-pane {
+    animation: none;
+  }
+}

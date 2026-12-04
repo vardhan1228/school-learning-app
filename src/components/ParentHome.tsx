@@ -1,12 +1,14 @@
-// The parent's page, laid out as a progress report: headline figures, the progress card (exam
-// marks), school attendance, app practice, skills, achievements and course units, then everything
-// the child did. Above it, the way in for the child: they learn from the parent's sign-in.
+// The parent's page, laid out as a progress report: the child's details across the top, then a menu
+// down the left (summary with the way in for the child and the headline figures, the progress card,
+// school attendance, app practice, skills, achievements, course units and recent practice), and the
+// section picked open on the right. On a phone the menu is a row of buttons above it.
 import { Fragment, useEffect, useState } from "react";
 
 import { api } from "../api";
 import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
 import { Link } from "../router";
 import { useApp } from "../state";
+import { PICS, type Pic } from "../pictures";
 import { allActivities, localDay, studentStats } from "../stats";
 import { downloadProgressCard } from "../progressCard";
 import type { Kind, ParentView, StudentExam, User } from "../types";
@@ -23,6 +25,18 @@ const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
   { name: "Understanding", about: "Quizzes and skills checks", kinds: ["quiz", "checklist"] },
 ];
 const CALENDAR_WEEKS = 4;
+type Section = "summary" | "card" | "attendance" | "practice" | "skills" | "badges" | "units" | "recent";
+const SECTIONS: { id: Section; name: string; pic: Pic }[] = [
+  { id: "summary", name: "Summary", pic: "rocket" },
+  { id: "card", name: "Progress card", pic: "graduate" },
+  { id: "attendance", name: "School attendance", pic: "checklist" },
+  { id: "practice", name: "App practice", pic: "flame" },
+  { id: "skills", name: "Skills", pic: "star" },
+  { id: "badges", name: "Achievements", pic: "trophy" },
+  { id: "units", name: "Course units", pic: "book" },
+  { id: "recent", name: "Recent practice", pic: "clock" },
+];
+const sectionFromHash = (): Section => SECTIONS.find((x) => `#${x.id}` === location.hash)?.id ?? "summary";
 
 const pct = (n: number) => `${Math.round(n)}%`;
 const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -37,6 +51,28 @@ export function ParentHome() {
     api.parent().then(setData, (e: Error) => setError(e.message));
   };
   useEffect(load, []);
+  const [tab, setTab] = useState<Section>(sectionFromHash);
+  useEffect(() => {
+    const back = () => setTab(sectionFromHash());
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  // On a phone the menu scrolls sideways: keep the open section's button in view.
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".ov-nav");
+    const on = nav?.querySelector<HTMLElement>(".ov-link.on");
+    if (!nav || !on || nav.scrollWidth <= nav.clientWidth) return;
+    const left = nav.scrollLeft + on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+    nav.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [tab]);
+  const open = (id: Section) => {
+    if (id === tab) return;
+    setTab(id);
+    history.pushState(history.state, "", id === "summary" ? location.pathname : `#${id}`);
+    // On a phone the menu is above the section: bring the section into view.
+    const top = document.querySelector(".ov-main")?.getBoundingClientRect().top ?? 0;
+    if (top < 0 || top > innerHeight * 0.6) document.querySelector(".ov-main")?.scrollIntoView({ block: "start" });
+  };
 
   const s = studentStats(course, progress, days, studio);
   const first = user.name.split(" ")[0];
@@ -84,8 +120,23 @@ export function ParentHome() {
       (i) => latestExam.subjects[i],
     );
 
+  // The report's sections, in a menu down the left (the user asked on 2026-12-04 for every option on
+  // the left side, each opening on this page). The one open is kept in the address (#attendance),
+  // so going back and reloading keep it; printing prints them all.
+  const notes: Record<Section, string> = {
+    summary: "At a glance",
+    card: !data ? " " : data.marks.length ? `${data.marks.length} ${data.marks.length === 1 ? "exam" : "tests and exams"}` : "No exams yet",
+    attendance: !data ? " " : data.attendance.length ? `${pct((presentDays / data.attendance.length) * 100)} present` : "Not marked yet",
+    practice: `${last7} of 7 days this week`,
+    skills: `${skills.filter((sk) => sk.score !== null).length} of ${skills.length} started`,
+    badges: `${earned.length} of ${s.badges.length} badges`,
+    units: `${s.done} of ${s.total} activities`,
+    recent: "The last 24 hours",
+  };
+  const pane = (id: Section) => ({ id: `ov-${id}`, className: "ov-pane", hidden: tab !== id });
+
   return (
-    <Page wide>
+    <Page full>
       <header className="card report-head">
         <div className="report-avatar">
           <Avatar value={user.avatar} size="lg" />
@@ -117,252 +168,296 @@ export function ParentHome() {
         </button>
       </header>
 
-      <section className="card kids-cta no-print">
-        <Tara size={92} className="kids-cta-tara" />
-        <div>
-          <h2>{first}'s turn to learn</h2>
-          <p className="muted">
-            Lessons, Talk with Tara, stories and games, right here on your sign-in. Everything {first} does is saved to {first}'s stars and shows up on this
-            page.
-          </p>
-        </div>
-        <Link to="/kids" className="btn btn-primary btn-lg">
-          Start learning <Icon name="arrow" />
-        </Link>
-      </section>
-
-      {note && (
-        <section className="card teacher-note">
-          <span className="teacher-note-icon" aria-hidden>
-            <Icon name="pencil" />
-          </span>
-          <div>
-            <h2>Note from {teacher ?? "the teacher"}</h2>
-            <p className="small muted">{dateLabel(new Date(`${note.day}T12:00:00`))}</p>
-            <p className="teacher-note-text">{note.text}</p>
-          </div>
-        </section>
-      )}
-
-      <section className="kpi-row" aria-label="Summary">
-        <div className="card kpi">
-          <span className="kpi-label">School attendance</span>
-          <strong className="kpi-value">{!data ? "…" : data.attendance.length ? pct((presentDays / data.attendance.length) * 100) : "—"}</strong>
-          <span className="kpi-sub">
-            {!data ? " " : data.attendance.length ? `${presentDays} present · ${data.attendance.length - presentDays} absent` : "Not marked yet"}
-          </span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-label">App lessons completed</span>
-          <strong className="kpi-value">{pct(s.total ? (s.done / s.total) * 100 : 0)}</strong>
-          <Bar value={s.total ? s.done / s.total : 0} label={`${s.done} of ${s.total} activities completed`} />
-          <span className="kpi-sub">
-            {s.done} of {s.total} activities
-          </span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-label">{latestExam ? latestExam.name : "Latest exam"}</span>
-          <strong className="kpi-value">
-            {latestResult?.pct != null ? (
-              <>
-                {fmt(Math.round(latestResult.pct * 10) / 10)}% <span className={`grade g-${latestResult.grade![0]}`}>{latestResult.grade}</span>
-              </>
-            ) : (
-              "—"
-            )}
-          </strong>
-          <span className="kpi-sub">{latestResult ? `${fmt(latestResult.total)} of ${latestResult.max} marks` : !data ? " " : "No exam marks yet"}</span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-label">App practice, last 7 days</span>
-          <strong className="kpi-value">
-            {last7} <small>of 7 days</small>
-          </strong>
-          <span className="kpi-sub">
-            Current streak: {s.streak} {s.streak === 1 ? "day" : "days"}
-          </span>
-        </div>
-      </section>
-
-      {data ? (
-        <ProgressCard
-          exams={data.marks}
-          user={user}
-          teacher={teacher}
-          attendance={
-            data.attendance.length
-              ? `${presentDays} of ${data.attendance.length} days (${pct((presentDays / data.attendance.length) * 100)})`
-              : "Not marked yet"
-          }
-          learning={[
-            ["Lessons done", `${s.done} of ${s.total}`],
-            ["Stars", String(s.stars)],
-            ["Level", String(s.level)],
-            ["Day streak", String(s.streak)],
-            ["Badges", String(earned.length)],
-          ]}
-        />
-      ) : (
-        <Spinner />
-      )}
-
-      <div className="report-grid">
-        <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
-
-        <section className="card">
-          <h2>App practice</h2>
-          <p className="muted small">
-            {calendarDays} {calendarDays === 1 ? "day" : "days"} of practice in the last {CALENDAR_WEEKS} weeks.
-          </p>
-          <div className="cal" role="img" aria-label={`Practised on ${calendarDays} of the last ${CALENDAR_WEEKS * 7} days`}>
-            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-              <span key={i} className="cal-head" aria-hidden>
-                {d}
+      <div className="ov">
+        <nav className="ov-nav no-print" aria-label="Report">
+          {SECTIONS.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              className={tab === x.id ? "ov-link on" : "ov-link"}
+              aria-current={tab === x.id ? "true" : undefined}
+              aria-controls={`ov-${x.id}`}
+              onClick={() => open(x.id)}
+            >
+              <img src={PICS[x.pic]} alt="" width={256} height={256} />
+              <span>
+                <strong>{x.name}</strong>
+                <small>{notes[x.id]}</small>
               </span>
-            ))}
-            {calendar.map((c) => (
-              <span
-                key={c.key}
-                className={`cal-day${c.on ? " on" : ""}${c.today ? " today" : ""}${c.future ? " future" : ""}`}
-                title={c.future ? undefined : `${dateLabel(c.date)}: ${c.on ? "practised" : "no practice"}`}
-              >
-                {c.date.getDate()}
-              </span>
-            ))}
-          </div>
-          <div className="cal-legend small muted">
-            <span>
-              <i className="cal-swatch on" /> Practised
-            </span>
-            <span>
-              <i className="cal-swatch" /> No practice
-            </span>
-          </div>
-          <h3 className="report-sub">AI Studio</h3>
-          <dl className="studio-counts">
-            <div>
-              <dt>Chats with Tara</dt>
-              <dd>{studio.talks}</dd>
-            </div>
-            <div>
-              <dt>Sentences typed</dt>
-              <dd>{studio.typed}</dd>
-            </div>
-            <div>
-              <dt>Drawings</dt>
-              <dd>{studio.drawings}</dd>
-            </div>
-            <div>
-              <dt>Games won</dt>
-              <dd>{studio.games}</dd>
-            </div>
-            <div>
-              <dt>Maths & typing games</dt>
-              <dd>{studio.maths ?? 0}</dd>
-            </div>
-          </dl>
-        </section>
+            </button>
+          ))}
+        </nav>
 
-        <section className="card">
-          <h2>Skills</h2>
-          <p className="muted small">Average best score in each kind of activity.</p>
-          <ul className="skill-list">
-            {skills.map((sk) => (
-              <li key={sk.name}>
-                <div className="skill-top">
-                  <strong>{sk.name}</strong>
-                  <span className={sk.score === null ? "muted" : "skill-score"}>{sk.score === null ? "Not started" : pct(sk.score)}</span>
-                </div>
-                <Bar value={(sk.score ?? 0) / 100} label={`${sk.name}: ${sk.score === null ? "not started" : pct(sk.score)}`} />
-                <span className="small muted">
-                  {sk.about} · {sk.done} of {sk.total} completed
+        <div className="ov-main">
+          <div {...pane("summary")}>
+            <section className="card kids-cta no-print">
+              <Tara size={92} className="kids-cta-tara" />
+              <div>
+                <h2>{first}'s turn to learn</h2>
+                <p className="muted">
+                  Lessons, Talk with Tara, stories and games, right here on your sign-in. Everything {first} does is saved to {first}'s stars and shows up on
+                  this page.
+                </p>
+              </div>
+              <Link to="/kids" className="btn btn-primary btn-lg">
+                Start learning <Icon name="arrow" />
+              </Link>
+            </section>
+            {note && (
+              <section className="card teacher-note">
+                <span className="teacher-note-icon" aria-hidden>
+                  <Icon name="pencil" />
                 </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="card">
-          <h2>Achievements</h2>
-          <p className="muted small">
-            {earned.length} of {s.badges.length} badges earned.
-          </p>
-          {earned.length > 0 && (
-            <ul className="achievements">
-              {earned.map((b) => (
-                <li key={b.id}>
-                  <span className="ach-mark" aria-hidden>
-                    {b.emoji}
-                  </span>
-                  <div>
-                    <strong>{b.name}</strong>
-                    <span className="small muted">{b.how}</span>
+                <div>
+                  <h2>Note from {teacher ?? "the teacher"}</h2>
+                  <p className="small muted">{dateLabel(new Date(`${note.day}T12:00:00`))}</p>
+                  <p className="teacher-note-text">{note.text}</p>
+                </div>
+              </section>
+            )}
+            <section className="kpi-row" aria-label="Summary">
+              <div className="card kpi">
+                <span className="kpi-label">School attendance</span>
+                <strong className="kpi-value">{!data ? "…" : data.attendance.length ? pct((presentDays / data.attendance.length) * 100) : "—"}</strong>
+                <span className="kpi-sub">
+                  {!data ? " " : data.attendance.length ? `${presentDays} present · ${data.attendance.length - presentDays} absent` : "Not marked yet"}
+                </span>
+              </div>
+              <div className="card kpi">
+                <span className="kpi-label">App lessons completed</span>
+                <strong className="kpi-value">{pct(s.total ? (s.done / s.total) * 100 : 0)}</strong>
+                <Bar value={s.total ? s.done / s.total : 0} label={`${s.done} of ${s.total} activities completed`} />
+                <span className="kpi-sub">
+                  {s.done} of {s.total} activities
+                </span>
+              </div>
+              <div className="card kpi">
+                <span className="kpi-label">{latestExam ? latestExam.name : "Latest exam"}</span>
+                <strong className="kpi-value">
+                  {latestResult?.pct != null ? (
+                    <>
+                      {fmt(Math.round(latestResult.pct * 10) / 10)}% <span className={`grade g-${latestResult.grade![0]}`}>{latestResult.grade}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </strong>
+                <span className="kpi-sub">{latestResult ? `${fmt(latestResult.total)} of ${latestResult.max} marks` : !data ? " " : "No exam marks yet"}</span>
+              </div>
+              <div className="card kpi">
+                <span className="kpi-label">App practice, last 7 days</span>
+                <strong className="kpi-value">
+                  {last7} <small>of 7 days</small>
+                </strong>
+                <span className="kpi-sub">
+                  Current streak: {s.streak} {s.streak === 1 ? "day" : "days"}
+                </span>
+              </div>
+            </section>
+          </div>
+          <div {...pane("card")}>
+            {data ? (
+              <ProgressCard
+                alwaysOpen
+                exams={data.marks}
+                user={user}
+                teacher={teacher}
+                attendance={
+                  data.attendance.length
+                    ? `${presentDays} of ${data.attendance.length} days (${pct((presentDays / data.attendance.length) * 100)})`
+                    : "Not marked yet"
+                }
+                learning={[
+                  ["Lessons done", `${s.done} of ${s.total}`],
+                  ["Stars", String(s.stars)],
+                  ["Level", String(s.level)],
+                  ["Day streak", String(s.streak)],
+                  ["Badges", String(earned.length)],
+                ]}
+              />
+            ) : (
+              <Spinner />
+            )}
+          </div>
+          <div {...pane("attendance")}>
+            <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
+          </div>
+          <div {...pane("practice")}>
+            <section className="card">
+              <h2>App practice</h2>
+              <div className="ov-two">
+                <div>
+                  <p className="muted small">
+                    {calendarDays} {calendarDays === 1 ? "day" : "days"} of practice in the last {CALENDAR_WEEKS} weeks.
+                  </p>
+                  <div className="cal" role="img" aria-label={`Practised on ${calendarDays} of the last ${CALENDAR_WEEKS * 7} days`}>
+                    {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                      <span key={i} className="cal-head" aria-hidden>
+                        {d}
+                      </span>
+                    ))}
+                    {calendar.map((c) => (
+                      <span
+                        key={c.key}
+                        className={`cal-day${c.on ? " on" : ""}${c.today ? " today" : ""}${c.future ? " future" : ""}`}
+                        title={c.future ? undefined : `${dateLabel(c.date)}: ${c.on ? "practised" : "no practice"}`}
+                      >
+                        {c.date.getDate()}
+                      </span>
+                    ))}
                   </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {upcoming.length > 0 && (
-            <>
-              <h3 className="report-sub">Working towards</h3>
-              <ul className="achievements upcoming">
-                {upcoming.map((b) => (
-                  <li key={b.id}>
-                    <span className="ach-mark" aria-hidden>
-                      {b.emoji}
+                  <div className="cal-legend small muted">
+                    <span>
+                      <i className="cal-swatch on" /> Practised
                     </span>
+                    <span>
+                      <i className="cal-swatch" /> No practice
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <h3 className="report-sub">AI Studio</h3>
+                  <dl className="studio-counts">
                     <div>
-                      <strong>{b.name}</strong>
-                      <span className="small muted">{b.how}</span>
+                      <dt>Chats with Tara</dt>
+                      <dd>{studio.talks}</dd>
                     </div>
+                    <div>
+                      <dt>Sentences typed</dt>
+                      <dd>{studio.typed}</dd>
+                    </div>
+                    <div>
+                      <dt>Drawings</dt>
+                      <dd>{studio.drawings}</dd>
+                    </div>
+                    <div>
+                      <dt>Games won</dt>
+                      <dd>{studio.games}</dd>
+                    </div>
+                    <div>
+                      <dt>Maths & typing games</dt>
+                      <dd>{studio.maths ?? 0}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div {...pane("skills")}>
+            <section className="card">
+              <h2>Skills</h2>
+              <p className="muted small">Average best score in each kind of activity.</p>
+              <ul className="skill-list">
+                {skills.map((sk) => (
+                  <li key={sk.name}>
+                    <div className="skill-top">
+                      <strong>{sk.name}</strong>
+                      <span className={sk.score === null ? "muted" : "skill-score"}>{sk.score === null ? "Not started" : pct(sk.score)}</span>
+                    </div>
+                    <Bar value={(sk.score ?? 0) / 100} label={`${sk.name}: ${sk.score === null ? "not started" : pct(sk.score)}`} />
+                    <span className="small muted">
+                      {sk.about} · {sk.done} of {sk.total} completed
+                    </span>
                   </li>
                 ))}
               </ul>
-            </>
-          )}
-        </section>
-        <section className="card span-2">
-          <h2>Course units</h2>
-          <div className="table-wrap">
-            <table className="table unit-table">
-              <thead>
-                <tr>
-                  <th>Unit</th>
-                  <th>Completed</th>
-                  <th className="unit-bar-col">Progress</th>
-                  <th>Stars</th>
-                </tr>
-              </thead>
-              <tbody>
-                {course.units.map((unit) => {
-                  const acts = unit.weeks.flatMap((w) => w.periods.flatMap((p) => p.activities));
-                  const finished = acts.filter((a) => (progress.get(a.id)?.stars ?? 0) > 0).length;
-                  const stars = acts.reduce((n, a) => n + (progress.get(a.id)?.stars ?? 0), 0);
-                  return (
-                    <tr key={unit.id}>
-                      <td>
-                        <strong className="unit-name">{unit.title}</strong>
-                        <span className="small muted">Unit {unit.unitNo}</span>
-                      </td>
-                      <td className="nowrap num">
-                        {finished} / {acts.length}
-                      </td>
-                      <td className="unit-bar-col">
-                        <Bar value={acts.length ? finished / acts.length : 0} label={`${unit.title}: ${finished} of ${acts.length} completed`} />
-                      </td>
-                      <td className="nowrap num">
-                        {stars} / {acts.length * 3}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            </section>
           </div>
-        </section>
+          <div {...pane("badges")}>
+            <section className="card">
+              <h2>Achievements</h2>
+              <p className="muted small">
+                {earned.length} of {s.badges.length} badges earned.
+              </p>
+              <div className="ov-two">
+                <div>
+                  <h3 className="report-sub">Won</h3>
+                  {earned.length === 0 && <p className="small muted">No badges yet. The first one comes with the first lesson!</p>}
+                  {earned.length > 0 && (
+                    <ul className="achievements">
+                      {earned.map((b) => (
+                        <li key={b.id}>
+                          <span className="ach-mark" aria-hidden>
+                            {b.emoji}
+                          </span>
+                          <div>
+                            <strong>{b.name}</strong>
+                            <span className="small muted">{b.how}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  {upcoming.length > 0 && (
+                    <>
+                      <h3 className="report-sub">Working towards</h3>
+                      <ul className="achievements upcoming">
+                        {upcoming.map((b) => (
+                          <li key={b.id}>
+                            <span className="ach-mark" aria-hidden>
+                              {b.emoji}
+                            </span>
+                            <div>
+                              <strong>{b.name}</strong>
+                              <span className="small muted">{b.how}</span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+          <div {...pane("units")}>
+            <section className="card">
+              <h2>Course units</h2>
+              <div className="table-wrap">
+                <table className="table unit-table">
+                  <thead>
+                    <tr>
+                      <th>Unit</th>
+                      <th>Completed</th>
+                      <th className="unit-bar-col">Progress</th>
+                      <th>Stars</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {course.units.map((unit) => {
+                      const acts = unit.weeks.flatMap((w) => w.periods.flatMap((p) => p.activities));
+                      const finished = acts.filter((a) => (progress.get(a.id)?.stars ?? 0) > 0).length;
+                      const stars = acts.reduce((n, a) => n + (progress.get(a.id)?.stars ?? 0), 0);
+                      return (
+                        <tr key={unit.id}>
+                          <td>
+                            <strong className="unit-name">{unit.title}</strong>
+                            <span className="small muted">Unit {unit.unitNo}</span>
+                          </td>
+                          <td className="nowrap num">
+                            {finished} / {acts.length}
+                          </td>
+                          <td className="unit-bar-col">
+                            <Bar value={acts.length ? finished / acts.length : 0} label={`${unit.title}: ${finished} of ${acts.length} completed`} />
+                          </td>
+                          <td className="nowrap num">
+                            {stars} / {acts.length * 3}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <div {...pane("recent")}>
+            {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} words={false} /> : <Spinner />}
+          </div>
+        </div>
       </div>
-
-      {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} words={false} /> : <Spinner />}
 
       <footer className="report-foot small muted">
         This report is view-only. {first} does the lessons with their own username and password
@@ -513,14 +608,16 @@ function ProgressCard({
   teacher,
   attendance,
   learning,
+  alwaysOpen = false,
 }: {
+  alwaysOpen?: boolean;
   exams: StudentExam[];
   user: User;
   teacher: string | null | undefined;
   attendance: string;
   learning: [string, string][];
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alwaysOpen);
   const [saving, setSaving] = useState("");
   const first = user.name.split(" ")[0];
   const ordered = [...exams].reverse();
@@ -577,7 +674,14 @@ function ProgressCard({
 
   return (
     <section className={open ? "card progress-card open" : "card progress-card"}>
-      <button type="button" className="progress-card-tab" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="progress-card-body">
+      <button
+        type="button"
+        className="progress-card-tab"
+        onClick={() => !alwaysOpen && setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="progress-card-body"
+        disabled={alwaysOpen}
+      >
         <span className="progress-card-icon" aria-hidden>
           📋
         </span>
@@ -588,7 +692,7 @@ function ProgressCard({
             {teacher ?? "the teacher"}
           </span>
         </span>
-        <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>
+        {!alwaysOpen && <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>}
       </button>
       {open && (
         <div id="progress-card-body" className="rc-sheet">
