@@ -6725,57 +6725,6 @@ button.quick {
 }
 
 /* ---- Student home ---- */
-
-.tara-talk {
-  position: relative;
-  flex-shrink: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s var(--bounce);
-}
-@media (hover: hover) and (pointer: fine) {
-  .tara-talk:hover {
-    transform: rotate(-3deg) scale(1.03);
-  }
-}
-.tara-talk:active {
-  transform: scale(0.95);
-}
-.tara-talk-mic {
-  position: absolute;
-  right: -8px;
-  bottom: 4px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow:
-    0 3px 0 var(--border),
-    0 6px 14px -6px rgb(42 34 84 / 0.4);
-  font-size: 1.15rem;
-}
-.tara-talk.talking .tara-talk-mic {
-  animation: listening 1.2s ease-out infinite;
-}
-
-@media (max-width: 640px) {
-  
-  
-  .tara-talk .tara {
-    width: 150px;
-    height: auto;
-  }
-}
-
-/* A chunky coloured tile: the name on top and a big picture, like a toy block. */
-
-/* A shine in the corner, like a sticker. */
-
 @keyframes tile-pop {
   from {
     opacity: 0;
@@ -8401,14 +8350,12 @@ a.card:active {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tile) 35%, transparent);
 }
 
-/* Tara's hello and today's lessons: a small hello, the next lesson big. */
+/* Tara's hello and today's lessons: a small hello along the top (tap it to hear her), the next
+   lesson with its picture and the Start button, then the set's lessons as a dotted path. */
 .home-hero {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
   overflow: hidden;
-  padding: 18px 24px;
+  padding: 16px 24px 20px;
   border-radius: 30px;
   background: linear-gradient(120deg, #6d28d9, #9333ea 45%, #db2777);
   box-shadow:
@@ -8421,30 +8368,45 @@ a.card:active {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 88% 12%, rgb(255 255 255 / 0.24), transparent 38%),
-    radial-gradient(circle at 6% 110%, rgb(255 196 64 / 0.35), transparent 42%);
+    radial-gradient(circle at 92% 8%, rgb(255 255 255 / 0.22), transparent 34%),
+    radial-gradient(circle at 4% 115%, rgb(255 196 64 / 0.32), transparent 40%);
   pointer-events: none;
 }
-.home-hero .tara-talk {
-  align-self: flex-end;
-  margin-bottom: -18px;
-}
-.home-hero .tara-talk-mic {
-  right: -4px;
-  bottom: 22px;
-  width: 32px;
-  height: 32px;
-  font-size: 0.9rem;
-}
-.home-hero-body {
+.home-hello {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-tara {
+  display: grid;
+  place-items: end center;
+  flex-shrink: 0;
+  overflow: hidden;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sun-soft);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.85);
+  transition: transform 0.2s var(--bounce);
+}
+.home-tara svg {
+  width: 58px;
+  height: auto;
+  margin-bottom: -6px;
 }
 .home-bubble {
   position: relative;
-  display: inline-block;
-  margin: 0 0 10px;
+  min-width: 0;
   padding: 7px 14px;
   border-radius: 16px;
   background: #fff;
@@ -8456,11 +8418,63 @@ a.card:active {
 .home-bubble::before {
   content: "";
   position: absolute;
+  top: 50%;
   left: -7px;
-  bottom: 9px;
+  margin-top: -7px;
   border: 7px solid transparent;
   border-right-color: #fff;
   border-left: 0;
+}
+.home-speaker {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+  font-size: 0.85rem;
+}
+.home-hello.talking .home-speaker {
+  animation: listening 1.2s ease-out infinite;
+}
+.home-hello:active .home-tara {
+  transform: scale(0.92);
+}
+.home-next {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin-top: 16px;
+}
+.home-next-pic {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 0 0 5px rgb(255 255 255 / 0.22),
+    0 6px 0 rgb(0 0 0 / 0.16);
+}
+.home-next-pic img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  animation: home-float 3.2s ease-in-out infinite;
+}
+@keyframes home-float {
+  50% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+.home-next-text {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 .home-eyebrow {
   margin: 0;
@@ -8472,57 +8486,21 @@ a.card:active {
 }
 .home-hero h2 {
   margin: 2px 0 0;
-  font: 800 clamp(1.35rem, 2.3vw, 1.9rem) / 1.15 var(--heading);
+  font: 800 clamp(1.35rem, 2.2vw, 1.85rem) / 1.15 var(--heading);
   color: #fff;
 }
 .home-where {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   opacity: 0.9;
   font-weight: 700;
   font-size: 0.92rem;
-}
-.home-hero-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  margin-top: 12px;
-}
-.home-set {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.home-set li {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
-  animation: tile-pop 0.35s var(--bounce) backwards;
-}
-.home-set li.now {
-  box-shadow:
-    0 0 0 3px var(--sun),
-    0 3px 0 rgb(0 0 0 / 0.18);
-  transform: scale(1.12);
-}
-.home-set img {
-  width: 72%;
-  height: 72%;
-  object-fit: contain;
 }
 .home-go {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 22px;
+  margin-left: auto;
+  padding: 13px 24px;
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 5px 0 rgb(0 0 0 / 0.2);
@@ -8534,6 +8512,68 @@ a.card:active {
 }
 .home-go:active {
   transform: translateY(3px);
+}
+.home-track {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-track::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: 20px;
+  right: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 8px, transparent 8px 15px);
+}
+.home-track li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  animation: tile-pop 0.35s var(--bounce) backwards;
+}
+.home-track-dot {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--tile) 55%, #fff),
+    0 3px 0 rgb(0 0 0 / 0.18);
+}
+.home-track-dot img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+.home-track small {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-align: center;
+  opacity: 0.9;
+}
+.home-track li.now .home-track-dot {
+  box-shadow:
+    0 0 0 4px var(--sun),
+    0 3px 0 rgb(0 0 0 / 0.18);
+  transform: scale(1.15);
+}
+.home-track li.now small {
+  margin-top: 3px;
+  background: var(--sun);
+  color: var(--ink);
+  opacity: 1;
 }
 
 /* The play tiles: different sizes, the 3D picture big, the name at the bottom. */
@@ -8831,39 +8871,41 @@ a.card:active {
 }
 @media (max-width: 560px) {
   .home-hero {
-    display: grid;
-    grid-template-columns: 74px minmax(0, 1fr);
-    gap: 4px 10px;
-    padding: 14px 16px 16px;
-  }
-  .home-hero-body {
-    display: contents;
-  }
-  .home-hero .tara-talk {
-    grid-row: 1;
-    align-self: end;
-    margin-bottom: 0;
-  }
-  .home-hero .tara-talk svg {
-    width: 74px;
-    height: auto;
+    padding: 14px 14px 16px;
   }
   .home-bubble {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    margin: 0;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
   }
-  .home-eyebrow,
-  .home-hero h2,
-  .home-where,
-  .home-hero-row {
-    grid-column: 1 / -1;
+  .home-speaker {
+    display: none;
+  }
+  .home-eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+  .home-next {
+    gap: 12px 14px;
+  }
+  .home-next-pic {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+  }
+  .home-next-text {
+    flex-basis: 160px;
   }
   .home-go {
-    flex: 1;
+    flex: 1 1 100%;
     justify-content: center;
+  }
+  .home-track::before {
+    top: 15px;
+    left: 16px;
+    right: 16px;
+  }
+  .home-track-dot {
+    width: 32px;
+    height: 32px;
   }
   .home-play {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8872,13 +8914,6 @@ a.card:active {
   }
   .home-tile img {
     max-width: 80px;
-  }
-  .home-set {
-    gap: 5px;
-  }
-  .home-set li {
-    width: 34px;
-    height: 34px;
   }
   .home-tile.big img {
     max-width: 170px;
@@ -8896,10 +8931,11 @@ a.card:active {
   .home-panel,
   .home-hero,
   .home-tile,
-  .home-set li,
+  .home-track li,
   .home-days span,
   .home-badge,
-  .home-bubble {
+  .home-bubble,
+  .home-next-pic img {
     animation: none;
   }
 }

@@ -145,54 +145,62 @@ export function StudentHome() {
         {/* Tara's hello and today's lessons */}
         <section className="home-hero" aria-labelledby="mission-title">
           <span className="home-hero-glow" aria-hidden />
-          <button type="button" className={talking ? "tara-talk talking" : "tara-talk"} onClick={sayHello} aria-label="Hear Tara say hello">
-            <Tara size={104} full />
-            <span className="tara-talk-mic" aria-hidden>
+          <button type="button" className={talking ? "home-hello talking" : "home-hello"} onClick={sayHello} aria-label={`Hear Tara: ${hello}`}>
+            <span className="home-tara" aria-hidden>
+              <Tara size={58} />
+            </span>
+            <span className="home-bubble">{hello}</span>
+            <span className="home-speaker" aria-hidden>
               🔊
             </span>
           </button>
-          <div className="home-hero-body">
-            <p className="home-bubble">{hello}</p>
-            {now ? (
-              <>
-                <p className="home-eyebrow">
-                  {s.done === 0 ? "Start here" : "Today's lessons"} · {set.length} {set.length === 1 ? "lesson" : "lessons"} ready
-                </p>
-                <h2 id="mission-title">{now.activity.title}</h2>
-                <p className="home-where">
-                  Unit {now.unit.unitNo} · Week {now.week.weekNo} · {KINDS[now.activity.kind].label}
-                </p>
-                <div className="home-hero-row">
-                  <ol className="home-set" aria-label={`The ${set.length} lessons: ${set.map((l) => l.activity.title).join(", ")}`}>
-                    {set.map((l, i) => (
-                      <li
-                        key={l.activity.id}
-                        className={`tone-${KIND_TONE[l.activity.kind]}${i === 0 ? " now" : ""}`}
-                        style={{ animationDelay: `${240 + i * 45}ms` }}
-                        title={l.activity.title}
-                      >
-                        <img src={PICS[l.activity.kind]} alt="" width={256} height={256} />
-                      </li>
-                    ))}
-                  </ol>
-                  <Link to="/lessons" className="home-go">
-                    Start {set.length} {set.length === 1 ? "lesson" : "lessons"} <span aria-hidden>→</span>
-                  </Link>
+          {now ? (
+            <>
+              <div className="home-next">
+                <span className={`home-next-pic tone-${KIND_TONE[now.activity.kind]}`} aria-hidden>
+                  <img src={PICS[now.activity.kind]} alt="" width={256} height={256} />
+                </span>
+                <div className="home-next-text">
+                  <p className="home-eyebrow">
+                    {s.done === 0 ? "Start here" : "Today's lessons"} · {set.length} {set.length === 1 ? "lesson" : "lessons"} ready
+                  </p>
+                  <h2 id="mission-title">{now.activity.title}</h2>
+                  <p className="home-where">
+                    Unit {now.unit.unitNo} · Week {now.week.weekNo} · {KINDS[now.activity.kind].label}
+                  </p>
                 </div>
-              </>
-            ) : (
-              <>
+                <Link to="/lessons" className="home-go">
+                  Start {set.length} {set.length === 1 ? "lesson" : "lessons"} <span aria-hidden>→</span>
+                </Link>
+              </div>
+              {set.length > 1 && (
+                <ol className="home-track" aria-label={`The ${set.length} lessons: ${set.map((l) => l.activity.title).join(", ")}`}>
+                  {set.map((l, i) => (
+                    <li key={l.activity.id} className={i === 0 ? "now" : ""} style={{ animationDelay: `${240 + i * 45}ms` }} title={l.activity.title}>
+                      <span className={`home-track-dot tone-${KIND_TONE[l.activity.kind]}`}>
+                        <img src={PICS[l.activity.kind]} alt="" width={256} height={256} />
+                      </span>
+                      <small>{i === 0 ? "Now" : i + 1}</small>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          ) : (
+            <div className="home-next">
+              <span className="home-next-pic tone-yellow" aria-hidden>
+                <img src={PICS.graduate} alt="" width={256} height={256} />
+              </span>
+              <div className="home-next-text">
                 <p className="home-eyebrow">Every lesson finished</p>
                 <h2 id="mission-title">You did them all, {first}!</h2>
                 <p className="home-where">Go for 3 stars on your lesson path, or play a game.</p>
-                <div className="home-hero-row">
-                  <Link to={`/unit/${course.units.at(-1)?.id ?? ""}`} className="home-go">
-                    My lesson path <span aria-hidden>→</span>
-                  </Link>
-                </div>
-              </>
-            )}
-          </div>
+              </div>
+              <Link to={`/unit/${course.units.at(-1)?.id ?? ""}`} className="home-go">
+                My lesson path <span aria-hidden>→</span>
+              </Link>
+            </div>
+          )}
         </section>
 
         {/* The child's own card: photo, level and progress */}
