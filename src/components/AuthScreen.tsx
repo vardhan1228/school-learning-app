@@ -1,24 +1,21 @@
 // Sign in, for parents and teachers. Parents sign in with their child's username and the mobile
 // number they gave the teacher, and the child learns on that sign-in. Only teachers can make an
 // account here; they make their students' accounts.
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 
 import { api } from "../api";
 import type { User } from "../types";
-import { Tara } from "./Tara";
 import { BrandMark, BrandName, Icon } from "./ui";
 
-const TARA_HELLO = "Hi, I'm Tara! Let's explore and learn together!";
-
-// Tara "types" for a moment before her hello appears (straight away with reduced motion).
-function useTaraTyping() {
-  const [typing, setTyping] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    if (!typing) return;
-    const t = setTimeout(() => setTyping(false), 1300);
-    return () => clearTimeout(t);
-  }, [typing]);
-  return typing;
+// The little yellow sparkle lines either side of the headline, fanning out from it.
+function Burst({ right = false }: { right?: boolean }) {
+  return (
+    <svg className={right ? "auth-burst right" : "auth-burst"} viewBox="0 0 40 48" aria-hidden>
+      <g transform={right ? "matrix(-1 0 0 1 40 0)" : undefined}>
+        <path d="M30 15 L20 5 M28 24 L11 24 M30 33 L20 43" />
+      </g>
+    </svg>
+  );
 }
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void }) {
@@ -31,7 +28,6 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
   const [teacherCode, setTeacherCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const taraTyping = useTaraTyping();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,45 +58,43 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
   };
   return (
     <div className="auth">
+      <div className="auth-scene" aria-hidden />
       <section className="auth-hero">
         <div className="brand brand-lg">
           <BrandMark />
           <BrandName />
         </div>
-        <div className="tutor-hello">
-          <Tara size={190} full className="tara-hero" />
-          {taraTyping ? (
-            <p className="bubble" aria-label={TARA_HELLO}>
-              <span className="typing-dots" aria-hidden>
-                <span />
-                <span />
-                <span />
-              </span>
-            </p>
-          ) : (
-            <p className="bubble bubble-in">{TARA_HELLO}</p>
-          )}
-        </div>
         <h1 className="auth-title">
-          Learn, Speak &amp; <span className="shine">Shine!</span>
+          <Burst />
+          <span>
+            <span className="t-learn">Learn,</span> <span className="t-speak">Speak &amp;</span> <span className="t-shine">Shine!</span>
+          </span>
+          <Burst right />
         </h1>
-        <p className="auth-tagline">
-          For Little Learners <span aria-hidden>|</span> KG to Grade 4
-        </p>
+        <p className="auth-tagline">For Little Learners | KG to Grade 4</p>
+        <img className="auth-kids" src="/signin/kids.webp" width={1200} height={777} alt="" fetchPriority="high" />
       </section>
 
       <form className="card auth-card" onSubmit={submit}>
         <div className="segmented" role="tablist" aria-label="Who are you?" data-on={parent ? 0 : 1}>
           <span className="segmented-thumb" aria-hidden />
           <button type="button" role="tab" aria-selected={parent} className={parent ? "on" : ""} onClick={() => pickRole("parent")}>
-            👪 Parent
+            Parent
           </button>
           <button type="button" role="tab" aria-selected={!parent} className={parent ? "" : "on"} onClick={() => pickRole("teacher")}>
-            🧑‍🏫 Teacher
+            Teacher
           </button>
         </div>
 
-        <h2>{mode === "login" ? "Welcome back!" : "Make a teacher account"}</h2>
+        <h2>
+          {mode === "login" ? (
+            <>
+              Welcome back! <span className="auth-wave">👋</span>
+            </>
+          ) : (
+            "Make a teacher account"
+          )}
+        </h2>
         {!parent && <p className="muted auth-sub">{mode === "login" ? "Sign in with your school email." : "You'll need the teacher code from your school."}</p>}
 
         {mode === "signup" && (

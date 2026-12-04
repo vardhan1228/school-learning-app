@@ -73,11 +73,11 @@ export function App() {
       />
     );
   else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
-  // The forest is for children and parents (and the sign-in page); teachers get a plain white
-  // page. Not drawn until we know who it is, so a teacher never sees it flash.
+  // The forest is for children and parents; teachers get a plain white page, and the sign-in page
+  // has its own meadow. Not drawn until we know who it is, so a teacher never sees it flash.
   return (
     <>
-      {user !== undefined && user?.role !== "teacher" && <Forest />}
+      {user && user.role !== "teacher" && <Forest />}
       {screen}
     </>
   );
