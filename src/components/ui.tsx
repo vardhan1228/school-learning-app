@@ -313,6 +313,33 @@ const ICONS = {
     </>
   ),
   activity: <path d="M3 12h4l2.5-6.5 5 13 2.5-6.5h4" />,
+  chat: (
+    <>
+      <path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6.5A1.5 1.5 0 0 1 5 5z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  puzzle: <path d="M5 8.5h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4V19H5v-3.5a2 2 0 1 0 0-4z" />,
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2.5" />
+      <path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8" />
+    </>
+  ),
+  dice: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <circle cx="9" cy="9" r="0.6" />
+      <circle cx="12" cy="12" r="0.6" />
+      <circle cx="15" cy="15" r="0.6" />
+    </>
+  ),
   userCheck: (
     <>
       <circle cx="9.5" cy="8" r="4" />

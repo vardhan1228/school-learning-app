@@ -8193,31 +8193,36 @@ a.card:active {
    the middle, units and badges on the right. Narrower screens move the right column under the
    tiles, and phones stack it all. Cards pop in one after another (tile-pop); hover lifts only under
    a mouse; reduced motion turns the movement off. */
+/* The menu on the left from the top bar to the bottom, the hello strip across the top, the
+   child's card and units in the middle, badges on the right. */
 .home {
+  --edge: clamp(10px, 2vw, 28px);
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 350px;
+  grid-template-columns: 264px minmax(0, 1fr) 350px;
   grid-template-areas:
-    "me hero side"
-    "me play side";
-  grid-template-rows: auto 1fr;
-  gap: 20px;
+    "menu hero hero"
+    "menu me badges"
+    "menu units badges";
+  grid-template-rows: auto auto 1fr;
   align-items: start;
 }
 .home-hero {
   grid-area: hero;
 }
+.home-menu {
+  grid-area: menu;
+}
 .home-me {
   grid-area: me;
-  position: sticky;
-  top: 90px;
+  margin: 20px 0 0 20px;
 }
-.home-play {
-  grid-area: play;
+.home-units-panel {
+  grid-area: units;
+  margin: 20px 0 80px 20px;
 }
-.home-side {
-  grid-area: side;
-  display: grid;
-  gap: 20px;
+.home-badges-panel {
+  grid-area: badges;
+  margin: 20px var(--edge) 80px 20px;
 }
 .home-me,
 .home-panel {
@@ -8241,15 +8246,22 @@ a.card:active {
 }
 
 /* The child's card */
+.home-me {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 24px;
+}
 .home-me-top {
   display: grid;
-  justify-items: center;
-  gap: 10px;
-  text-align: center;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 14px;
 }
 .home-photo .avatar {
-  width: 112px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   border-radius: 34px;
   box-shadow:
     0 0 0 4px #fff,
@@ -8265,7 +8277,7 @@ a.card:active {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 18px 0 14px;
+  margin: 0;
   padding: 12px 14px;
   border-radius: 20px;
   background: linear-gradient(135deg, #f3edff, #fff4fb);
@@ -8294,14 +8306,18 @@ a.card:active {
   font-size: 0.78rem;
   font-weight: 700;
 }
+/* Three across when there's room; a figure on a row of its own fills it. */
 .home-stats {
-  display: grid;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-stats li {
+  flex: 1 1 220px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -8516,98 +8532,6 @@ a.card:active {
   transform: translateY(3px);
 }
 /* The play tiles: different sizes, the 3D picture big, the name at the bottom. */
-.home-play {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 168px;
-  grid-auto-flow: dense;
-  gap: 16px;
-}
-.home-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  padding: 12px 16px;
-  border: 2px solid color-mix(in srgb, var(--tile) 24%, #fff);
-  border-radius: 26px;
-  background: linear-gradient(165deg, #fff 35%, color-mix(in srgb, var(--tile) 12%, #fff));
-  box-shadow:
-    0 5px 0 color-mix(in srgb, var(--tile) 20%, #e6e1f4),
-    0 18px 30px -24px rgb(42 34 84 / 0.45);
-  color: var(--ink);
-  text-decoration: none;
-  animation: tile-pop 0.4s var(--bounce) backwards;
-  transition:
-    transform 0.18s var(--ease-out),
-    box-shadow 0.18s var(--ease-out);
-}
-.home-tile::before {
-  content: "";
-  position: absolute;
-  top: -30px;
-  right: -30px;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--tile) 10%, transparent);
-}
-.home-tile img {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 58%;
-  max-width: 88px;
-  height: auto;
-  filter: drop-shadow(0 6px 8px rgb(42 34 84 / 0.2));
-  transition: transform 0.25s var(--bounce);
-}
-.home-tile.big img {
-  top: 18px;
-  right: 50%;
-  width: 62%;
-  max-width: 210px;
-  transform: translateX(50%);
-}
-.home-tile.wide img {
-  top: 50%;
-  right: 18px;
-  width: auto;
-  height: 80%;
-  max-width: none;
-  transform: translateY(-50%);
-}
-.home-tile-text {
-  position: relative;
-  display: grid;
-  gap: 1px;
-}
-.home-tile strong {
-  font: 800 1.12rem/1.15 var(--heading);
-}
-.home-tile-text span {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.home-tile.big strong {
-  font-size: 1.7rem;
-}
-.home-tile.big .home-tile-text span {
-  font-size: 0.95rem;
-}
-.home-tile.big {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-.home-tile.wide {
-  grid-column: span 2;
-}
-.home-tile:active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--tile) 20%, #e6e1f4);
-}
 
 /* Units and badges */
 .home-panel h2 {
@@ -8627,6 +8551,7 @@ a.card:active {
 }
 .home-units {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 12px;
 }
 .home-unit {
@@ -8754,18 +8679,6 @@ a.card:active {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .home-tile:hover {
-    transform: translateY(-4px);
-  }
-  .home-tile:hover img {
-    transform: rotate(-6deg) scale(1.07);
-  }
-  .home-tile.big:hover img {
-    transform: translateX(50%) rotate(-4deg) scale(1.05);
-  }
-  .home-tile.wide:hover img {
-    transform: translateY(-50%) rotate(-6deg) scale(1.07);
-  }
   .home-unit:hover {
     transform: translateY(-2px);
     border-color: var(--tile);
@@ -8774,33 +8687,32 @@ a.card:active {
 
 @media (max-width: 1279px) {
   .home {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 264px minmax(0, 1fr);
     grid-template-areas:
-      "me hero"
-      "me play"
-      "me side";
-    grid-template-rows: auto auto 1fr;
+      "menu hero"
+      "menu me"
+      "menu units"
+      "menu badges";
+    grid-template-rows: auto auto auto 1fr;
   }
-  .home-side {
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    align-items: start;
+  .home-me,
+  .home-units-panel {
+    margin: 20px var(--edge) 0 20px;
   }
 }
-@media (max-width: 899px) {
+/* The same width as the Overview's, where its menu becomes a row. */
+@media (max-width: 900px) {
   .home {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "hero" "play" "me" "side";
+    grid-template-areas: "menu" "hero" "me" "units" "badges";
     grid-template-rows: none;
-    gap: 16px;
   }
-  .home-me {
-    position: static;
+  .home-me,
+  .home-units-panel {
+    margin: 16px var(--edge) 0;
   }
-  .home-me-top {
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    justify-items: start;
-    text-align: left;
+  .home-badges-panel {
+    margin: 16px var(--edge) 80px;
   }
   .home-photo .avatar {
     width: 84px;
@@ -8837,19 +8749,8 @@ a.card:active {
     flex: 1 1 100%;
     justify-content: center;
   }
-  .home-play {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 150px;
-    gap: 12px;
-  }
-  .home-tile img {
-    max-width: 80px;
-  }
-  .home-tile.big img {
-    max-width: 170px;
-  }
-  .home-tile.big strong {
-    font-size: 1.45rem;
+  .home-me {
+    grid-template-columns: minmax(0, 1fr);
   }
   .home-me,
   .home-panel {
@@ -8860,7 +8761,6 @@ a.card:active {
   .home-me,
   .home-panel,
   .home-hero,
-  .home-tile,
   .home-days span,
   .home-badge,
   .home-bubble {
@@ -9667,29 +9567,18 @@ a.card:active {
 }
 
 /* ---- Learn page attached (2026-12-04, "update the learn path also", after the Overview got its
-   menu against the left edge): the child's panel is joined to the left edge from the top bar to
-   the bottom, and Tara's hello with today's lessons is a strip joined to the top bar, that panel
-   and the right edge. On a phone the hello strip is joined under the top bar and the rest stay
-   cards. ---- */
+   menu against the left edge; then "all the services in the left"): the menu is the Overview's
+   (.ov-nav, .ov-link), each symbol in its service's soft colour; Tara's hello with today's lessons
+   is a strip joined to the top bar, the menu and the right edge. ---- */
 .page-full:has(> .home) {
   padding: 0;
 }
-.home {
-  --edge: clamp(10px, 2vw, 28px);
-  gap: 0;
+.home-menu .ov-ico {
+  background: color-mix(in srgb, var(--tile) 16%, #fff);
+  color: var(--tile-side);
 }
-.home-me {
-  top: var(--bar-h, 75px);
-  height: calc(100vh - var(--bar-h, 75px));
-  height: calc(100dvh - var(--bar-h, 75px));
-  overflow-y: auto;
-  border: 0;
-  border-right: 2px solid var(--line);
-  border-radius: 0;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 12px 0 30px -28px rgb(42 34 84 / 0.45);
-  animation: none;
-  scrollbar-width: thin;
+.home-menu .ov-link {
+  text-decoration: none;
 }
 .home-hero {
   padding: 14px var(--edge) 18px 24px;
@@ -9699,43 +9588,8 @@ a.card:active {
   box-shadow: 0 12px 30px -28px rgb(42 34 84 / 0.45);
   animation: none;
 }
-.home-play {
-  margin: 20px 0 80px 20px;
-}
-.home-side {
-  margin: 20px var(--edge) 80px 20px;
-}
-@media (min-width: 1280px) {
-  .home {
-    grid-template-areas:
-      "me hero hero"
-      "me play side";
-  }
-}
-@media (max-width: 1279px) {
-  .home-play {
-    margin: 20px var(--edge) 0 20px;
-  }
-}
-@media (max-width: 899px) {
+@media (max-width: 900px) {
   .home-hero {
     padding: 14px 16px 16px;
-  }
-  .home-me {
-    height: auto;
-    margin: 16px var(--edge) 0;
-    overflow: visible;
-    border: 2px solid var(--line);
-    border-radius: 28px;
-    background: rgb(255 255 255 / 0.92);
-    box-shadow:
-      0 6px 0 var(--line-strong),
-      0 24px 40px -28px rgb(42 34 84 / 0.45);
-  }
-  .home-play {
-    margin: 16px var(--edge) 0;
-  }
-  .home-side {
-    margin: 16px var(--edge) 80px;
   }
 }
