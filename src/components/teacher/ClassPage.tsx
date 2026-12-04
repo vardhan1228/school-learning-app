@@ -7,7 +7,7 @@ import { Link } from "../../router";
 import { useApp } from "../../state";
 import type { ClassDetail, NewAccount } from "../../types";
 import { Avatar } from "../Avatar";
-import { BackLink, ErrorBox, Icon, Page, Spinner, timeAgo } from "../ui";
+import { activeAt, BackLink, ErrorBox, Icon, Page, Spinner } from "../ui";
 import { AddStudents, showMobile } from "./AddStudents";
 import { ClassHeader } from "./ClassHeader";
 import { ClassRoll } from "./ClassRoll";
@@ -148,7 +148,7 @@ export function ClassPage({ classId }: { classId: string }) {
                         <span className="muted">—</span>
                       )}
                     </td>
-                    <td>{timeAgo(s.lastActive)}</td>
+                    <td>{activeAt(s.lastActive)}</td>
                   </tr>
                 ))}
               </tbody>

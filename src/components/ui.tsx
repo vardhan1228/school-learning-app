@@ -518,14 +518,29 @@ export function BackLink({ to, label }: { to: string; label: string }) {
 // "3 minutes ago", "yesterday", "12 Nov".
 export function timeAgo(iso: string | null): string {
   if (!iso) return "Not yet";
-  const ms = Date.now() - new Date(iso).getTime();
-  const min = Math.round(ms / 60000);
+  const then = new Date(iso);
+  const min = Math.floor((Date.now() - then.getTime()) / 60000);
   if (min < 1) return "Just now";
   if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  if (d === 1) return "Yesterday";
-  if (d < 7) return `${d} days ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
+  // Whole calendar days, so 11 pm last night is "Yesterday", not "2 days ago".
+  const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(then).setHours(12, 0, 0, 0)) / 86_400_000);
+  if (days <= 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return then.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+// "Last active" exactly: minutes for the last hour, then the day and the time ("Today, 4:35 pm",
+// "Yesterday, 6:10 pm", "2 Dec, 9:15 am").
+export function activeAt(iso: string | null): string {
+  if (!iso) return "Not yet";
+  const then = new Date(iso);
+  const min = Math.floor((Date.now() - then.getTime()) / 60000);
+  if (min < 1) return "Just now";
+  if (min < 60) return `${min} min ago`;
+  const time = then.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(then).setHours(12, 0, 0, 0)) / 86_400_000);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${then.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(days > 300 ? { year: "numeric" } : {}) })}, ${time}`;
 }

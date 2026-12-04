@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 
 import { api } from "../../api";
+import { myGrade } from "../../maths";
+import { isLittle } from "../../phonics";
 import { Link } from "../../router";
 import { useApp } from "../../state";
 import type { Studio } from "../../types";
@@ -9,7 +11,9 @@ import { Tara } from "../Tara";
 import { ErrorBox, Page, Spinner, timeAgo } from "../ui";
 
 export function StudioHome() {
-  const { studio } = useApp();
+  const { user, studio } = useApp();
+  // Phonics is for LKG and UKG (the user asked for it "till UKG", 2026-12-04).
+  const little = isLittle(myGrade(user.className));
   const [data, setData] = useState<Studio | null>(null);
   const [error, setError] = useState("");
 
@@ -43,6 +47,16 @@ export function StudioHome() {
       </section>
 
       <section className="tool-grid tool-grid-2">
+        {little && (
+          <Link to="/studio/phonics" className="tool-card card tool-phonics">
+            <span className="tool-emoji" aria-hidden>
+              🔤
+            </span>
+            <h2>Phonics: ABC &amp; 123</h2>
+            <p className="muted">Hear every letter's sound and a word for it, count the numbers 1 to 20, then play sound games with Tara.</p>
+            <span className="tool-stat">A says ah, B says buh!</span>
+          </Link>
+        )}
         <Link to="/studio/talk" className="tool-card card tool-talk">
           <span className="tool-emoji" aria-hidden>
             💬

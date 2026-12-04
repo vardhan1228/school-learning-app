@@ -11,7 +11,9 @@
 //   GET|POST /api/classes/:id/exams        a class's exams | a new exam with its subjects and maximum marks
 //   GET|POST /api/exams/:id   an exam's marks sheet | change its name, date and subjects
 //   POST /api/exams/:id/marks   save marks (or AB for absent)      POST /api/exams/:id/delete
-//   POST /api/me/class   join a class by code      POST /api/me/avatar
+//   POST /api/me/class   join a class by code      POST /api/me/avatar (teachers)
+//   POST /api/me/photo   the child's photo (JPEG)  GET /api/photos/:id   a student's photo
+//   POST /api/students/:id/photo   a teacher adds or changes a student's photo
 //   GET  /api/course     units > weeks > periods > activities (teachers also get lesson plans)
 //   GET  /api/progress   the student's stars per activity and practice days
 //   POST /api/attempts   save a try at an activity
@@ -39,6 +41,7 @@ import { bookPage, gameImage, getGame, keepPicture, listGames, playGame, startGa
 import { deleteDrawing, drawingImage, saveDrawing, saveTyping, studio, talk } from "./studio";
 import { addStudents, classDetail, createClass, deleteStudent, listClasses, removeStudent, resetStudentPassword, saveNote, setParentPhone, studentDetail } from "./teacher";
 import { speak, transcribe, tutor, voiceLog } from "./voice";
+import { myPhoto, photoImage, studentPhoto } from "./photo";
 
 async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
@@ -64,6 +67,7 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
     case "POST me/:id":
       if (id === "class") return joinClass(request, env, await requireUser(request, env, "student", { classless: true }));
       if (id === "avatar") return updateAvatar(request, env, await requireUser(request, env, undefined, { classless: true }));
+      if (id === "photo") return myPhoto(request, env, await requireUser(request, env, undefined, { classless: true }));
       break;
     case "GET course":
       return course(env, await requireUser(request, env));
@@ -108,6 +112,8 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return saveDrawing(request, env, await requireUser(request, env));
     case "GET drawings/:id":
       return drawingImage(env, await requireUser(request, env), id);
+    case "GET photos/:id":
+      return photoImage(env, await requireUser(request, env, undefined, { classless: true }), id);
     case "POST drawings/:id/delete":
       return deleteDrawing(env, await requireUser(request, env), id);
     case "GET parent":
@@ -142,6 +148,8 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
       return addStudents(request, env, await requireUser(request, env, "teacher"), id);
     case "GET students/:id":
       return studentDetail(env, await requireUser(request, env, "teacher"), id);
+    case "POST students/:id/photo":
+      return studentPhoto(request, env, await requireUser(request, env, "teacher"), id);
     case "POST students/:id/password":
       return resetStudentPassword(request, env, await requireUser(request, env, "teacher"), id);
     case "POST students/:id/parent":

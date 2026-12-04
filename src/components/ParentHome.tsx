@@ -1,18 +1,20 @@
 // The parent's page, laid out as a progress report: headline figures, the progress card (exam
 // marks), school attendance, app practice, skills, achievements and course units, then everything
 // the child did. Above it, the way in for the child: they learn from the parent's sign-in.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import { api } from "../api";
 import { fmt, GRADE_SCALE, PASS_PERCENT, resultFor } from "../marks";
 import { Link } from "../router";
 import { useApp } from "../state";
 import { allActivities, localDay, studentStats } from "../stats";
-import type { Kind, ParentView, StudentExam } from "../types";
-import { Avatar, AvatarPicker } from "./Avatar";
+import { downloadProgressCard } from "../progressCard";
+import type { Kind, ParentView, StudentExam, User } from "../types";
+import { Avatar, hasPhoto, photoUrl } from "./Avatar";
+import { PhotoButtons } from "./Photo";
 import { StudentActivityView } from "./StudentActivity";
 import { Tara } from "./Tara";
-import { Bar, ErrorBox, Icon, Page, Spinner, timeAgo } from "./ui";
+import { activeAt, Bar, ErrorBox, Icon, Page, Spinner } from "./ui";
 
 // Activity kinds grouped the way a parent thinks about English.
 const SKILLS: { name: string; about: string; kinds: Kind[] }[] = [
@@ -30,8 +32,6 @@ const dateLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: "long"
 export function ParentHome() {
   const { user, setUser, course, progress, days, studio } = useApp();
   const [picking, setPicking] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [pickError, setPickError] = useState("");
   const [data, setData] = useState<ParentView | null>(null);
   const [error, setError] = useState("");
   const load = () => {
@@ -40,17 +40,6 @@ export function ParentHome() {
   };
   useEffect(load, []);
 
-  const pickAvatar = async (avatar: string) => {
-    setSaving(true);
-    setPickError("");
-    try {
-      setUser((await api.setAvatar(avatar)).user);
-    } catch (e) {
-      setPickError(e instanceof Error ? e.message : "Couldn't change the picture.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const s = studentStats(course, progress, days, studio);
   const first = user.name.split(" ")[0];
@@ -63,17 +52,8 @@ export function ParentHome() {
     return localDay(d);
   }).filter((d) => practised.has(d)).length;
 
-  // When the child last did anything: a lesson try or anything in AI Studio.
-  const lastActive = [
-    ...[...progress.values()].map((r) => r.updatedAt),
-    data?.talks[0]?.at,
-    data?.typing[0]?.at,
-    data?.drawings[0]?.createdAt,
-    data?.games[0]?.at,
-  ]
-    .filter((t): t is string => !!t)
-    .sort()
-    .at(-1);
+  // When the child last practised anything (the worker looks at every kind of practice).
+  const lastActive = data?.lastActive ?? null;
 
   const skills = SKILLS.map((sk) => {
     const acts = list.filter((l) => sk.kinds.includes(l.activity.kind));
@@ -108,7 +88,7 @@ export function ParentHome() {
         <div className="report-avatar">
           <Avatar value={user.avatar} size="lg" />
           <button type="button" className="link-btn small no-print" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>
-            {picking ? "Done" : "Change picture"}
+            {picking ? "Done" : "Change photo"}
           </button>
         </div>
         <div className="report-title">
@@ -129,7 +109,7 @@ export function ParentHome() {
             </div>
             <div>
               <dt>Last active</dt>
-              <dd>{lastActive ? timeAgo(lastActive) : "Not yet"}</dd>
+              <dd>{activeAt(lastActive)}</dd>
             </div>
           </dl>
         </div>
@@ -164,10 +144,15 @@ export function ParentHome() {
 
       {picking && (
         <section className="card no-print avatar-picker">
-          <h2>Pick {first}'s picture</h2>
-          <p className="muted small">{first} sees the new picture everywhere in the app.</p>
-          <AvatarPicker value={user.avatar} onPick={(a) => void pickAvatar(a)} disabled={saving} />
-          {pickError && <p className="form-error">{pickError}</p>}
+          <h2>Change {first}'s photo</h2>
+          <p className="muted small">Take a clear photo of {first}'s face. {first} and the teacher see it everywhere in the app.</p>
+          <PhotoButtons
+            again
+            save={async (photo) => {
+              setUser((await api.setPhoto(photo)).user);
+              setPicking(false);
+            }}
+          />
         </section>
       )}
 
@@ -211,7 +196,23 @@ export function ParentHome() {
         </div>
       </section>
 
-      {data ? <ProgressCard exams={data.marks} first={first} teacher={teacher} /> : <Spinner />}
+      {data ? (
+        <ProgressCard
+          exams={data.marks}
+          user={user}
+          teacher={teacher}
+          attendance={data.attendance.length ? `${presentDays} of ${data.attendance.length} days (${pct((presentDays / data.attendance.length) * 100)})` : "Not marked yet"}
+          learning={[
+            ["Lessons done", `${s.done} of ${s.total}`],
+            ["Stars", String(s.stars)],
+            ["Level", String(s.level)],
+            ["Day streak", String(s.streak)],
+            ["Badges", String(earned.length)],
+          ]}
+        />
+      ) : (
+        <Spinner />
+      )}
 
       <div className="report-grid">
         <SchoolAttendance records={data?.attendance ?? null} holidays={data?.holidays ?? []} first={first} teacher={teacher} />
@@ -505,15 +506,61 @@ function SchoolAttendance({
   );
 }
 
-// The progress card: subjects down the side and each exam across, oldest first like a school
-// report, with every exam's total, percentage, grade and result. It stays closed, a tab the parent
-// taps to open (the user asked for it not to show by itself, 2026-12-04).
-function ProgressCard({ exams, first, teacher }: { exams: StudentExam[]; first: string; teacher: string | null | undefined }) {
+// The progress card, laid out like a school report (the user asked for lines and columns, the
+// child's photo and a download button, 2026-12-04): the child's photo and details, subjects down
+// the side and each exam across (oldest first) with every exam's total, percentage, grade and
+// result plus each subject's average, then their learning in the app and signature lines.
+// Download saves it as a picture (progressCard.ts). It stays closed, a tab the parent taps to open
+// (the user asked for it not to show by itself, 2026-12-04).
+function ProgressCard({ exams, user, teacher, attendance, learning }: { exams: StudentExam[]; user: User; teacher: string | null | undefined; attendance: string; learning: [string, string][] }) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState("");
+  const first = user.name.split(" ")[0];
   const ordered = [...exams].reverse();
   const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
   const results = ordered.map((e) => resultFor(e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => e.subjects[i]));
+  const averages = Object.fromEntries(
+    subjects.map((name) => {
+      const got = ordered.flatMap((e) => e.subjects.filter((x) => x.name === name && (x.absent || x.marks !== null)).map((x) => (x.absent ? 0 : (x.marks! / x.maxMarks) * 100)));
+      return [name, got.length ? got.reduce((a, b) => a + b, 0) / got.length : null];
+    }),
+  );
   const date = (day: string | null) => (day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
+  // The Indian school year starts in April.
+  const now = new Date();
+  const from = now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
+  const year = `${from}–${String(from + 1).slice(2)}`;
+  const details: [string, string][] = [
+    ["Name", user.name],
+    ["Class", user.className ?? "—"],
+    ["Username", user.login],
+    ["Class teacher", teacher ?? "—"],
+    ["Attendance", attendance],
+    ["Academic year", year],
+  ];
+
+  const download = async () => {
+    setSaving("Making the picture…");
+    try {
+      await downloadProgressCard({
+        name: user.name,
+        login: user.login,
+        className: user.className ?? "—",
+        teacher: teacher ?? "—",
+        photo: hasPhoto(user.avatar) ? photoUrl(user.avatar) : null,
+        attendance,
+        year,
+        exams: ordered,
+        results,
+        averages,
+        learning,
+      });
+      setSaving("");
+    } catch (e) {
+      setSaving(e instanceof Error ? e.message : "Couldn't download it. Try again.");
+    }
+  };
+
   return (
     <section className={open ? "card progress-card open" : "card progress-card"}>
       <button type="button" className="progress-card-tab" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="progress-card-body">
@@ -528,95 +575,160 @@ function ProgressCard({ exams, first, teacher }: { exams: StudentExam[]; first: 
         </span>
         <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>
       </button>
-      {!open ? null : exams.length === 0 ? (
-        <p id="progress-card-body" className="muted">
-          No exams yet. Marks show here as soon as the teacher enters them.
-        </p>
-      ) : (
-        <div id="progress-card-body">
+      {open && (
+        <div id="progress-card-body" className="rc-sheet">
+          <div className="rc-top">
+            <div>
+              <p className="rc-kicker">Vins Spark · Havins Technologies</p>
+              <h3 className="rc-title">Progress Card</h3>
+              <p className="muted small">Academic year {year}</p>
+            </div>
+            <span className="rc-photo">
+              <Avatar value={user.avatar} size="xl" />
+            </span>
+          </div>
+
+          <table className="rc-info">
+            <tbody>
+              {[0, 2, 4].map((i) => (
+                <tr key={i}>
+                  {details.slice(i, i + 2).map(([label, value]) => (
+                    <Fragment key={label}>
+                      <th scope="row">{label}</th>
+                      <td>{value}</td>
+                    </Fragment>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <h4 className="rc-sub">Marks</h4>
+          {exams.length === 0 ? (
+            <p className="rc-empty muted">No exams yet. Marks show here as soon as the teacher enters them.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="report-card rc-grid">
+                <thead>
+                  <tr>
+                    <th className="rc-subject">Subject</th>
+                    {ordered.map((e) => (
+                      <th key={e.id}>
+                        {e.name}
+                        {e.heldOn && <small>{date(e.heldOn)}</small>}
+                      </th>
+                    ))}
+                    <th>Average</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {subjects.map((name) => (
+                    <tr key={name}>
+                      <th className="rc-subject" scope="row">
+                        {name}
+                      </th>
+                      {ordered.map((e) => {
+                        const x = e.subjects.find((y) => y.name === name);
+                        if (!x) return <td key={e.id} className="muted">—</td>;
+                        const low = x.absent || (x.marks !== null && (x.marks / x.maxMarks) * 100 < PASS_PERCENT);
+                        return (
+                          <td key={e.id} className={low ? "rc-low" : ""}>
+                            {x.absent ? "AB" : x.marks === null ? <span className="muted">—</span> : fmt(x.marks)}
+                            <span className="rc-max">/{x.maxMarks}</span>
+                          </td>
+                        );
+                      })}
+                      <td className={averages[name] !== null && averages[name]! < PASS_PERCENT ? "rc-avg rc-low" : "rc-avg"}>{averages[name] === null ? "—" : `${fmt(Math.round(averages[name]!))}%`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th className="rc-subject" scope="row">
+                      Total
+                    </th>
+                    {ordered.map((e, i) => (
+                      <td key={e.id}>
+                        {results[i].filled ? fmt(results[i].total) : "—"}
+                        <span className="rc-max">/{e.subjects.reduce((n, x) => n + x.maxMarks, 0)}</span>
+                      </td>
+                    ))}
+                    <td />
+                  </tr>
+                  <tr>
+                    <th className="rc-subject" scope="row">
+                      Percentage
+                    </th>
+                    {ordered.map((e, i) => (
+                      <td key={e.id}>{results[i].pct === null ? "—" : `${fmt(Math.round(results[i].pct! * 10) / 10)}%`}</td>
+                    ))}
+                    <td />
+                  </tr>
+                  <tr>
+                    <th className="rc-subject" scope="row">
+                      Grade
+                    </th>
+                    {ordered.map((e, i) => (
+                      <td key={e.id}>{results[i].grade ? <span className={`grade g-${results[i].grade![0]}`}>{results[i].grade}</span> : "—"}</td>
+                    ))}
+                    <td />
+                  </tr>
+                  <tr>
+                    <th className="rc-subject" scope="row">
+                      Result
+                    </th>
+                    {ordered.map((e, i) => (
+                      <td key={e.id}>
+                        {results[i].pass === null ? (
+                          <span className="muted small">{results[i].filled ? "Marks coming" : "—"}</span>
+                        ) : results[i].pass ? (
+                          <span className="result pass">Pass</span>
+                        ) : (
+                          <span className="result fail">Needs support</span>
+                        )}
+                      </td>
+                    ))}
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+          <p className="small muted">
+            AB means absent for that paper. Pass mark: {PASS_PERCENT}% in each subject. Grades: {GRADE_SCALE}.
+          </p>
+
+          <h4 className="rc-sub">Learning in Vins Spark</h4>
           <div className="table-wrap">
-            <table className="table report-card">
+            <table className="rc-learn">
               <thead>
                 <tr>
-                  <th className="rc-subject">Subject</th>
-                  {ordered.map((e) => (
-                    <th key={e.id}>
-                      {e.name}
-                      {e.heldOn && <small>{date(e.heldOn)}</small>}
-                    </th>
+                  {learning.map(([label]) => (
+                    <th key={label}>{label}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {subjects.map((name) => (
-                  <tr key={name}>
-                    <th className="rc-subject" scope="row">
-                      {name}
-                    </th>
-                    {ordered.map((e) => {
-                      const x = e.subjects.find((y) => y.name === name);
-                      if (!x) return <td key={e.id} className="muted">—</td>;
-                      const low = x.absent || (x.marks !== null && (x.marks / x.maxMarks) * 100 < PASS_PERCENT);
-                      return (
-                        <td key={e.id} className={low ? "rc-low" : ""}>
-                          {x.absent ? "AB" : x.marks === null ? <span className="muted">—</span> : fmt(x.marks)}
-                          <span className="rc-max">/{x.maxMarks}</span>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                <tr>
+                  {learning.map(([label, value]) => (
+                    <td key={label}>{value}</td>
+                  ))}
+                </tr>
               </tbody>
-              <tfoot>
-                <tr>
-                  <th className="rc-subject" scope="row">
-                    Total
-                  </th>
-                  {ordered.map((e, i) => (
-                    <td key={e.id}>
-                      {results[i].filled ? fmt(results[i].total) : "—"}
-                      <span className="rc-max">/{e.subjects.reduce((n, x) => n + x.maxMarks, 0)}</span>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th className="rc-subject" scope="row">
-                    Percentage
-                  </th>
-                  {ordered.map((e, i) => (
-                    <td key={e.id}>{results[i].pct === null ? "—" : `${fmt(Math.round(results[i].pct! * 10) / 10)}%`}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <th className="rc-subject" scope="row">
-                    Grade
-                  </th>
-                  {ordered.map((e, i) => (
-                    <td key={e.id}>{results[i].grade ? <span className={`grade g-${results[i].grade![0]}`}>{results[i].grade}</span> : "—"}</td>
-                  ))}
-                </tr>
-                <tr>
-                  <th className="rc-subject" scope="row">
-                    Result
-                  </th>
-                  {ordered.map((e, i) => (
-                    <td key={e.id}>
-                      {results[i].pass === null ? (
-                        <span className="muted small">{results[i].filled ? "Marks coming" : "—"}</span>
-                      ) : results[i].pass ? (
-                        <span className="result pass">Pass</span>
-                      ) : (
-                        <span className="result fail">Needs support</span>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              </tfoot>
             </table>
           </div>
-          <p className="small muted">
-            AB means absent for that paper. Pass mark: {PASS_PERCENT}% in each subject. Grades: {GRADE_SCALE}.
-          </p>
+
+          <div className="rc-sign" aria-hidden>
+            <span>Class teacher's signature</span>
+            <span>Parent's signature</span>
+          </div>
+
+          <div className="rc-actions no-print">
+            <button type="button" className="btn btn-primary" onClick={() => void download()} disabled={saving === "Making the picture…"}>
+              ⬇️ Download progress card
+            </button>
+            {saving && <span className="small muted">{saving}</span>}
+          </div>
         </div>
       )}
     </section>

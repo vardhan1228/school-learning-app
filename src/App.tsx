@@ -5,7 +5,9 @@ import { api, setNoClassHandler, setSignedOutHandler } from "./api";
 import { ActivityPage } from "./components/ActivityPage";
 import { AuthScreen } from "./components/AuthScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { hasPhoto } from "./components/Avatar";
 import { JoinClass } from "./components/JoinClass";
+import { PhotoGate } from "./components/Photo";
 import { MathsGame } from "./components/maths/MathsGame";
 import { MathsHome } from "./components/maths/MathsHome";
 import { ListenGame } from "./components/maths/ListenGame";
@@ -15,6 +17,7 @@ import { Profile } from "./components/Profile";
 import { StudentHome } from "./components/StudentHome";
 import { DrawScreen } from "./components/studio/DrawScreen";
 import { GAMES, GameScreen, GamesHome } from "./components/studio/Games";
+import { PhonicsGame, PhonicsHome } from "./components/studio/Phonics";
 import { StoryBook } from "./components/studio/StoryBook";
 import { StudioHome } from "./components/studio/StudioHome";
 import { TalkScreen } from "./components/studio/TalkScreen";
@@ -32,6 +35,7 @@ import { LessonsStart } from "./components/LessonsStart";
 import { UnitPage } from "./components/UnitPage";
 import { LISTEN_GAMES, type ListenGameId } from "./listening";
 import { MATHS_GAMES, type MathsGame as MathsGameId } from "./maths";
+import { PHONICS_GAMES, type PhonicsGameId } from "./phonics";
 import { match, navigate, usePath } from "./router";
 import { AppContext, type AppState } from "./state";
 import type { Course, GameKind, ProgressRow, StudioCounts, User } from "./types";
@@ -71,6 +75,9 @@ export function App() {
         onSignOut={() => void api.logout().finally(() => setUser(null))}
       />
     );
+  // Every child has a photo (compulsory since 2026-12-04): the child or parent adds it first.
+  else if (user.role !== "teacher" && !hasPhoto(user.avatar))
+    screen = <PhotoGate user={user} save={async (photo) => setUser((await api.setPhoto(photo)).user)} onSignOut={() => void api.logout().finally(() => setUser(null))} />;
   else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
   // The classroom behind the sign-in page and every page children and parents see (it replaced
   // the cartoon forest on 2026-12-04, when the user asked for no trees anywhere); teachers get a
@@ -164,6 +171,8 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if (match("/studio/talk", path)) return <TalkScreen />;
   if (match("/studio/typing", path)) return <TypingScreen />;
   if (match("/studio/draw", path)) return <DrawScreen />;
+  if (match("/studio/phonics", path)) return <PhonicsHome />;
+  if ((m = match("/studio/phonics/:game", path)) && PHONICS_GAMES.some((g) => g.id === m!.game)) return <PhonicsGame game={m.game as PhonicsGameId} />;
   if (match("/studio/games", path)) return <GamesHome />;
   if ((m = match("/studio/games/:game", path)) && GAMES.some((g) => g.id === m!.game)) return <GameScreen game={m.game as GameKind} />;
   if ((m = match("/studio/books/:id", path))) return <StoryBook gameId={m.id} />;

@@ -1,7 +1,10 @@
 // What a student did, newest first: lesson tries with what they said or chose, chats with Tara,
 // typing, drawings and AI games (with their stories). On the teacher's student page and the
 // parent's page; parents see only the lesson tries, without the child's words and sentences (the
-// user asked for those off the parent page, 2026-12-04).
+// user asked for those off the parent page, 2026-12-04). Recent practice is the last 24 hours;
+// History shows the older tries too (the user asked for this, 2026-12-04).
+import { useState } from "react";
+
 import { api } from "../api";
 import { starsFor } from "../score";
 import { KINDS } from "../stats";
@@ -14,12 +17,25 @@ export function StudentActivityView({ activity, name, words = true }: { activity
   const { attempts, talks, typing, drawings, games, maths = [] } = activity;
   const stories = games.filter((g) => g.game === "story");
   const first = name.split(" ")[0];
+  const [history, setHistory] = useState(false);
+  const since = Date.now() - 86_400_000;
+  const recent = attempts.filter((a) => new Date(a.at).getTime() >= since);
+  const older = attempts.length - recent.length;
+  const shown = history ? attempts : recent;
   return (
     <>
-      <h2 className="section-title">Recent practice</h2>
-      {attempts.length === 0 ? (
+      <div className="practice-head">
+        <h2 className="section-title">{history ? "Practice history" : "Recent practice"}</h2>
+        {!history && <span className="small muted">Last 24 hours</span>}
+        {older > 0 && (
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setHistory((h) => !h)} aria-pressed={history}>
+            {history ? "Last 24 hours only" : `🕘 History (${older} older)`}
+          </button>
+        )}
+      </div>
+      {shown.length === 0 ? (
         <div className="card empty">
-          <p>{name} hasn't practised yet.</p>
+          <p>{attempts.length === 0 ? `${name} hasn't practised yet.` : `${name} hasn't practised in the last 24 hours.`}</p>
         </div>
       ) : (
         <div className="card table-wrap">
@@ -33,7 +49,7 @@ export function StudentActivityView({ activity, name, words = true }: { activity
               </tr>
             </thead>
             <tbody>
-              {attempts.map((a) => (
+              {shown.map((a) => (
                 <tr key={a.id}>
                   <td className="nowrap">{timeAgo(a.at)}</td>
                   <td>

@@ -9,11 +9,8 @@ const SESSION_DAYS = 30;
 // The most PBKDF2 iterations Workers allows.
 const PBKDF2_ITERATIONS = 100_000;
 
-// Cartoon kids (drawn by src/components/Avatar.tsx) and animal emoji.
-export const AVATARS = [
-  ...Array.from({ length: 10 }, (_, i) => `kid-${i + 1}`),
-  ...["🦁", "🐼", "🐯", "🦊", "🐨", "🐸", "🐵", "🦄", "🐰", "🐧", "🐙", "🦖"],
-];
+// Teachers' animal emoji (src/components/Avatar.tsx). Students have a photo instead (photo.ts).
+export const AVATARS = ["🦁", "🐼", "🐯", "🦊", "🐨", "🐸", "🐵", "🦄", "🐰", "🐧", "🐙", "🦖"];
 export const USERNAME_RE = /^[a-z0-9][a-z0-9_.-]{2,29}$/i;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -93,7 +90,7 @@ const CLEAR_SESSION = `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=
 const USER_SELECT =
   "SELECT u.id, u.role, u.name, u.login, u.avatar, u.class_id, c.name AS class_name FROM users u LEFT JOIN classes c ON c.id = u.class_id";
 
-async function userById(env: Env, id: string): Promise<User> {
+export async function userById(env: Env, id: string): Promise<User> {
   const row = await env.DB.prepare(`${USER_SELECT} WHERE u.id = ?1`).bind(id).first<UserRow>();
   if (!row) throw new HttpError(404, "Account not found.");
   return toUser(row);
@@ -225,10 +222,11 @@ export async function joinClass(request: Request, env: Env, user: User): Promise
   return json({ user: await userById(env, user.id) });
 }
 
-// The student's picture, set by the student or their parent. A parent gets their own view of the account back, not the child's.
+// A teacher's picture. Students have a photo instead (photo.ts; no cartoon pictures since 2026-12-04).
 export async function updateAvatar(request: Request, env: Env, user: User): Promise<Response> {
+  if (user.role !== "teacher") throw new HttpError(422, "Children have a photo now. Add a photo instead.");
   const input = await readJson<{ avatar: string }>(request);
   if (!AVATARS.includes(String(input.avatar))) throw new HttpError(422, "Pick one of the pictures.");
   await env.DB.prepare("UPDATE users SET avatar = ?1 WHERE id = ?2").bind(String(input.avatar), user.id).run();
-  return json({ user: user.role === "parent" ? { ...user, avatar: String(input.avatar) } : await userById(env, user.id) });
+  return json({ user: await userById(env, user.id) });
 }

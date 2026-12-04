@@ -50,7 +50,8 @@ export const api = {
     post<{ user: User }>("auth/signup", data),
   logout: () => post<{ ok: true }>("auth/logout", {}),
   joinClass: (code: string) => post<{ user: User }>("me/class", { code }),
-  setAvatar: (avatar: string) => post<{ user: User }>("me/avatar", { avatar }),
+  setPhoto: (photo: Blob) => call<{ user: User }>("me/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photo }),
+  studentPhoto: (id: string, photo: Blob) => call<{ avatar: string }>(`students/${id}/photo`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photo }),
 
   course: () => call<Course>("course"),
   progress: () => call<Progress>(`progress?tz=${new Date().getTimezoneOffset()}`),

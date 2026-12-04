@@ -1,5 +1,5 @@
 // Teachers: their classes, each class's progress, and what one student has done.
-import { AVATARS, hashPassword, parentMobile, randomCode, USERNAME_RE, type User } from "./auth";
+import { hashPassword, parentMobile, randomCode, USERNAME_RE, type User } from "./auth";
 import { allow, HttpError, json, nowIso, readJson, str, type Env } from "./http";
 import { attendanceByClass, dayParam, type ClassAttendance } from "./attendance";
 import { gameRecord, recentGames, type GameRow } from "./games";
@@ -127,6 +127,20 @@ async function ownClass(env: Env, teacher: User, classId: string) {
 
 // The class roster with each student's totals, and how many activities each has finished in
 // every period (for the progress grid).
+// When a child last practised anything: a lesson try, a chat with Tara, typing, a drawing, an AI
+// game (its latest move) or a maths, listening or phonics game. It used to be lesson tries only, so
+// a child busy in AI Studio looked away for days (the user asked for it to be accurate, 2026-12-04).
+// `id` is the SQL for the child's id, like "u.id" or "?1".
+const ACTIVITY: [table: string, column: string][] = [
+  ["learning_attempts", "created_at"],
+  ["ai_talks", "created_at"],
+  ["typing_results", "created_at"],
+  ["drawings", "created_at"],
+  ["ai_games", "updated_at"],
+  ["maths_results", "created_at"],
+];
+const lastActiveSql = (id: string) => `NULLIF(MAX(${ACTIVITY.map(([t, c]) => `COALESCE((SELECT MAX(${c}) FROM ${t} WHERE user_id = ${id}), '')`).join(", ")}), '')`;
+
 export async function classDetail(env: Env, teacher: User, classId: string, url: URL): Promise<Response> {
   const cls = await ownClass(env, teacher, classId);
   const [attendanceStats, exams] = await Promise.all([attendanceByClass(env, teacher.id, dayParam(url), classId), latestExams(env, teacher.id, classId)]);
@@ -134,7 +148,7 @@ export async function classDetail(env: Env, teacher: User, classId: string, url:
     env.DB.prepare(
       `SELECT u.id, u.name, u.login, u.avatar, u.parent_phone, u.created_at,
               COALESCE(SUM(p.stars), 0) AS stars, COALESCE(SUM(p.best_score), 0) AS xp,
-              COUNT(CASE WHEN p.stars > 0 THEN 1 END) AS done, MAX(p.updated_at) AS last_active
+              COUNT(CASE WHEN p.stars > 0 THEN 1 END) AS done, ${lastActiveSql("u.id")} AS last_active
        FROM users u LEFT JOIN learning_progress p ON p.user_id = u.id
        WHERE u.class_id = ?1 AND u.role = 'student' GROUP BY u.id ORDER BY u.name COLLATE NOCASE`,
     ).bind(classId),
@@ -206,14 +220,13 @@ export async function studentDetail(env: Env, teacher: User, studentId: string):
   )
     .bind(studentId)
     .all<{ day: string; status: "present" | "absent" }>();
-  const summary = await env.DB.prepare(
-    "SELECT COALESCE(SUM(stars), 0) AS stars, COUNT(CASE WHEN stars > 0 THEN 1 END) AS done, MAX(updated_at) AS last_active FROM learning_progress WHERE user_id = ?1",
-  )
+  const summary = await env.DB.prepare("SELECT COALESCE(SUM(stars), 0) AS stars, COUNT(CASE WHEN stars > 0 THEN 1 END) AS done FROM learning_progress WHERE user_id = ?1")
     .bind(studentId)
-    .first<{ stars: number; done: number; last_active: string | null }>();
+    .first<{ stars: number; done: number }>();
+  const activity = await studentActivity(env, studentId);
   return json({
-    ...(await studentActivity(env, studentId)),
-    summary: { stars: summary?.stars ?? 0, done: summary?.done ?? 0, lastActive: summary?.last_active ?? null },
+    ...activity,
+    summary: { stars: summary?.stars ?? 0, done: summary?.done ?? 0, lastActive: activity.lastActive },
     attendance,
     marks: await studentMarks(env, studentId, s.class_id),
     student: { id: s.id, name: s.name, login: s.login, avatar: s.avatar, parentPhone: s.parent_phone, classId: s.class_id, className: s.class_name },
@@ -223,7 +236,7 @@ export async function studentDetail(env: Env, teacher: User, studentId: string):
 // A student's tries, chats with Tara, typing, drawings, AI games and maths games, newest first: for their
 // teacher and their parent.
 export async function studentActivity(env: Env, studentId: string) {
-  const [tries, talks, typing, drawings, games, maths] = await env.DB.batch([
+  const [tries, talks, typing, drawings, games, maths, last] = await env.DB.batch([
     env.DB.prepare(
       `SELECT t.id, t.score, t.detail, t.created_at, a.id AS activity_id, a.title, a.kind, per.period_no
        FROM learning_attempts t JOIN learning_activities a ON a.id = t.activity_id JOIN lesson_periods per ON per.id = a.period_id
@@ -234,9 +247,11 @@ export async function studentActivity(env: Env, studentId: string) {
     env.DB.prepare("SELECT id, prompt, guess, comment, matched, created_at FROM drawings WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 12").bind(studentId),
     recentGames(env, studentId, 15),
     recentMaths(env, studentId, 20),
+    env.DB.prepare(`SELECT ${lastActiveSql("?1")} AS at`).bind(studentId),
   ]);
   const results = tries.results as { id: number; score: number; detail: string; created_at: string; activity_id: number; title: string; kind: string; period_no: number }[];
   return {
+    lastActive: (last.results[0] as { at: string | null } | undefined)?.at ?? null,
     games: (games.results as GameRow[]).map(gameRecord),
     maths: (maths.results as MathsRow[]).map(mathsRecord),
     talks: (talks.results as { id: number; said: string; reply: string; created_at: string }[]).map((t) => ({ id: t.id, said: t.said, reply: t.reply, at: t.created_at })),
@@ -291,7 +306,7 @@ export async function removeStudent(env: Env, teacher: User, studentId: string):
 // Deletes a student for good: the account, their sign-ins, stars, every try, chats with Tara,
 // typing results and drawings. The tables cascade from users already; the explicit deletes make
 // sure nothing is left even where foreign keys aren't enforced. One batch, so it's all or nothing.
-const STUDENT_TABLES = ["sessions", "learning_progress", "learning_attempts", "ai_talks", "typing_results", "drawings", "ai_games", "maths_results", "attendance", "marks"];
+const STUDENT_TABLES = ["sessions", "learning_progress", "learning_attempts", "ai_talks", "typing_results", "drawings", "ai_games", "maths_results", "attendance", "marks", "photos"];
 export async function deleteStudent(env: Env, teacher: User, studentId: string): Promise<Response> {
   const s = await ownStudent(env, teacher, studentId);
   await env.DB.batch([
@@ -313,7 +328,6 @@ const MIN_STUDENT_PASSWORD = 4;
 const TWO_DIGIT_TRIES = 10;
 
 const randomInt = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0] % max;
-const pick = <T,>(list: readonly T[]) => list[randomInt(list.length)];
 const newPassword = () => String(1000 + randomInt(9000));
 // "Riya Sharma" → "riya42": the first name (up to 8 letters) and 2 digits. Names in other scripts
 // get "student" plus digits.
@@ -359,7 +373,8 @@ export async function addStudents(request: Request, env: Env, teacher: User, cla
       continue;
     }
     const id = crypto.randomUUID();
-    const avatar = pick(AVATARS);
+    // No picture until the parent (or the teacher) adds the child's photo (photo.ts).
+    const avatar = "";
     const hash = await hashPassword(password);
     let login = "";
     // A made-up username can clash with someone else's; roll new digits a few times.

@@ -7,9 +7,10 @@ import { fmt, resultFor } from "../../marks";
 import { Link, navigate } from "../../router";
 import { useApp } from "../../state";
 import type { StudentDetail } from "../../types";
-import { Avatar } from "../Avatar";
+import { Avatar, hasPhoto } from "../Avatar";
+import { PhotoButtons } from "../Photo";
 import { StudentActivityView } from "../StudentActivity";
-import { BackLink, Bar, ErrorBox, Page, Spinner, timeAgo } from "../ui";
+import { activeAt, BackLink, Bar, ErrorBox, Page, Spinner } from "../ui";
 import { showMobile } from "./AddStudents";
 import { examDate } from "./MarksPage";
 
@@ -111,7 +112,7 @@ export function StudentPage({ studentId }: { studentId: string }) {
             </div>
             <div>
               <dt>Last practice</dt>
-              <dd>{timeAgo(data.summary.lastActive)}</dd>
+              <dd>{activeAt(data.summary.lastActive)}</dd>
             </div>
           </dl>
         </div>
@@ -161,6 +162,19 @@ export function StudentPage({ studentId }: { studentId: string }) {
 
       <h2 className="section-title">Manage {first}'s account</h2>
       <div className="manage-grid">
+        <section className="card">
+          <h3>Photo</h3>
+          <p className="small muted">
+            {hasPhoto(student.avatar) ? `${first}'s photo, added by the parent or you.` : `No photo yet. The parent is asked for it when they sign in, or you can add it now.`}
+          </p>
+          <PhotoButtons
+            again={hasPhoto(student.avatar)}
+            save={async (photo) => {
+              const { avatar } = await api.studentPhoto(student.id, photo);
+              setData((d) => d && { ...d, student: { ...d.student, avatar } });
+            }}
+          />
+        </section>
         <section className="card">
           <h3>Parent's mobile</h3>
           <p className="small muted">The parent signs in with this number and {first}'s username.</p>

@@ -214,6 +214,8 @@ export type Attempt = { id: number; score: number; detail: string; at: string; a
 
 // Everything a student did, newest first: their teacher and their parent both see it.
 export type StudentActivity = {
+  // When the child last practised anything (worker/teacher.ts lastActiveSql).
+  lastActive: string | null;
   attempts: Attempt[];
   talks: { id: number; said: string; reply: string; at: string }[];
   typing: (TypingRecord & { id: number })[];

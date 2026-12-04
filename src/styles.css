@@ -8533,3 +8533,387 @@ a.card:active {
     animation: none;
   }
 }
+
+/* ---- Students' photos (compulsory since 2026-12-04; no cartoon pictures) ---- */
+.avatar-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-none {
+  background: #ece8fb;
+}
+.avatar-none svg {
+  width: 78%;
+  height: 78%;
+  margin-top: 12%;
+  fill: none;
+  stroke: #a99ad6;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.photo-buttons {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.manage-grid .photo-buttons {
+  justify-items: start;
+}
+.manage-grid .photo-buttons .row-center {
+  justify-content: flex-start;
+}
+.photo-gate h1 {
+  margin: 4px 0 0;
+}
+.photo-gate p {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---- Phonics (AI Studio, LKG and UKG; 2026-12-04) ---- */
+.tool-phonics {
+  border-top-color: var(--orange);
+}
+.phonics-tabs {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+.phonics-tabs button {
+  padding: 10px 22px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font: 800 1.05rem var(--heading);
+  color: var(--primary-strong);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.phonics-tabs button.on {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.phonics-play-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+.phonics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px;
+}
+.phonics-card {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px 10px;
+  border: 3px solid var(--tile-side);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--tile-side);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  animation: tile-pop 0.35s var(--bounce) backwards;
+  transition:
+    transform 0.14s var(--ease-out),
+    box-shadow 0.14s var(--ease-out);
+}
+.phonics-card:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--tile-side);
+}
+.phonics-card.saying {
+  box-shadow:
+    0 6px 0 var(--tile-side),
+    0 0 0 6px color-mix(in srgb, var(--tile) 35%, transparent);
+}
+.phonics-card.saying .phonics-pic {
+  animation: phonics-bop 0.6s var(--ease-out) infinite alternate;
+}
+@keyframes phonics-bop {
+  to {
+    transform: translateY(-5px) scale(1.08);
+  }
+}
+.phonics-big {
+  font: 800 2.7rem/1 var(--heading);
+  color: var(--tile-side);
+}
+.phonics-big small,
+.phonics-choice small {
+  margin-left: 4px;
+  font-size: 0.7em;
+  opacity: 0.75;
+}
+.phonics-pic {
+  font-size: 2.3rem;
+  line-height: 1.15;
+}
+.phonics-word {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.phonics-word b {
+  color: var(--tile-side);
+  font-size: 1.2em;
+}
+.phonics-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 2.3rem;
+  max-width: 112px;
+}
+.phonics-dots i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tile);
+}
+.phonics-dots i.ten {
+  width: auto;
+  height: auto;
+  padding: 2px 6px;
+  border-radius: 8px;
+  color: #fff;
+  font: 800 0.8rem var(--heading);
+  font-style: normal;
+}
+.phonics-choice {
+  font-family: var(--heading);
+  font-weight: 800;
+  color: var(--primary-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .phonics-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 0 var(--tile-side);
+  }
+}
+@media (max-width: 520px) {
+  .phonics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .phonics-big {
+    font-size: 2.1rem;
+  }
+  .phonics-pic {
+    font-size: 1.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phonics-card {
+    animation: none;
+  }
+  .phonics-card.saying .phonics-pic {
+    animation: none;
+  }
+}
+
+/* Recent practice (last 24 hours) and its History button */
+.practice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.practice-head .btn {
+  margin-left: auto;
+  align-self: center;
+}
+
+/* ---- Progress card as a school report (2026-12-04: lines and columns, the photo, Download) ---- */
+.rc-sheet {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 26px);
+  border: 3px solid var(--primary);
+  border-radius: 24px;
+  outline: 2px solid var(--line);
+  outline-offset: -10px;
+  background: #fff;
+}
+.rc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.rc-kicker {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.rc-title {
+  margin: 0;
+  font: 800 clamp(1.7rem, 4vw, 2.4rem) / 1.1 var(--heading);
+  color: var(--primary-strong);
+}
+.rc-top p {
+  margin: 0;
+}
+.rc-photo .avatar {
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 4px var(--primary),
+    0 8px 18px -8px rgb(42 34 84 / 0.45);
+}
+.rc-info,
+.rc-grid,
+.rc-learn {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rc-info th,
+.rc-info td,
+.rc-grid th,
+.rc-grid td,
+.rc-learn th,
+.rc-learn td {
+  padding: 9px 12px;
+  border: 1.5px solid #cbbdf3;
+}
+.rc-info th {
+  width: 1%;
+  white-space: nowrap;
+  background: #f3effe;
+  color: #5b4b9a;
+  font-weight: 800;
+  text-align: left;
+}
+.rc-info td {
+  font-weight: 800;
+}
+.rc-sub {
+  margin: 8px 0 0;
+  font: 800 1.3rem var(--heading);
+  color: var(--primary-strong);
+}
+.rc-grid th,
+.rc-grid td {
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.rc-grid thead th {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+}
+.rc-grid thead small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e9ddff;
+}
+.rc-grid tbody tr:nth-child(even) > * {
+  background: #faf8ff;
+}
+.rc-grid .rc-subject {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 140px;
+  text-align: left;
+  background: #fff;
+  font-weight: 800;
+}
+.rc-grid thead .rc-subject {
+  background: var(--primary);
+}
+.rc-grid tfoot > tr > * {
+  background: #f3effe;
+  font-weight: 900;
+}
+.rc-grid tfoot .rc-subject {
+  color: #5b4b9a;
+  background: #f3effe;
+}
+.rc-grid .rc-avg {
+  color: var(--primary-strong);
+  font-weight: 900;
+}
+.rc-grid .rc-low {
+  color: var(--bad);
+}
+.rc-learn th {
+  background: #f3effe;
+  color: #5b4b9a;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.rc-learn td {
+  text-align: center;
+  font: 800 1.5rem var(--heading);
+}
+.rc-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1.5px dashed #cbbdf3;
+  border-radius: 14px;
+  text-align: center;
+}
+.rc-sign {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 34px;
+}
+.rc-sign span {
+  flex: 0 1 240px;
+  padding-top: 6px;
+  border-top: 2px solid var(--ink);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #5b4b9a;
+}
+.rc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .rc-info tr {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+  }
+  .rc-info th,
+  .rc-info td {
+    display: block;
+    width: auto;
+    margin: 0 0 -1.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rc-learn th,
+  .rc-learn td {
+    padding: 7px 4px;
+  }
+  .rc-learn th {
+    font-size: 0.7rem;
+  }
+  .rc-learn td {
+    font-size: 1.05rem;
+  }
+  .rc-photo .avatar {
+    width: 96px;
+    height: 96px;
+  }
+}
