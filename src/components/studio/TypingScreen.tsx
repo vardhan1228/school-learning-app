@@ -199,6 +199,21 @@ function TypeOne({ text, listen, onDone }: { text: string; listen: boolean; onDo
     return stopSpeaking;
   }, [text, listen]);
 
+  // A key typed while the focus is somewhere else on the page still goes into the sentence. Tapping
+  // "Hear it" used to take the focus, and then a real keyboard typed nothing (and space replayed
+  // the sentence).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (result || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      e.preventDefault();
+      input.current?.focus();
+      press(e.key);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
   // Takes keys one at a time; a wrong one is counted and left out.
   const press = (keys: string) => {
     if (result) return;
@@ -282,10 +297,11 @@ function TypeOne({ text, listen, onDone }: { text: string; listen: boolean; onDo
       ) : (
         <>
           <div className="row-center">
-            <button type="button" className="btn btn-soft btn-sm" onClick={() => void speak(text)}>
+            {/* Like the on-screen keys, these leave the focus in the typing box. */}
+            <button type="button" className="btn btn-soft btn-sm" onPointerDown={(e) => e.preventDefault()} onClick={() => void speak(text)}>
               🔊 Hear it
             </button>
-            <button type="button" className="btn btn-soft btn-sm" onClick={() => void speak(text, { slow: true })}>
+            <button type="button" className="btn btn-soft btn-sm" onPointerDown={(e) => e.preventDefault()} onClick={() => void speak(text, { slow: true })}>
               🐢 Slowly
             </button>
             <span className="small muted">Mistakes: {errors}</span>

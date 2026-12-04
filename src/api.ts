@@ -63,8 +63,9 @@ export const api = {
     form.append("audio", audio, "speech.wav");
     return call("transcribe", { method: "POST", body: form });
   },
-  speakUrl: (text: string, { once = false, slow = false, who = "tara" }: { once?: boolean; slow?: boolean; who?: string } = {}) =>
-    `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : ""}${who !== "tara" ? `&who=${who}` : ""}`,
+  // `slow` for practising words, `story` for reading a storybook (a little slower than talking).
+  speakUrl: (text: string, { once = false, slow = false, story = false, who = "tara" }: { once?: boolean; slow?: boolean; story?: boolean; who?: string } = {}) =>
+    `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : story ? "&pace=story" : ""}${who !== "tara" ? `&who=${who}` : ""}`,
   tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
 
   // `typed`: the child typed it (otherwise it was spoken, and is already English).

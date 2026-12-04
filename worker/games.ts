@@ -4,6 +4,7 @@
 // - Guess My Secret: Tara thinks of something and answers the child's yes or no questions.
 // - Storybook: Tara writes an 8-page picture book with its own characters, Gemini paints each page
 //   the first time it's needed (paint.ts), and the browser reads it aloud as an animated book.
+//   A book is 10 to 12 pages (the user asked, 2026-12-04); books made before then have 8.
 // - Talking with Parents: Tara plays a parent in an everyday moment and says whether the child's
 //   answer was a good way to talk.
 // Secrets stay on the server, and each game is kept in D1 so teachers and parents can see it.
@@ -19,8 +20,9 @@ import { imageType, paintPage } from "./paint";
 type Game = "puzzle" | "secret" | "book" | "polite" | "riddle" | "story";
 const PLAYABLE: Game[] = ["puzzle", "secret", "book", "polite"];
 // The most turns a game takes: questions, answers or pages (the puzzle has no limit).
-const BOOK_PAGES = 8;
-const MAX_TURNS: Record<Game, number> = { puzzle: 0, secret: 10, book: BOOK_PAGES, polite: 5, riddle: 3, story: 5 };
+const BOOK_LENGTHS = [10, 11, 12];
+const MAX_PAGES = 12;
+const MAX_TURNS: Record<Game, number> = { puzzle: 0, secret: 10, book: MAX_PAGES, polite: 5, riddle: 3, story: 5 };
 const BOOK_THEMES: Record<string, string> = {
   animals: "animal friends in a jungle",
   space: "a trip to space",
@@ -186,30 +188,31 @@ async function ask(
   }
 }
 
-// An 8-page picture book about the theme, with its own characters (the user didn't want stories
+// A 10 to 12 page picture book about the theme, with its own characters (the user didn't want stories
 // about the child and Tara, 2026-12-04), what they look like, and what to paint on each page.
 // Tara tries twice.
 async function writeBook(env: Env, theme: string): Promise<Data | null> {
+  const length = pick(BOOK_LENGTHS);
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await ask(
       env,
-      `You write picture books for children aged 4 to 10 in India who are learning English. Write a happy, kind story about ${theme}, exactly ${BOOK_PAGES} pages long, with its own characters: one or two main characters, like animals with names or children with Indian names. Start from this idea for the main character, or change it if something else fits the story better: ${pick(BOOK_HEROES)}. Make up new names for the characters each time. Never put the reader or a teacher called Tara in the story.
+      `You write picture books for children aged 4 to 10 in India who are learning English. Write a happy, kind story about ${theme}, exactly ${length} pages long, with its own characters: one or two main characters, like animals with names or children with Indian names. Start from this idea for the main character, or change it if something else fits the story better: ${pick(BOOK_HEROES)}. Make up new names for the characters each time. Never put the reader or a teacher called Tara in the story.
 Reply with JSON only, in this shape: {"title":"...","cast":"...","pages":[{"text":"...","picture":"..."}]}
 - title: two to five words.
 - cast: what each main character looks like, for the artist, so they look the same on every page (under 40 words): each one's name, what they are, their colours, and one thing they always wear or carry.
-- pages: exactly ${BOOK_PAGES}. "text" is two or three short sentences in very simple English (15 to 30 words in all), with easy words a young child knows and correct grammar (use a, an and the), saying clearly where the characters are and what they do. "picture" is what the artist paints for the page (under 40 words): who is in it, by name, where they are, what they are doing and how they feel.
-The story has a clear beginning, a small problem, and a happy ending on page ${BOOK_PAGES}. Nothing scary, sad or grown-up.`,
+- pages: exactly ${length}. "text" is two or three short sentences in very simple English (15 to 30 words in all), with easy words a young child knows and correct grammar (use a, an and the), saying clearly where the characters are and what they do. "picture" is what the artist paints for the page (under 40 words): who is in it, by name, where they are, what they are doing and how they feel.
+The story has a clear beginning, a small problem, a few tries to fix it, and a happy ending on page ${length}. Nothing scary, sad or grown-up.`,
       [{ role: "user", content: `Write the story about ${theme}.` }],
       0.9,
-      1400,
+      2400,
       BOOK_SCHEMA,
     );
     const book = parseJson<{ title?: unknown; cast?: unknown; pages?: unknown }>(reply.match(/\{[\s\S]*\}/)?.[0], {});
     const pages = (Array.isArray(book.pages) ? book.pages : [])
       .map((p: { text?: unknown; picture?: unknown }) => ({ text: str(p?.text, 300), picture: str(p?.picture, 400) }))
       .filter((p) => p.text)
-      .slice(0, BOOK_PAGES);
-    if (pages.length === BOOK_PAGES) return { title: str(book.title, 60) || "My Story", cast: str(book.cast, 300), pages };
+      .slice(0, length);
+    if (pages.length === length) return { title: str(book.title, 60) || "My Story", cast: str(book.cast, 300), pages };
   }
   return null;
 }
@@ -225,7 +228,7 @@ function view(row: GameRow, say: string) {
     done,
     won: row.won === 1,
     turn: row.turns,
-    maxTurns: MAX_TURNS[row.game],
+    maxTurns: row.game === "book" ? (data.pages?.length ?? MAX_PAGES) : MAX_TURNS[row.game],
     category: thing && row.game === "secret" ? KIND_LABEL[thing.kind] : "",
     image: row.game === "puzzle" ? `/api/games/${row.id}/image` : "",
     caption: done ? (data.caption ?? "") : "",
@@ -365,9 +368,10 @@ export async function playGame(request: Request, env: Env, user: User, gameId: s
     }
   } else if (row.game === "book") {
     // How far the child has read; the last page finishes the book.
-    const page = Math.max(0, Math.min(BOOK_PAGES, Math.round(Number(input.page) || 0)));
+    const pages = data.pages?.length ?? MAX_PAGES;
+    const page = Math.max(0, Math.min(pages, Math.round(Number(input.page) || 0)));
     row.turns = Math.max(row.turns, page);
-    if (row.turns >= BOOK_PAGES) row.won = row.finished = 1;
+    if (row.turns >= pages) row.won = row.finished = 1;
   } else if (!PLAYABLE.includes(row.game)) {
     row.finished = 1;
     say = "That game has ended. Let's play a new one!";
@@ -471,14 +475,14 @@ export async function getGame(env: Env, user: User, id: string): Promise<Respons
   return json(view(row, ""));
 }
 
-// GET /api/games/:id/page?n=1..8: a storybook page's picture. Gemini paints it the first time
+// GET /api/games/:id/page?n=1..12: a storybook page's picture. Gemini paints it the first time
 // (paint.ts), copying the characters from page 1's picture. The painting is kept at once, so the
 // page is never painted twice, and is sent with "X-Painted: new" so the browser shrinks it and sends
 // the small copy back to keep instead. Only the child who made the book has pages painted; their
 // teacher sees the ones already kept.
 export async function bookPage(env: Env, user: User, id: string, url: URL): Promise<Response> {
   const n = Math.round(Number(url.searchParams.get("n")));
-  if (!(n >= 1 && n <= BOOK_PAGES)) throw new HttpError(404, "Page not found.");
+  if (!(n >= 1 && n <= MAX_PAGES)) throw new HttpError(404, "Page not found.");
   const row = await env.DB.prepare(
     `SELECT g.user_id, g.data, c.teacher_id, p.image FROM ai_games g JOIN users u ON u.id = g.user_id LEFT JOIN classes c ON c.id = u.class_id
      LEFT JOIN story_pages p ON p.game_id = g.id AND p.page = ?2 WHERE g.id = ?1 AND g.game = 'book'`,
@@ -494,7 +498,7 @@ export async function bookPage(env: Env, user: User, id: string, url: URL): Prom
   const page = data.pages?.[n - 1];
   if (row.user_id !== user.id || !page) throw new HttpError(404, "Page not painted.");
   if (!env.GEMINI_API_KEY) throw new HttpError(503, "Tara's paints aren't set up yet.");
-  if (!(await allow(env.DB, `paint:${user.id}`, 100))) throw new HttpError(429, "That's a lot of pictures today! Come back tomorrow.");
+  if (!(await allow(env.DB, `paint:${user.id}`, 120))) throw new HttpError(429, "That's a lot of pictures today! Come back tomorrow.");
 
   const first = n > 1 ? await env.DB.prepare("SELECT image FROM story_pages WHERE game_id = ?1 AND page = 1").bind(id).first<{ image: number[] | ArrayBuffer }>() : null;
   let painting;
@@ -533,7 +537,7 @@ export async function keepPicture(request: Request, env: Env, user: User, id: st
     await env.DB.prepare("UPDATE ai_games SET image = ?1 WHERE id = ?2").bind(image, id).run();
   } else if (game.game === "book" && url.pathname.endsWith("/page")) {
     const n = Math.round(Number(url.searchParams.get("n")));
-    if (!(n >= 1 && n <= BOOK_PAGES)) throw new HttpError(404, "Page not found.");
+    if (!(n >= 1 && n <= MAX_PAGES)) throw new HttpError(404, "Page not found.");
     await env.DB.prepare("INSERT OR REPLACE INTO story_pages (game_id, page, image) VALUES (?1, ?2, ?3)").bind(id, n, image).run();
   } else throw new HttpError(404, "Nothing to keep.");
   return json({ ok: true });

@@ -3,7 +3,7 @@
 // credits, busy or down (the user asked for this on 2026-12-03). Gemini sends raw 24 kHz PCM,
 // which is wrapped here as a WAV file (or, from newer models, a WAV file already).
 import { type Env } from "./http";
-import type { Speaker } from "./zonos";
+import type { Pace, Speaker } from "./zonos";
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 // Tested 2026-12-03: gemini-3.8-flash-tts and -lite read the "Say this as ..." direction aloud
@@ -19,7 +19,7 @@ const SPEAKERS: Record<Speaker, { voice: string; style: string }> = {
 };
 
 // What makes a clip sound the way it does, for the D1 voice cache's key.
-export const geminiKey = (slow: boolean, who: Speaker = "tara"): string => `${MODEL}|${SPEAKERS[who].voice}|${SPEAKERS[who].style}|${slow ? "slow" : ""}`;
+export const geminiKey = (pace: Pace, who: Speaker = "tara"): string => `${MODEL}|${SPEAKERS[who].voice}|${SPEAKERS[who].style}|${pace}`;
 
 // 16-bit mono PCM as a WAV file.
 function wav(pcm: Uint8Array, rate: number): Uint8Array {
@@ -45,9 +45,9 @@ function wav(pcm: Uint8Array, rate: number): Uint8Array {
 // The speaker (Tara unless said) saying the text, as a WAV file. Gemini now and then sends no audio
 // (finish reason OTHER) for some mixes of words and direction ("Beta, please wash your hands" as
 // "a warm, loving Indian mother"), so it's asked once more with a plain direction.
-export async function geminiSpeak(env: Env, text: string, slow = false, who: Speaker = "tara"): Promise<Uint8Array> {
+export async function geminiSpeak(env: Env, text: string, speed: Pace = "", who: Speaker = "tara"): Promise<Uint8Array> {
   const { voice, style } = SPEAKERS[who];
-  const pace = slow ? ", slowly and clearly" : "";
+  const pace = speed === "slow" ? ", slowly and clearly" : speed === "story" ? ", a little slowly, like reading a picture book to a small child" : "";
   let failed = "";
   for (const say of [`Say this as ${style}${pace}: ${text}`, `Say warmly${pace}: ${text}`]) {
     const res = await fetch(`${API}/${MODEL}:generateContent`, {

@@ -6,7 +6,7 @@ import type { User } from "./auth";
 import { badWord } from "./clean";
 import { elevenStream, voiceKey as elevenKey } from "./eleven";
 import { geminiKey, geminiSpeak } from "./gemini";
-import { isSpeaker, voiceKey as zonosKey, zonosStream } from "./zonos";
+import { isSpeaker, type Pace, voiceKey as zonosKey, zonosStream } from "./zonos";
 import { chat, hear, type Heard } from "./groq";
 import { AI_LIMIT_MESSAGE, aiLimit, allow, HttpError, json, nowIso, parseJson, readJson, sha256Hex, str, type Env } from "./http";
 
@@ -79,7 +79,7 @@ const kept = async (env: Env, key: string): Promise<Uint8Array | null> => {
 const keep = (env: Env, key: string, audio: Uint8Array) =>
   env.DB.prepare("INSERT OR IGNORE INTO speech_cache (key, audio, created_at) VALUES (?1, ?2, ?3)").bind(key, audio, nowIso()).run();
 
-// GET /api/speak?text=...[&slow=1][&once=1] -> Tara saying it. Her voice is ZONOS3-Mini once the
+// GET /api/speak?text=...[&slow=1 or &pace=story][&once=1] -> Tara saying it. Her voice is ZONOS3-Mini once the
 // ZYPHRA_API_KEY secret is set; until then it's ElevenLabs (the user asked for this on
 // 2026-12-03, while the Zyphra key was on its way). When that voice can't make the line (out of
 // credits, busy or down), Gemini says it instead (gemini.ts). The browser keeps it too, so repeat
@@ -95,13 +95,13 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1, unless they're
   // short: those ("Yes, it is!", "Well done!") come up again, and then cost no voice credits.
   const once = url.searchParams.get("once") === "1" && text.length > 60;
-  const slow = url.searchParams.get("slow") === "1";
+  const pace: Pace = url.searchParams.get("pace") === "story" ? "story" : url.searchParams.get("slow") === "1" ? "slow" : "";
   // Tara, or the family member talking in Talking with Parents.
   const who = url.searchParams.get("who");
   const speaker = isSpeaker(who) ? who : "tara";
-  const key = await sha256Hex(`${zonos ? zonosKey(env, slow, speaker) : elevenKey(env, slow, speaker)}|${text}`);
+  const key = await sha256Hex(`${zonos ? zonosKey(env, pace, speaker) : elevenKey(env, pace, speaker)}|${text}`);
   // A line Gemini said is kept under its own key, so her main voice says it once it's back.
-  const backupKey = await sha256Hex(`${geminiKey(slow, speaker)}|${text}`);
+  const backupKey = await sha256Hex(`${geminiKey(pace, speaker)}|${text}`);
 
   const hit = main ? await kept(env, key) : null;
   if (hit) return new Response(hit, { headers: { "Content-Type": audioType(hit), "Cache-Control": CACHE_CONTROL } });
@@ -109,7 +109,7 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   if (!(await allow(env.DB, `tts:${user.id}`, 600))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
   if (main) {
     try {
-      const sound = await (zonos ? zonosStream : elevenStream)(env, text, slow, speaker);
+      const sound = await (zonos ? zonosStream : elevenStream)(env, text, pace, speaker);
       const headers = { "Content-Type": "audio/mpeg", "Cache-Control": CACHE_CONTROL };
       if (once) return new Response(sound, { headers });
       // A line that comes up again (a lesson line, a storybook page) is also saved once it has
@@ -134,7 +134,7 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   if (before) return new Response(before, { headers: { "Content-Type": "audio/wav", "Cache-Control": CACHE_CONTROL } });
   let audio: Uint8Array;
   try {
-    audio = await geminiSpeak(env, text, slow, speaker);
+    audio = await geminiSpeak(env, text, pace, speaker);
   } catch (e) {
     console.error("backup voice", e);
     throw new HttpError(502, "Tara lost her voice. Try again.");

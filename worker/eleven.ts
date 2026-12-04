@@ -4,6 +4,7 @@
 // child picked speaks in a voice of their own. Her words, listening and feedback come from Groq
 // (groq.ts).
 import { type Env } from "./http";
+import type { Pace } from "./zonos";
 
 const API = "https://api.elevenlabs.io/v1";
 // v3 takes directions in square brackets that it acts out without saying them. The free plan
@@ -11,6 +12,7 @@ const API = "https://api.elevenlabs.io/v1";
 // (the user chose this). It takes a few seconds a line and costs a credit a character.
 const MODEL = "eleven_v3";
 const SLOW = "[speaking slowly and clearly]";
+const STORY = "[storytelling, reading a picture book to a small child, a little slowly]";
 // Who can speak, and how. Only these can be asked for, so a request can't spend credits on any
 // other voice. Tara is Laura: young, bright and full of fun (the user picked her by ear); the
 // ELEVENLABS_VOICE_ID var swaps her for another voice.
@@ -25,11 +27,11 @@ export type Speaker = keyof typeof SPEAKERS;
 export const isSpeaker = (who: unknown): who is Speaker => typeof who === "string" && Object.hasOwn(SPEAKERS, who);
 
 const voiceOf = (env: Env, who: Speaker): string => (who === "tara" && env.ELEVENLABS_VOICE_ID) || SPEAKERS[who].voice;
-const styleOf = (who: Speaker, slow: boolean): string => `${SPEAKERS[who].style}${slow ? SLOW : ""}`;
+const styleOf = (who: Speaker, pace: Pace): string => `${SPEAKERS[who].style}${pace === "slow" ? SLOW : pace === "story" ? STORY : ""}`;
 
 // What makes a clip sound the way it does, for the D1 voice cache's key: a change here makes
 // new clips instead of replaying old ones.
-export const voiceKey = (env: Env, slow: boolean, who: Speaker = "tara"): string => `${MODEL}|${voiceOf(env, who)}|${styleOf(who, slow)}`;
+export const voiceKey = (env: Env, pace: Pace, who: Speaker = "tara"): string => `${MODEL}|${voiceOf(env, who)}|${styleOf(who, pace)}`;
 
 // Every key in the ELEVENLABS_API_KEYS secret (one per line or comma-separated). Each has its own
 // monthly characters and its own two-at-a-time limit.
@@ -40,7 +42,7 @@ const resting = new Map<string, number>();
 
 // The speaker (Tara unless said) saying the text, as an MP3 stream. `slow` reads it slowly, for a
 // child listening closely to a word.
-export async function elevenStream(env: Env, text: string, slow = false, who: Speaker = "tara"): Promise<ReadableStream<Uint8Array>> {
+export async function elevenStream(env: Env, text: string, pace: Pace = "", who: Speaker = "tara"): Promise<ReadableStream<Uint8Array>> {
   const keys = keysOf(env);
   // The line goes to the first key that isn't used up. A busy key (the free plan makes two lines at
   // a time, and a line the app stopped waiting for still counts until it's made) hands it to the
@@ -56,7 +58,7 @@ export async function elevenStream(env: Env, text: string, slow = false, who: Sp
         method: "POST",
         headers: { "xi-api-key": key, "Content-Type": "application/json", Accept: "audio/mpeg" },
         body: JSON.stringify({
-          text: `${styleOf(who, slow)} ${text}`,
+          text: `${styleOf(who, pace)} ${text}`,
           model_id: MODEL,
           // v3 takes 0 (most expressive), 0.5 (natural) or 1 (steadiest).
           voice_settings: { stability: 0.5 },

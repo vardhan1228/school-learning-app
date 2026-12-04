@@ -1,5 +1,5 @@
-// Storybook: the child picks what the story is about, Tara writes an 8-page picture book with its
-// own characters, Gemini paints the pages in order (a page or two ahead of the reader), and the book
+// Storybook: the child picks what the story is about, Tara writes a 10 to 12 page picture book
+// with its own characters, Gemini paints the pages in order (a page or two ahead of the reader), and the book
 // reads itself aloud: pages turn with an animation and each word lights up as Tara says it. Opened
 // again from the games page, a finished book reads the same way.
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +22,6 @@ const THEMES = [
   { id: "magic", emoji: "✨", name: "Magic" },
   { id: "friends", emoji: "🤝", name: "Friends" },
 ];
-const PAGES = 8;
 // How many pages ahead of the reader get painted.
 const AHEAD = 2;
 
@@ -55,7 +54,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   const [g, setG] = useState<GameState | null>(null);
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState("");
-  // 0 is the cover, 1..8 the pages, 9 "The End".
+  // 0 is the cover, then the pages, then "The End" (books have 10 to 12 pages; older ones 8).
   const [page, setPage] = useState(0);
   const [turn, setTurn] = useState<"next" | "prev">("next");
   const [voice, setVoice] = useState(true);
@@ -68,6 +67,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   voiceRef.current = voice;
   const autoRef = useRef(autoRead);
   autoRef.current = autoRead;
+  const total = g?.pages.length ?? 0;
 
   useEffect(() => {
     if (gameId) api.game(gameId).then(setG, (e: Error) => setError(e.message));
@@ -95,20 +95,20 @@ export function StoryBook({ gameId }: { gameId?: string }) {
     stopSpeaking();
     setReading(false);
     setTurn(to > page ? "next" : "prev");
-    setPage(Math.max(0, Math.min(PAGES + 1, to)));
+    setPage(Math.max(0, Math.min(total + 1, to)));
   };
 
   // Reads the page out, lighting up each word, then turns to the next page if reading on.
   const readPage = (n: number) => {
-    if (!g || n < 1 || n > PAGES) return;
+    if (!g || n < 1 || n > total) return;
     // Only the latest reading may light words or turn the page (turning stops the one before).
     const token = ++reads.current;
     const text = g.pages[n - 1].text;
     const words = text.split(/\s+/).length;
     setReading(true);
     setSpoken(0);
-    // Saved, not one-off: reading the book again costs nothing.
-    void speak(text, { onProgress: (f) => token === reads.current && setSpoken(Math.ceil(f * words)) }).then(() => {
+    // Saved, not one-off: reading the book again costs nothing. Read a little slower than talking.
+    void speak(text, { story: true, onProgress: (f) => token === reads.current && setSpoken(Math.ceil(f * words)) }).then(() => {
       if (token !== reads.current) return;
       setSpoken(words);
       setReading(false);
@@ -117,7 +117,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
           if (token !== reads.current) return;
           setTurn("next");
           setPage(n + 1);
-        }, 1100);
+        }, 1800);
     });
   };
 
@@ -126,12 +126,12 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   useEffect(() => {
     if (!g) return;
     setSpoken(0);
-    if (page >= 1 && page <= PAGES && voiceRef.current) readPage(page);
+    if (page >= 1 && page <= total && voiceRef.current) readPage(page);
     let gone = false;
     void (async () => {
-      for (let n = 1; n <= Math.min(PAGES, Math.max(page, 1) + AHEAD) && !gone; n++) await painting(g.id, n).catch(() => undefined);
+      for (let n = 1; n <= Math.min(g.pages.length, Math.max(page, 1) + AHEAD) && !gone; n++) await painting(g.id, n).catch(() => undefined);
     })();
-    if (page > read.current && page <= PAGES && !g.done) {
+    if (page > read.current && page <= total && !g.done) {
       read.current = page;
       api.playGame(g.id, { page }).then((next) => {
         if (next.won && !g.done) {
@@ -140,7 +140,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
         }
       }, () => undefined);
     }
-    if (page === PAGES + 1) {
+    if (page === total + 1) {
       sounds.finish();
       if (voiceRef.current) void speak("The end!", { once: false });
     }
@@ -234,12 +234,12 @@ export function StoryBook({ gameId }: { gameId?: string }) {
     );
 
   const first = user.name.split(" ")[0];
-  const words = page >= 1 && page <= PAGES ? g.pages[page - 1].text.split(/\s+/) : [];
+  const words = page >= 1 && page <= total ? g.pages[page - 1].text.split(/\s+/) : [];
   return (
     <Page>
       {header}
       <section className="book" aria-live="polite">
-        <div key={page} className={`book-page turn-${turn}${page === 0 ? " cover" : page > PAGES ? " the-end" : ""}`}>
+        <div key={page} className={`book-page turn-${turn}${page === 0 ? " cover" : page > total ? " the-end" : ""}`}>
           {page === 0 && (
             <>
               <div className="book-picture">
@@ -248,14 +248,14 @@ export function StoryBook({ gameId }: { gameId?: string }) {
               <div className="book-words">
                 <p className="eyebrow">A picture book</p>
                 <h2 className="book-title">{g.title}</h2>
-                <p className="muted small">Written and painted by Tara · {PAGES} pages</p>
+                <p className="muted small">Written and painted by Tara · {total} pages</p>
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => go(1)}>
                   📖 Open the book
                 </button>
               </div>
             </>
           )}
-          {page >= 1 && page <= PAGES && (
+          {page >= 1 && page <= total && (
             <>
               <div className="book-picture">
                 <BookImage gameId={g.id} page={page} />
@@ -274,7 +274,7 @@ export function StoryBook({ gameId }: { gameId?: string }) {
               </div>
             </>
           )}
-          {page > PAGES && (
+          {page > total && (
             <div className="book-words end">
               <Confetti />
               <span className="end-emoji" aria-hidden>
@@ -302,15 +302,15 @@ export function StoryBook({ gameId }: { gameId?: string }) {
           ‹
         </button>
         <div className="book-dots">
-          {Array.from({ length: PAGES }, (_, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <button key={i} type="button" className={i + 1 === page ? "dot on" : i + 1 < page ? "dot seen" : "dot"} onClick={() => go(i + 1)} aria-label={`Page ${i + 1}`} />
           ))}
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => go(page + 1)} disabled={page > PAGES} aria-label="Next page">
+        <button type="button" className="btn btn-primary" onClick={() => go(page + 1)} disabled={page > total} aria-label="Next page">
           ›
         </button>
       </nav>
-      <p className="small muted book-count">{page === 0 ? "Cover" : page > PAGES ? "The End" : `Page ${page} of ${PAGES}`}</p>
+      <p className="small muted book-count">{page === 0 ? "Cover" : page > total ? "The End" : `Page ${page} of ${total}`}</p>
     </Page>
   );
 }

@@ -319,15 +319,15 @@ function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boole
 
 // Who's talking: Tara, or the family member in Talking with Parents (each has their own voice).
 export type Speaker = "tara" | "mother" | "father" | "grandmother" | "grandfather";
-export type Line = { text: string; who?: Speaker; slow?: boolean; once?: boolean; onProgress?: Progress };
+export type Line = { text: string; who?: Speaker; slow?: boolean; story?: boolean; once?: boolean; onProgress?: Progress };
 type Played = "done" | "stopped" | "failed";
 
 // Fetches a line's clip whole (Safari won't play a stream of unknown length), giving up after 20s.
-function load({ text, who, slow, once }: Line): Promise<Blob> {
+function load({ text, who, slow, story, once }: Line): Promise<Blob> {
   const abort = new AbortController();
   loads.add(abort);
   const timer = setTimeout(() => abort.abort(), 20000);
-  return fetch(api.speakUrl(text, { once, slow, who }), { signal: abort.signal })
+  return fetch(api.speakUrl(text, { once, slow, story, who }), { signal: abort.signal })
     .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))))
     .finally(() => {
       clearTimeout(timer);
@@ -356,12 +356,13 @@ async function play(clip: Promise<Blob>, me: number, onProgress: Progress): Prom
 }
 
 // Says a line in Tara's voice. Resolves when she stops: true if she said it all, false if she was
-// stopped (or couldn't speak). `slow` asks ZONOS3-Mini for a slower reading; `once` is for lines
+// stopped (or couldn't speak). `slow` reads it slowly, for practising words, and `story` a little
+// slower than talking, for storybooks; `once` is for lines
 // that won't come up again, so the Worker doesn't keep them. onProgress gets how far through the
 // line she is (0 to 1), for highlighting words as she reads.
-export function speak(text: string, { slow = false, once = false, onProgress }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {
+export function speak(text: string, { slow = false, story = false, once = false, onProgress }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {
   stopSpeaking();
-  return play(load({ text, slow, once }), line, onProgress).then((played) => played === "done");
+  return play(load({ text, slow, story, once }), line, onProgress).then((played) => played === "done");
 }
 
 // Says lines one after another, each in its speaker's voice, loading them all at once so there's

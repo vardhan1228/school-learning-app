@@ -38,7 +38,7 @@ export const GAMES: { id: GameKind; emoji: string; name: string; blurb: string; 
     id: "book",
     emoji: "📚",
     name: "Storybook",
-    blurb: "Tara writes and paints an 8-page picture book just for you, then reads it aloud.",
+    blurb: "Tara writes and paints a 10 to 12 page picture book just for you, then reads it aloud.",
     how: "Pick what the story is about. Turn the pages, and Tara reads each one to you.",
     idea: "",
   },
@@ -154,7 +154,7 @@ export function GameList({ games }: { games: GameRecord[] }) {
               {g.game === "story"
                 ? `Story with Tara · ${g.turns} ${g.turns === 1 ? "turn" : "turns"}`
                 : g.game === "book"
-                  ? `Storybook · read ${g.turns} of 8 pages`
+                  ? `Storybook · read ${g.turns} of ${g.story.length || 8} pages`
                   : g.game === "puzzle"
                     ? g.won
                       ? `Solved in ${g.turns} ${g.turns === 1 ? "move" : "moves"} · ${g.answer}`
