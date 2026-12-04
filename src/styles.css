@@ -9489,11 +9489,24 @@ a.card:active {
   scrollbar-width: thin;
 }
 .ov-main {
+  --ov-top: 20px;
+  --ov-side: clamp(12px, 2vw, 28px);
   min-width: 0;
-  padding: 20px clamp(12px, 2vw, 28px) 80px;
+  padding: var(--ov-top) var(--ov-side) 80px;
 }
 .ov-main > .card {
   margin: 0 0 16px;
+}
+/* The child's details are a strip joined to the top bar, the menu and the right edge (the user
+   asked for no gap, 2026-12-04). */
+.ov-main > .report-head {
+  margin: calc(-1 * var(--ov-top)) calc(-1 * var(--ov-side)) 20px;
+  padding-inline: var(--ov-side);
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 12px 30px -28px rgb(42 34 84 / 0.45);
 }
 .ov-main .report-head .btn {
   white-space: nowrap;
@@ -9610,7 +9623,7 @@ a.card:active {
     scrollbar-width: none;
   }
   .ov-main {
-    padding-top: 14px;
+    --ov-top: 14px;
   }
   .ov-link {
     flex-shrink: 0;
@@ -9639,6 +9652,9 @@ a.card:active {
   }
   .ov-main {
     padding: 0;
+  }
+  .ov-main > .report-head {
+    margin: 0 0 16px;
   }
   .ov-pane[hidden] {
     display: block;
