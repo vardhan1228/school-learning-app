@@ -62,6 +62,33 @@ function holidayWhen(h: Holiday, today: string): string {
   return days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
+// Exam results entered in the last two weeks, for the notice at the top of the Summary (the user
+// asked, 2026-12-04): each with its total, %, grade, pass or not and the lowest subject.
+const RESULT_DAYS = 14;
+function newResults(exams: StudentExam[]) {
+  const since = new Date(Date.now() - RESULT_DAYS * 86_400_000).toISOString();
+  return exams
+    .filter((e) => e.marksAt && e.marksAt >= since)
+    .sort((a, b) => b.marksAt!.localeCompare(a.marksAt!))
+    .slice(0, 3)
+    .map((exam) => {
+      const result = resultFor(
+        exam.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })),
+        (i) => exam.subjects[i],
+      );
+      const scored = exam.subjects
+        .filter((x) => x.marks !== null || x.absent)
+        .map((x) => ({ name: x.name, pct: x.absent ? 0 : (x.marks! / x.maxMarks) * 100 }));
+      const lowest = scored.length > 1 ? scored.reduce((a, b) => (b.pct < a.pct ? b : a)) : null;
+      const below = scored.filter((x) => x.pct < PASS_PERCENT).map((x) => x.name);
+      return { exam, result, lowest, below };
+    });
+}
+function enteredWhen(iso: string, today: string): string {
+  const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${localDay(new Date(iso))}T12:00:00`).getTime()) / 86_400_000);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`;
+}
+
 const nextDay = (day: string) => localDay(new Date(new Date(`${day}T12:00:00`).getTime() + 86_400_000));
 const dayName = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 // The days of every leave the teacher approved.
@@ -248,6 +275,7 @@ export function ParentHome() {
   const earned = s.badges.filter((b) => b.earned);
   const teacher = data?.child.teacherName;
   const holidays = upcomingHolidays(data?.holidays ?? [], today);
+  const results = newResults(data?.marks ?? []);
   const onLeave = leaveDays(leave);
   const subjects = subjectStats(data?.marks ?? []);
   const weakest = subjects.length > 1 ? subjects.at(-1)! : subjects[0]?.avg < PASS_PERCENT ? subjects[0] : undefined;
@@ -285,7 +313,7 @@ export function ParentHome() {
   // the left side, each opening on this page). The one open is kept in the address (#attendance),
   // so going back and reloading keep it; printing prints them all.
   const notes: Record<Section, string> = {
-    summary: "At a glance",
+    summary: results.length ? "New test results" : holidays.length ? "Holiday coming up" : "At a glance",
     card: !data ? " " : data.marks.length ? `${data.marks.length} ${data.marks.length === 1 ? "exam" : "tests and exams"}` : "No exams yet",
     attendance: !data ? " " : data.attendance.length ? `${pct((presentDays / data.attendance.length) * 100)} present` : "Not marked yet",
     leave: leaveNote(leave),
@@ -353,33 +381,69 @@ export function ParentHome() {
             </button>
           </header>
 
-          {holidays.length > 0 && (
-            <section className="ov-notice no-print" role="status" aria-labelledby="holiday-title">
-              <span className="ov-notice-ico" aria-hidden>
-                <Icon name="bell" />
-              </span>
-              <div>
-                <h2 id="holiday-title">{holidays.length === 1 ? "Holiday coming up" : `${holidays.length} holidays coming up`}</h2>
-                <ul>
-                  {holidays.map((h) => (
-                    <li key={h.from}>
-                      <span className="ov-notice-when">{holidayWhen(h, today)}</span>
-                      <strong>{h.name}</strong>
-                      <span className="muted">
-                        {shortDate(h.from)}
-                        {h.to !== h.from && ` – ${shortDate(h.to)}`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="small muted">
-                  No school on {holidays.length === 1 && holidays[0].from === holidays[0].to ? "this day" : "these days"}. Marked by {teacher ?? "the teacher"}.
-                </p>
-              </div>
-            </section>
-          )}
-
           <div {...pane("summary")}>
+            {holidays.length > 0 && (
+              <section className="ov-notice no-print" role="status" aria-labelledby="holiday-title">
+                <span className="ov-notice-ico" aria-hidden>
+                  <Icon name="bell" />
+                </span>
+                <div>
+                  <h2 id="holiday-title">{holidays.length === 1 ? "Holiday coming up" : `${holidays.length} holidays coming up`}</h2>
+                  <ul>
+                    {holidays.map((h) => (
+                      <li key={h.from}>
+                        <span className="ov-notice-when">{holidayWhen(h, today)}</span>
+                        <strong>{h.name}</strong>
+                        <span className="muted">
+                          {shortDate(h.from)}
+                          {h.to !== h.from && ` – ${shortDate(h.to)}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small muted">
+                    No school on {holidays.length === 1 && holidays[0].from === holidays[0].to ? "this day" : "these days"}. Marked by{" "}
+                    {teacher ?? "the teacher"}.
+                  </p>
+                </div>
+              </section>
+            )}
+            {results.length > 0 && (
+              <section className="ov-notice result-notice no-print" role="status" aria-labelledby="result-title">
+                <span className="ov-notice-ico" aria-hidden>
+                  <Icon name="award" />
+                </span>
+                <div>
+                  <h2 id="result-title">{results.length === 1 ? `${results[0].exam.name} results are out` : `${results.length} new test results`}</h2>
+                  <ul>
+                    {results.map(({ exam, result, lowest, below }) => (
+                      <li key={exam.id}>
+                        <span className="ov-notice-when">{enteredWhen(exam.marksAt!, today)}</span>
+                        <strong>{exam.name}</strong>
+                        {result.pct !== null && (
+                          <span className="result-score">
+                            {fmt(Math.round(result.pct * 10) / 10)}% <span className={`grade g-${result.grade![0]}`}>{result.grade}</span>
+                          </span>
+                        )}
+                        <span className="muted">
+                          {fmt(result.total)} of {result.max} marks
+                          {below.length > 0
+                            ? ` · below the pass mark in ${below.join(", ")}`
+                            : result.complete
+                              ? ` · passed every subject${lowest && lowest.pct < PASS_PERCENT + 25 ? `, lowest in ${lowest.name}` : ""}`
+                              : ""}
+                          {!result.complete && " · more subjects still to come"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="small muted">Entered by {teacher ?? "the class teacher"}. The full marks are on the progress card.</p>
+                </div>
+                <button type="button" className="btn btn-soft btn-sm no-print" onClick={() => open("card")}>
+                  See progress card
+                </button>
+              </section>
+            )}
             {attNotice && (
               <section className={`ov-notice att-notice is-${attNotice.kind}`} role="status" aria-labelledby="att-title">
                 <span className="ov-notice-ico" aria-hidden>

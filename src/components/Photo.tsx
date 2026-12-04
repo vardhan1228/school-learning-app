@@ -1,8 +1,9 @@
 // Adding a child's photo (the user asked for a real photo of every student and no cartoon pictures
-// on 2026-12-04; only the teacher adds or changes it, from the student's page). After picking one,
+// on 2026-12-04; only the teacher adds it, when adding the student, and can change it from the
+// student's page). After picking one,
 // the teacher crops it: drag to move it and zoom (slider, mouse wheel or pinch) until the face fills
 // the circle. The browser then makes a small square JPEG for the worker (worker/photo.ts).
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 const SIDE = 360;
 
@@ -177,3 +178,69 @@ export function PhotoButtons({ save, again = false }: { save: (photo: Blob) => P
     </div>
   );
 }
+
+// A round photo spot in a form (adding students, where the photo is compulsory: the user asked on
+// 2026-12-04): tap it to take or choose a photo (phones offer the camera or the library), fit the
+// face in the circle, and it shows in the spot. `onPhoto` gets the small square JPEG.
+export function PhotoSlot({
+  photo,
+  onPhoto,
+  label,
+  disabled = false,
+  missing = false,
+}: {
+  photo: Blob | null;
+  onPhoto: (photo: Blob) => void;
+  label: string;
+  disabled?: boolean;
+  missing?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const url = useMemo(() => (photo ? URL.createObjectURL(photo) : ""), [photo]);
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  return (
+    <>
+      <button
+        type="button"
+        className={`photo-slot${photo ? " has" : ""}${missing ? " missing" : ""}`}
+        onClick={() => input.current?.click()}
+        disabled={disabled}
+        aria-label={photo ? `Change the photo of ${label}` : `Add the photo of ${label}`}
+      >
+        {photo ? <img src={url} alt="" /> : <span aria-hidden>📷</span>}
+        <small>{photo ? "Change" : "Photo"}</small>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const chosen = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          if (chosen) setFile(chosen);
+        }}
+      />
+      {file && (
+        <Cropper
+          file={file}
+          onCrop={(b) => {
+            setFile(null);
+            onPhoto(b);
+          }}
+          onCancel={() => setFile(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// The photo as text, to send in JSON with the student's name.
+export const photoData = (photo: Blob) =>
+  new Promise<string>((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(String(reader.result));
+    reader.onerror = () => fail(new Error("Couldn't read the photo. Add it again."));
+    reader.readAsDataURL(photo);
+  });

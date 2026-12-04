@@ -1,6 +1,7 @@
 // Teachers: their classes, each class's progress, and what one student has done.
 import { hashPassword, parentMobile, randomCode, USERNAME_RE, type User } from "./auth";
 import { allow, HttpError, json, nowIso, readJson, str, type Env } from "./http";
+import { newStudentPhoto, photoAvatar, photoFromData } from "./photo";
 import { attendanceByClass, dayParam, type ClassAttendance } from "./attendance";
 import { gameRecord, recentGames, type GameRow } from "./games";
 import { mathsRecord, recentMaths, type MathsRow } from "./maths";
@@ -402,7 +403,7 @@ function newLogin(name: string, attempt: number): string {
   return `${base.length >= 2 ? base : "student"}${digits}`;
 }
 
-type NewStudent = { name?: unknown; parentPhone?: unknown; login?: unknown; password?: unknown };
+type NewStudent = { name?: unknown; parentPhone?: unknown; login?: unknown; password?: unknown; photo?: unknown };
 
 const BAD_MOBILE = "Give the parent's 10-digit mobile number.";
 
@@ -427,6 +428,12 @@ export async function addStudents(request: Request, env: Env, teacher: User, cla
       failed.push({ name, error: BAD_MOBILE });
       continue;
     }
+    // Every student needs their photo (the user asked, 2026-12-04).
+    const photo = photoFromData(s.photo);
+    if (typeof photo === "string") {
+      failed.push({ name, error: photo });
+      continue;
+    }
     const chosen = str(s.login, 30).toLowerCase();
     if (chosen && !USERNAME_RE.test(chosen)) {
       failed.push({ name, error: "Usernames are 3 to 30 letters or numbers (you can use . _ -)." });
@@ -438,19 +445,20 @@ export async function addStudents(request: Request, env: Env, teacher: User, cla
       continue;
     }
     const id = crypto.randomUUID();
-    // No picture until the parent (or the teacher) adds the child's photo (photo.ts).
-    const avatar = "";
+    const avatar = photoAvatar(id);
     const hash = await hashPassword(password);
     let login = "";
     // A made-up username can clash with someone else's; roll new digits a few times.
     for (let i = 0; i < (chosen ? 1 : TWO_DIGIT_TRIES + 4) && !login; i++) {
       const tryLogin = chosen || newLogin(name, i);
       try {
-        await env.DB.prepare(
-          "INSERT INTO users (id, role, name, login, avatar, password_hash, class_id, parent_phone, created_at) VALUES (?1, 'student', ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-        )
-          .bind(id, name, tryLogin, avatar, hash, cls.id, phone, nowIso())
-          .run();
+        // The account and its photo together, so no student is made without one.
+        await env.DB.batch([
+          env.DB.prepare(
+            "INSERT INTO users (id, role, name, login, avatar, password_hash, class_id, parent_phone, created_at) VALUES (?1, 'student', ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+          ).bind(id, name, tryLogin, avatar, hash, cls.id, phone, nowIso()),
+          newStudentPhoto(env, id, photo),
+        ]);
         login = tryLogin;
       } catch (e) {
         if (!String(e).includes("UNIQUE")) throw e;

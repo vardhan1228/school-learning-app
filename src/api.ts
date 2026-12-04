@@ -149,7 +149,7 @@ export const api = {
   saveMarks: (id: string, marks: MarkEntry[]) => post<{ ok: true; saved: number }>(`exams/${encodeURIComponent(id)}/marks`, { marks }),
   saveAttendance: (classId: string, day: string, marks: { studentId: string; status: AttendanceStatus | null }[]) =>
     post<{ ok: true; saved: number }>(`classes/${encodeURIComponent(classId)}/attendance`, { day, marks }),
-  addStudents: (classId: string, students: { name: string; parentPhone: string }[]) =>
+  addStudents: (classId: string, students: { name: string; parentPhone: string; photo: string }[]) =>
     post<{ created: NewAccount[]; failed: { name: string; error: string }[] }>(`classes/${encodeURIComponent(classId)}/students`, { students }),
   setParentPhone: (id: string, phone: string) => post<{ parentPhone: string }>(`students/${encodeURIComponent(id)}/parent`, { phone }),
   student: (id: string) => call<StudentDetail>(`students/${encodeURIComponent(id)}`),

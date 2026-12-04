@@ -220,6 +220,8 @@ export type StudentExam = {
   id: string;
   name: string;
   heldOn: string | null;
+  // When the child's marks in it were last entered.
+  marksAt?: string | null;
   subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[];
 };
 

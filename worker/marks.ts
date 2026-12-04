@@ -189,10 +189,12 @@ export async function saveMarks(request: Request, env: Env, teacher: User, examI
   return json({ ok: true, saved: writes.length });
 }
 
-// One student's marks in every exam of their class, for the teacher's student page.
+// One student's marks in every exam of their class, for the teacher's student page and the parent's
+// Overview. marksAt is when the child's marks in that exam were last entered, so the Overview can
+// say when results are new.
 export async function studentMarks(env: Env, studentId: string, classId: string) {
   const { results } = await env.DB.prepare(
-    `SELECT e.id AS exam_id, e.name AS exam_name, e.held_on, s.id AS subject_id, s.name AS subject, s.max_marks, m.marks, m.absent
+    `SELECT e.id AS exam_id, e.name AS exam_name, e.held_on, s.id AS subject_id, s.name AS subject, s.max_marks, m.marks, m.absent, m.updated_at
      FROM exams e JOIN exam_subjects s ON s.exam_id = e.id LEFT JOIN marks m ON m.subject_id = s.id AND m.user_id = ?1
      WHERE e.class_id = ?2 ORDER BY COALESCE(e.held_on, e.created_at) DESC, e.created_at DESC, s.position`,
   )
@@ -206,13 +208,20 @@ export async function studentMarks(env: Env, studentId: string, classId: string)
       max_marks: number;
       marks: number | null;
       absent: number | null;
+      updated_at: string | null;
     }>();
-  const exams: { id: string; name: string; heldOn: string | null; subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[] }[] =
-    [];
+  const exams: {
+    id: string;
+    name: string;
+    heldOn: string | null;
+    marksAt: string | null;
+    subjects: { name: string; maxMarks: number; marks: number | null; absent: boolean }[];
+  }[] = [];
   for (const r of results) {
     let exam = exams.at(-1);
-    if (exam?.id !== r.exam_id) exams.push((exam = { id: r.exam_id, name: r.exam_name, heldOn: r.held_on, subjects: [] }));
+    if (exam?.id !== r.exam_id) exams.push((exam = { id: r.exam_id, name: r.exam_name, heldOn: r.held_on, marksAt: null, subjects: [] }));
     exam.subjects.push({ name: r.subject, maxMarks: r.max_marks, marks: r.marks, absent: r.absent === 1 });
+    if ((r.marks !== null || r.absent === 1) && r.updated_at && (!exam.marksAt || r.updated_at > exam.marksAt)) exam.marksAt = r.updated_at;
   }
   return exams;
 }

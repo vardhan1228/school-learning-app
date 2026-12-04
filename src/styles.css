@@ -10163,6 +10163,10 @@ a.card:active {
   .ov-notice > .btn {
     margin-left: 54px;
   }
+  /* The words take the row; the button goes under them. */
+  .ov-notice > div {
+    flex-basis: calc(100% - 54px);
+  }
 }
 
 /* Subjects on the Summary */
@@ -10758,4 +10762,94 @@ a.card:active {
   .class-teacher-form {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- Add students: a photo for every student (compulsory, 2026-12-04). ---- */
+.student-rows .student-row {
+  grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr) auto;
+}
+.photo-slot {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0;
+  position: relative;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px dashed #b9add9;
+  border-radius: 50%;
+  background: #f6f3ff;
+  color: #5a4ab3;
+  cursor: pointer;
+}
+.photo-slot span {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.photo-slot small {
+  font: 700 0.65rem/1.2 var(--ui-font);
+}
+.photo-slot.has {
+  border: 2px solid #7462d4;
+}
+.photo-slot.has img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-slot.has small {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1px 0 3px;
+  background: rgb(58 49 112 / 0.6);
+  color: #fff;
+}
+.photo-slot.missing {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+@media (max-width: 560px) {
+  .student-rows .student-row {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+  }
+  .student-rows .student-row .photo-slot {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .student-rows .student-row .student-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .student-rows .student-row .student-phone {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .student-rows .student-row > button:not(.photo-slot) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+/* ---- Overview Summary: "results are out" notice (the user asked, 2026-12-04), in the app's purple. ---- */
+.result-notice {
+  border-color: color-mix(in srgb, var(--primary) 26%, #fff);
+  background: linear-gradient(120deg, #f4f0ff, #fcfbff);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 14%, #ebe6fb);
+}
+.result-notice .ov-notice-ico {
+  background: #ece6ff;
+  color: #6b4fd8;
+}
+.result-notice .ov-notice-when {
+  background: #ece6ff;
+  color: #5b3fc4;
+}
+.result-score {
+  font-weight: 800;
+  color: var(--ink);
 }

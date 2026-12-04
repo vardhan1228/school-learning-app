@@ -1,19 +1,20 @@
-// The teacher types each student's name and their parent's mobile; each gets an account in this
-// class with a made-up username and password. The passwords are shown once, as login slips to
-// print and hand out.
+// The teacher types each student's name and their parent's mobile and adds their photo (compulsory:
+// the user asked on 2026-12-04); each gets an account in this class with a made-up username and
+// password. The passwords are shown once, as login slips to print and hand out.
 import { useState, type ClipboardEvent, type FormEvent } from "react";
 
 import { api } from "../../api";
 import { APP_NAME } from "../../state";
 import type { NewAccount } from "../../types";
 import { Avatar } from "../Avatar";
+import { photoData, PhotoSlot } from "../Photo";
 
 // Each request hashes its passwords, so names go in small batches.
 const BATCH = 5;
 const EMPTY_ROWS = 3;
 
-type Row = { name: string; phone: string };
-const blank = (): Row => ({ name: "", phone: "" });
+type Row = { name: string; phone: string; photo: Blob | null };
+const blank = (): Row => ({ name: "", phone: "", photo: null });
 
 // Same rule as the Worker: an Indian mobile, 10 digits from 6-9, with or without +91 / 0.
 export function mobileDigits(raw: string): string {
@@ -27,7 +28,7 @@ export const showMobile = (phone: string) => (phone ? phone.replace(/^\+91(\d{5}
 // "Riya Sharma, 98765 43210" (or a tab, from a spreadsheet) → a row.
 function parseLine(line: string): Row {
   const m = /^(.*?)[\s,;\t]*((?:\+?91[\s-]?|0)?[6-9][\d\s-]{9,13})\s*$/.exec(line.trim());
-  return m ? { name: m[1].trim().replace(/[,;]$/, ""), phone: m[2].trim() } : { name: line.trim(), phone: "" };
+  return m ? { name: m[1].trim().replace(/[,;]$/, ""), phone: m[2].trim(), photo: null } : { name: line.trim(), phone: "", photo: null };
 }
 
 export function AddStudents({
@@ -49,9 +50,18 @@ export function AddStudents({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [accounts, setAccounts] = useState<NewAccount[] | null>(null);
-  const filled = rows.filter((r) => r.name.trim() || r.phone.trim());
+  const filled = rows.filter((r) => r.name.trim() || r.phone.trim() || r.photo);
   const rowProblem = (r: Row) =>
-    !r.name.trim() && !r.phone.trim() ? "" : !r.name.trim() ? "Type the student's name." : !mobileDigits(r.phone) ? "Give the parent's 10-digit mobile." : "";
+    !r.name.trim() && !r.phone.trim() && !r.photo
+      ? ""
+      : !r.name.trim()
+        ? "Type the student's name."
+        : !mobileDigits(r.phone)
+          ? "Give the parent's 10-digit mobile."
+          : !r.photo
+            ? "Add the student's photo."
+            : "";
+  const missingPhotos = filled.filter((r) => !r.photo).length;
 
   const edit = (i: number, change: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...change } : r)));
 
@@ -63,7 +73,10 @@ export function AddStudents({
     e.preventDefault();
     const pasted = lines.map(parseLine);
     setRows((rs) => {
-      const kept = rs.slice(0, i).concat(pasted, rs.slice(i + 1)).filter((r, j, all) => r.name || r.phone || j === all.length - 1);
+      const kept = rs
+        .slice(0, i)
+        .concat(pasted, rs.slice(i + 1))
+        .filter((r, j, all) => r.name || r.phone || r.photo || j === all.length - 1);
       return kept.length ? kept : [blank()];
     });
   };
@@ -80,7 +93,9 @@ export function AddStudents({
         setBusy(`Making accounts… ${i} of ${filled.length}`);
         const r = await api.addStudents(
           classId,
-          filled.slice(i, i + BATCH).map((row) => ({ name: row.name.trim(), parentPhone: row.phone })),
+          await Promise.all(
+            filled.slice(i, i + BATCH).map(async (row) => ({ name: row.name.trim(), parentPhone: row.phone, photo: await photoData(row.photo!) })),
+          ),
         );
         made.push(...r.created);
         problems.push(...r.failed.map((f) => `${f.name}: ${f.error}`));
@@ -115,9 +130,7 @@ export function AddStudents({
             <h2>
               {accounts.length} new {accounts.length === 1 ? "account" : "accounts"} 🎉
             </h2>
-            <p className="muted">
-              Print these slips or write them down now. Passwords are only shown once. You can set a new one later from a student's page.
-            </p>
+            <p className="muted">Print these slips or write them down now. Passwords are only shown once. You can set a new one later from a student's page.</p>
           </div>
           <div className="row-tools">
             <button className="btn btn-primary" onClick={() => window.print()}>
@@ -167,12 +180,13 @@ export function AddStudents({
     <form className="card add-students" onSubmit={submit} noValidate>
       <h2>Add students</h2>
       <p className="muted">
-        Type each student's name and their parent's mobile number. Each one gets a short username from their name, like <strong>riya42</strong>,
-        and a password to sign in with, and goes straight into {className}. You can also paste a list, one student per line, like{" "}
-        <strong>Riya Sharma, 98765 43210</strong>.
+        Add each student's photo, name and their parent's mobile number. The photo is needed for every student: tap 📷 to take one or choose one. Each one gets
+        a short username from their name, like <strong>riya42</strong>, and a password to sign in with, and goes straight into {className}. You can also paste a
+        list, one student per line, like <strong>Riya Sharma, 98765 43210</strong>, then add the photos.
       </p>
       <div className="student-rows">
         <div className="student-row student-row-head" aria-hidden>
+          <span>Photo</span>
           <span>Student's name</span>
           <span>Parent's mobile</span>
           <span />
@@ -181,7 +195,15 @@ export function AddStudents({
           const problem = checked ? rowProblem(r) : "";
           return (
             <div key={i} className={problem ? "student-row bad" : "student-row"}>
+              <PhotoSlot
+                photo={r.photo}
+                onPhoto={(photo) => edit(i, { photo })}
+                label={r.name.trim() || `student ${i + 1}`}
+                disabled={!!busy}
+                missing={checked && !r.photo && !!(r.name.trim() || r.phone.trim())}
+              />
               <input
+                className="student-name"
                 value={r.name}
                 onChange={(e) => edit(i, { name: e.target.value })}
                 onPaste={paste(i)}
@@ -191,6 +213,7 @@ export function AddStudents({
                 disabled={!!busy}
               />
               <input
+                className="student-phone"
                 value={r.phone}
                 onChange={(e) => edit(i, { phone: e.target.value })}
                 onPaste={paste(i)}
@@ -219,6 +242,11 @@ export function AddStudents({
         ＋ Add another student
       </button>
       {error && <p className="form-error">{error}</p>}
+      {filled.length > 0 && missingPhotos > 0 && (
+        <p className="small muted">
+          📷 {missingPhotos} {missingPhotos === 1 ? "student still needs a photo" : "students still need a photo"}.
+        </p>
+      )}
       <div className="row-tools">
         <button className="btn btn-primary" disabled={!filled.length || !!busy}>
           {busy || (filled.length ? `Make ${filled.length} ${filled.length === 1 ? "account" : "accounts"}` : "Make accounts")}

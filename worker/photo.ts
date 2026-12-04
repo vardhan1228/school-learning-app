@@ -11,15 +11,37 @@ const MAX_BYTES = 400_000;
 
 async function readPhoto(request: Request): Promise<Uint8Array> {
   if (!/^image\/jpeg\b/.test(request.headers.get("Content-Type") ?? "")) throw new HttpError(415, "Send the photo as a JPEG.");
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.length > MAX_BYTES) throw new HttpError(413, "That photo is too big. Try another one.");
-  if (bytes.length < 500 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new HttpError(415, "That isn't a photo. Try another one.");
+  const problem = photoProblem(new Uint8Array(await request.arrayBuffer()));
+  if (typeof problem === "string") throw new HttpError(problem.includes("big") ? 413 : 415, problem);
+  return problem;
+}
+
+// The JPEG, or what's wrong with it.
+function photoProblem(bytes: Uint8Array): Uint8Array | string {
+  if (bytes.length > MAX_BYTES) return "That photo is too big. Try another one.";
+  if (bytes.length < 500 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return "That isn't a photo. Try another one.";
   return bytes;
 }
 
+// A photo sent in JSON with a new student ("data:image/jpeg;base64,…"), or what's wrong with it.
+export function photoFromData(data: unknown): Uint8Array | string {
+  const m = typeof data === "string" ? /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(data) : null;
+  if (!m) return "Add the student's photo.";
+  try {
+    return photoProblem(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)));
+  } catch {
+    return "That isn't a photo. Try another one.";
+  }
+}
+
+// A new student's photo, saved with their account.
+export const newStudentPhoto = (env: Env, studentId: string, bytes: Uint8Array) =>
+  env.DB.prepare("INSERT INTO photos (user_id, image, updated_at) VALUES (?1, ?2, ?3)").bind(studentId, bytes, nowIso());
+export const photoAvatar = (studentId: string) => `photo:${studentId}:${Date.now().toString(36)}`;
+
 async function keep(env: Env, studentId: string, bytes: Uint8Array): Promise<string> {
   if (!(await allow(env.DB, `photo:${studentId}`, 30))) throw new HttpError(429, "That's a lot of new photos today. Try again tomorrow.");
-  const avatar = `photo:${studentId}:${Date.now().toString(36)}`;
+  const avatar = photoAvatar(studentId);
   await env.DB.batch([
     env.DB.prepare(
       "INSERT INTO photos (user_id, image, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT (user_id) DO UPDATE SET image = excluded.image, updated_at = excluded.updated_at",
