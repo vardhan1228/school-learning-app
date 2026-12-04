@@ -37,6 +37,29 @@ const SECTIONS: { id: Section; name: string; icon: IconName }[] = [
   { id: "units", name: "Course units", icon: "book" },
   { id: "recent", name: "Recent practice", icon: "clock" },
 ];
+// School holidays in the next month, for the notice at the top of the Overview (the user asked on
+// 2026-12-04). Days in a row with the same name are one holiday.
+const HOLIDAY_DAYS_AHEAD = 30;
+type Holiday = { name: string; from: string; to: string };
+function upcomingHolidays(days: { day: string; name: string }[], today: string): Holiday[] {
+  const last = localDay(new Date(Date.now() + HOLIDAY_DAYS_AHEAD * 86_400_000));
+  const next = (day: string) => localDay(new Date(new Date(`${day}T12:00:00`).getTime() + 86_400_000));
+  const out: Holiday[] = [];
+  for (const h of [...days].filter((d) => d.day >= today && d.day <= last).sort((a, b) => a.day.localeCompare(b.day))) {
+    const name = h.name.trim() || "School holiday";
+    const prev = out.at(-1);
+    if (prev && prev.name === name && next(prev.to) === h.day) prev.to = h.day;
+    else out.push({ name, from: h.day, to: h.day });
+  }
+  return out;
+}
+const shortDate = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+function holidayWhen(h: Holiday, today: string): string {
+  if (h.from <= today) return "Today";
+  const days = Math.round((new Date(`${h.from}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000);
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
 const sectionFromHash = (): Section => SECTIONS.find((x) => `#${x.id}` === location.hash)?.id ?? "summary";
 
 const pct = (n: number) => `${Math.round(n)}%`;
@@ -117,6 +140,7 @@ export function ParentHome() {
 
   const earned = s.badges.filter((b) => b.earned);
   const teacher = data?.child.teacherName;
+  const holidays = upcomingHolidays(data?.holidays ?? [], today);
   // The teacher's latest note to parents, if it's from the last week.
   const note = data?.notes.find((n) => n.day >= localDay(new Date(Date.now() - 6 * 86_400_000)));
   const presentDays = data?.attendance.filter((a) => a.status === "present").length ?? 0;
@@ -198,6 +222,32 @@ export function ParentHome() {
               Print report
             </button>
           </header>
+
+          {holidays.length > 0 && (
+            <section className="ov-notice no-print" role="status" aria-labelledby="holiday-title">
+              <span className="ov-notice-ico" aria-hidden>
+                <Icon name="bell" />
+              </span>
+              <div>
+                <h2 id="holiday-title">{holidays.length === 1 ? "Holiday coming up" : `${holidays.length} holidays coming up`}</h2>
+                <ul>
+                  {holidays.map((h) => (
+                    <li key={h.from}>
+                      <span className="ov-notice-when">{holidayWhen(h, today)}</span>
+                      <strong>{h.name}</strong>
+                      <span className="muted">
+                        {shortDate(h.from)}
+                        {h.to !== h.from && ` – ${shortDate(h.to)}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="small muted">
+                  No school on {holidays.length === 1 && holidays[0].from === holidays[0].to ? "this day" : "these days"}. Marked by {teacher ?? "the teacher"}.
+                </p>
+              </div>
+            </section>
+          )}
 
           <div {...pane("summary")}>
             <section className="card kids-cta no-print">
