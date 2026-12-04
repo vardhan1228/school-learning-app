@@ -503,8 +503,9 @@ export function Ring({ value, label, small }: { value: number; label: string; sm
   );
 }
 
-export function Page({ children, wide }: { children: ReactNode; wide?: boolean }) {
-  return <main className={wide ? "page page-wide" : "page"}>{children}</main>;
+// `wide` for report pages; `full` uses the whole screen width (the lesson path).
+export function Page({ children, wide, full }: { children: ReactNode; wide?: boolean; full?: boolean }) {
+  return <main className={full ? "page page-full" : wide ? "page page-wide" : "page"}>{children}</main>;
 }
 
 export function BackLink({ to, label }: { to: string; label: string }) {

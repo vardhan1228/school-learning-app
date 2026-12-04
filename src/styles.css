@@ -155,6 +155,10 @@ select {
 .page-wide {
   max-width: 1200px;
 }
+.page-full {
+  max-width: none;
+  padding-inline: clamp(10px, 2vw, 28px);
+}
 .card {
   background: var(--surface);
   border: 2px solid var(--glass-edge);
@@ -3028,11 +3032,12 @@ input:focus {
   background: var(--sun-soft);
 }
 
-/* The trail: a board across the whole panel, a row of stones at a time, turning at the edges
-   (UnitPage.tsx sets the columns and draws the lines; ROW there matches --row here). */
+/* The trail: a board across the whole panel, a row of stones at a time, the end stones near the
+   edges and the turns at the edges. UnitPage.tsx measures the board, places each stone (left, top,
+   width, and --dx for where the stone's middle is) and draws the lines. */
 .path-board {
   position: relative;
-  margin: 22px 10px 8px;
+  margin: 22px 6px 8px;
 }
 .path-lines {
   position: absolute;
@@ -3054,19 +3059,12 @@ input:focus {
 }
 .path-trail {
   --node: 92px;
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-auto-rows: var(--row);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .path-step {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  min-width: 0;
+  position: absolute;
 }
 .path-step.now {
   --node: 108px;
@@ -3079,10 +3077,15 @@ input:focus {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: calc(66px - var(--node) / 2) 8px 0;
+  padding-top: calc(66px - var(--node) / 2);
   color: inherit;
   text-align: center;
   text-decoration: none;
+}
+/* The stone sits right on its spot on the trail, even when its name is nudged in from the edge. */
+.path-hit .path-stone {
+  align-self: flex-start;
+  margin-left: calc(var(--dx) - var(--node) / 2);
 }
 .path-stone {
   position: relative;
@@ -3361,16 +3364,13 @@ a.path-hit:active .path-stone {
     font-size: 1.12rem;
   }
   .path-board {
-    margin-inline: 2px;
+    margin-inline: 0;
   }
   .path-trail {
     --node: 80px;
   }
   .path-step.now {
     --node: 92px;
-  }
-  .path-hit {
-    padding-inline: 4px;
   }
   .path-label {
     padding-inline: 6px;

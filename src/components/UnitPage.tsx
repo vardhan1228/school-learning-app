@@ -5,7 +5,7 @@
 // uses the edges, 2026-12-04), with each stone's name under it. Done stones are coloured in, the
 // next one is big and pulsing, and the page scrolls to it. Teachers see every stone open, without
 // progress. The pictures were made with Gemini (the user asked for pictures, not emojis).
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Link } from "../router";
 import { useApp } from "../state";
@@ -29,49 +29,70 @@ const PICTURE: Record<Kind | "trophy" | "graduate", string> = {
 const UNIT_PICTURE: Record<number, string> = { 1: "/path/unit-1.webp", 2: "/path/unit-2.webp" };
 export const unitPicture = (unitNo: number) => UNIT_PICTURE[unitNo];
 
-// Each row of the trail is this tall (px, a little less on phones; it's set on the board as --row),
-// with the stone's middle this far down (the CSS pads the stone to sit there).
-const rowHeight = (cols: number) => (cols === 2 ? 200 : 214);
-const STONE_Y = 66;
-
-// Stones per row: fewer on smaller screens.
-const columnsNow = () => (matchMedia("(min-width: 1180px)").matches ? 5 : matchMedia("(min-width: 900px)").matches ? 4 : matchMedia("(min-width: 600px)").matches ? 3 : 2);
-function useColumns() {
-  const [cols, setCols] = useState(columnsNow);
-  useEffect(() => {
-    const resized = () => setCols(columnsNow());
-    addEventListener("resize", resized);
-    return () => removeEventListener("resize", resized);
-  }, []);
-  return cols;
-}
-
-// Where stone i goes: rows left to right, then right to left, like a snake.
-const cellOf = (i: number, cols: number) => {
-  const row = Math.floor(i / cols);
-  const col = row % 2 ? cols - 1 - (i % cols) : i % cols;
-  return { row, col };
-};
-
 type Stone = { kind: "activity"; activity: Activity; period: Period; firstInPeriod: boolean } | { kind: "trophy"; name: string; how: string; picture: "trophy" | "graduate"; earned: boolean };
 
-// The trail from one stone to the next, in a box of 100 units per column and 1 unit per px down: a
-// gentle wave along a row, or a U-turn out to the edge between rows.
-function trailPath(from: { row: number; col: number }, to: { row: number; col: number }, cols: number) {
-  const row = rowHeight(cols);
-  const ax = from.col * 100 + 50;
-  const bx = to.col * 100 + 50;
-  const ay = from.row * row + STONE_Y;
-  const by = to.row * row + STONE_Y;
-  if (from.row === to.row) return `M ${ax} ${ay} C ${ax + (bx - ax) / 3} ${ay - 18}, ${ax + ((bx - ax) * 2) / 3} ${ay + 18}, ${bx} ${by}`;
-  const out = (from.col === cols - 1 ? 1 : -1) * 60;
-  return `M ${ax} ${ay} C ${ax + out} ${ay}, ${ax + out} ${by}, ${bx} ${by}`;
+// The stone's middle is this far down its row (the CSS pads the stone to sit there).
+const STONE_Y = 66;
+
+// The trail for a board this wide: as many stones a row as fit (2 to 6), the first and last of each
+// row near the board's edges, rows going left to right then right to left, the rows' height, and
+// how wide each stone's name can be.
+function layout(width: number, count: number) {
+  const phone = width < 520;
+  const edge = phone ? 60 : 84;
+  const cols = Math.max(2, Math.min(6, Math.floor((width - edge * 2) / 185) + 1));
+  const gap = (width - edge * 2) / (cols - 1);
+  const row = phone ? 204 : 218;
+  const points = Array.from({ length: count }, (_, i) => {
+    const r = Math.floor(i / cols);
+    const c = r % 2 ? cols - 1 - (i % cols) : i % cols;
+    return { x: edge + c * gap, y: r * row + STONE_Y, r };
+  });
+  // Names near an edge are nudged inwards, so they are narrow enough never to meet the next one.
+  const label = Math.min(230, gap - 10, cols === 2 ? (width - 8) / 2 : ((edge + gap - 8) * 2) / 3);
+  return { edge, points, label, height: Math.ceil(count / cols) * row };
+}
+
+// From one stone to the next: a gentle wave along a row, or a U-turn out to the edge between rows.
+function link(a: { x: number; y: number; r: number }, b: { x: number; y: number; r: number }, width: number, edge: number) {
+  if (a.r === b.r) return `M ${a.x} ${a.y} C ${a.x + (b.x - a.x) / 3} ${a.y - 18}, ${a.x + ((b.x - a.x) * 2) / 3} ${a.y + 18}, ${b.x} ${b.y}`;
+  const out = (a.x > width / 2 ? 1 : -1) * (edge - 8) * (4 / 3);
+  return `M ${a.x} ${a.y} C ${a.x + out} ${a.y}, ${b.x + out} ${b.y}, ${b.x} ${b.y}`;
+}
+
+// A week's board: it measures its own width and places the stones (render gets each one's spot).
+function TrailBoard({ count, walked, render }: { count: number; walked: (i: number) => boolean; render: (i: number, style: CSSProperties) => ReactNode }) {
+  const board = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(() => Math.max(300, Math.min(innerWidth - 60, 1500)));
+  useLayoutEffect(() => {
+    const el = board.current!;
+    const resized = () => setWidth(el.clientWidth);
+    const watch = new ResizeObserver(resized);
+    watch.observe(el);
+    resized();
+    return () => watch.disconnect();
+  }, []);
+  const { edge, points, label, height } = layout(width, count);
+  return (
+    <div ref={board} className="path-board" style={{ height }}>
+      <svg className="path-lines" viewBox={`0 0 ${width} ${height}`} aria-hidden>
+        {points.slice(1).map((b, k) => (
+          <path key={k} className={walked(k) ? "walked" : undefined} d={link(points[k], b, width, edge)} />
+        ))}
+      </svg>
+      <ol className="path-trail">
+        {points.map((p, i) => {
+          const left = Math.min(Math.max(p.x - label / 2, 0), width - label);
+          return render(i, { left, top: p.y - STONE_Y, width: label, "--dx": `${p.x - left}px` } as CSSProperties);
+        })}
+      </ol>
+    </div>
+  );
 }
 
 export function UnitPage({ unitId }: { unitId: number }) {
   const { course, progress, user } = useApp();
   const here = useRef<HTMLLIElement>(null);
-  const cols = useColumns();
   const unit = course.units.find((u) => u.id === unitId);
   const learner = user.role !== "teacher";
 
@@ -112,7 +133,7 @@ export function UnitPage({ unitId }: { unitId: number }) {
   };
 
   return (
-    <Page wide>
+    <Page full>
       <BackLink to={user.role === "parent" ? "/kids" : "/"} label={user.role === "teacher" ? "Classes" : "Home"} />
 
       <header className="path-hero card">
@@ -165,11 +186,7 @@ export function UnitPage({ unitId }: { unitId: number }) {
             return (
               <button key={w.id} type="button" className={learner && weekDone(w) ? "path-week-chip won" : "path-week-chip"} onClick={() => jump(w.weekNo)}>
                 <strong>Week {w.weekNo}</strong>
-                {learner ? (
-                  <span>{weekDone(w) ? "Won" : `${n}/${items.length}`}</span>
-                ) : (
-                  <span>{items.length} activities</span>
-                )}
+                {learner ? <span>{weekDone(w) ? "Won" : `${n}/${items.length}`}</span> : <span>{items.length} activities</span>}
               </button>
             );
           })}
@@ -180,11 +197,24 @@ export function UnitPage({ unitId }: { unitId: number }) {
         const items = week.periods.flatMap((p) => p.activities);
         const n = items.filter((a) => starsOf(a) > 0).length;
         const won = learner && weekDone(week);
-        const stones: Stone[] = week.periods.flatMap((period) => period.activities.map((activity, i) => ({ kind: "activity" as const, activity, period, firstInPeriod: i === 0 })));
-        stones.push({ kind: "trophy", picture: "trophy", name: `Week ${week.weekNo} Champ`, how: won ? "You won this trophy!" : `Finish all ${items.length} to win it`, earned: won });
+        const stones: Stone[] = week.periods.flatMap((period) =>
+          period.activities.map((activity, i) => ({ kind: "activity" as const, activity, period, firstInPeriod: i === 0 })),
+        );
+        stones.push({
+          kind: "trophy",
+          picture: "trophy",
+          name: `Week ${week.weekNo} Champ`,
+          how: won ? "You won this trophy!" : `Finish all ${items.length} to win it`,
+          earned: won,
+        });
         if (wi === unit.weeks.length - 1)
-          stones.push({ kind: "trophy", picture: "graduate", name: `${unit.title} Graduate`, how: allDone && learner ? "You finished the unit!" : "Finish the whole unit", earned: learner && allDone });
-        const rows = Math.ceil(stones.length / cols);
+          stones.push({
+            kind: "trophy",
+            picture: "graduate",
+            name: `${unit.title} Graduate`,
+            how: allDone && learner ? "You finished the unit!" : "Finish the whole unit",
+            earned: learner && allDone,
+          });
 
         return (
           <section key={week.id} id={`week-${week.weekNo}`} className="path-week" aria-labelledby={`week-${week.weekNo}-title`}>
@@ -201,75 +231,70 @@ export function UnitPage({ unitId }: { unitId: number }) {
               )}
             </div>
 
-            <div className="path-board" style={{ "--cols": cols, "--row": `${rowHeight(cols)}px` } as CSSProperties}>
-              <svg className="path-lines" viewBox={`0 0 ${cols * 100} ${rows * rowHeight(cols)}`} preserveAspectRatio="none" aria-hidden>
-                {stones.slice(1).map((_, k) => {
-                  const prev = stones[k];
-                  const walked = learner && (prev.kind === "trophy" ? prev.earned : starsOf(prev.activity) > 0);
-                  return <path key={k} className={walked ? "walked" : undefined} d={trailPath(cellOf(k, cols), cellOf(k + 1, cols), cols)} vectorEffect="non-scaling-stroke" />;
-                })}
-              </svg>
-              <ol className="path-trail">
-                {stones.map((stone, i) => {
-                  const { row, col } = cellOf(i, cols);
-                  const style = { gridRow: row + 1, gridColumn: col + 1 } as CSSProperties;
+            <TrailBoard
+              count={stones.length}
+              walked={(k) => {
+                const prev = stones[k];
+                return learner && (prev.kind === "trophy" ? prev.earned : starsOf(prev.activity) > 0);
+              }}
+              render={(i, style) => {
+                const stone = stones[i];
 
-                  if (stone.kind === "trophy")
-                    return (
-                      <li key={stone.name} className={`path-step trophy ${stone.earned ? "earned" : ""}`} style={style}>
-                        <div className="path-hit" role="img" aria-label={`${stone.name}: ${stone.how}`}>
-                          <span className="path-stone">
-                            <img src={PICTURE[stone.picture]} alt="" width={256} height={256} loading="lazy" />
-                          </span>
-                          <span className="path-label">
-                            <strong>{stone.name}</strong>
-                            <span className="small muted">{stone.how}</span>
-                          </span>
-                        </div>
-                      </li>
-                    );
-
-                  const { activity, period } = stone;
-                  const got = starsOf(activity);
-                  const state = !learner ? "open" : activity.id === next?.id ? "now" : got > 0 ? "done" : "ahead";
-                  const what = KINDS[activity.kind];
+                if (stone.kind === "trophy")
                   return (
-                    <li key={activity.id} ref={state === "now" ? here : undefined} className={`path-step ${state}`} style={style}>
-                      <Link
-                        to={`/activity/${activity.id}`}
-                        className={`path-hit tone-${KIND_TONE[activity.kind]}`}
-                        aria-label={`${activity.title}, ${what.label}${learner ? `, ${got} of 3 stars` : ""}${state === "now" ? ", up next" : ""}`}
-                      >
+                    <li key={stone.name} className={`path-step trophy ${stone.earned ? "earned" : ""}`} style={style}>
+                      <div className="path-hit" role="img" aria-label={`${stone.name}: ${stone.how}`}>
                         <span className="path-stone">
-                          <img src={PICTURE[activity.kind]} alt="" width={256} height={256} loading="lazy" />
-                          {state === "done" && (
-                            <span className="path-tick" aria-hidden>
-                              ✓
-                            </span>
-                          )}
-                          {state === "now" && (
-                            <span className="path-flag" aria-hidden>
-                              {finished === 0 ? "Start" : "Next"}
-                            </span>
-                          )}
-                          {stone.firstInPeriod && (
-                            <span className="path-period" aria-hidden>
-                              P{period.periodNo}
-                              {period.lab && " · Lab"}
-                            </span>
-                          )}
+                          <img src={PICTURE[stone.picture]} alt="" width={256} height={256} loading="lazy" />
                         </span>
                         <span className="path-label">
-                          <strong>{activity.title}</strong>
-                          <span className="path-kind">{what.label}</span>
-                          {learner && <Stars count={got} size="sm" />}
+                          <strong>{stone.name}</strong>
+                          <span className="small muted">{stone.how}</span>
                         </span>
-                      </Link>
+                      </div>
                     </li>
                   );
-                })}
-              </ol>
-            </div>
+
+                const { activity, period } = stone;
+                const got = starsOf(activity);
+                const state = !learner ? "open" : activity.id === next?.id ? "now" : got > 0 ? "done" : "ahead";
+                const what = KINDS[activity.kind];
+                return (
+                  <li key={activity.id} ref={state === "now" ? here : undefined} className={`path-step ${state}`} style={style}>
+                    <Link
+                      to={`/activity/${activity.id}`}
+                      className={`path-hit tone-${KIND_TONE[activity.kind]}`}
+                      aria-label={`${activity.title}, ${what.label}${learner ? `, ${got} of 3 stars` : ""}${state === "now" ? ", up next" : ""}`}
+                    >
+                      <span className="path-stone">
+                        <img src={PICTURE[activity.kind]} alt="" width={256} height={256} loading="lazy" />
+                        {state === "done" && (
+                          <span className="path-tick" aria-hidden>
+                            ✓
+                          </span>
+                        )}
+                        {state === "now" && (
+                          <span className="path-flag" aria-hidden>
+                            {finished === 0 ? "Start" : "Next"}
+                          </span>
+                        )}
+                        {stone.firstInPeriod && (
+                          <span className="path-period" aria-hidden>
+                            P{period.periodNo}
+                            {period.lab && " · Lab"}
+                          </span>
+                        )}
+                      </span>
+                      <span className="path-label">
+                        <strong>{activity.title}</strong>
+                        <span className="path-kind">{what.label}</span>
+                        {learner && <Stars count={got} size="sm" />}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              }}
+            />
           </section>
         );
       })}
