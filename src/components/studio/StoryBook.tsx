@@ -12,7 +12,8 @@ import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { GameState } from "../../types";
 import { Tara } from "../Tara";
-import { BackLink, Confetti, ErrorBox, Page, Spinner } from "../ui";
+import { Confetti, ErrorBox, Page, Spinner } from "../ui";
+import { StudioHead } from "./StudioHead";
 
 const THEMES = [
   { id: "animals", emoji: "🐘", name: "Animals" },
@@ -133,12 +134,15 @@ export function StoryBook({ gameId }: { gameId?: string }) {
     })();
     if (page > read.current && page <= total && !g.done) {
       read.current = page;
-      api.playGame(g.id, { page }).then((next) => {
-        if (next.won && !g.done) {
-          bumpStudio("games");
-          setG((cur) => cur && { ...cur, done: true, won: true });
-        }
-      }, () => undefined);
+      api.playGame(g.id, { page }).then(
+        (next) => {
+          if (next.won && !g.done) {
+            bumpStudio("games");
+            setG((cur) => cur && { ...cur, done: true, won: true });
+          }
+        },
+        () => undefined,
+      );
     }
     if (page === total + 1) {
       sounds.finish();
@@ -159,44 +163,40 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   });
 
   const header = (
-    <>
-      <BackLink to="/studio/games" label="AI Games" />
-      <header className="talk-head">
-        <span className="tutor-face" aria-hidden>
-          📚
-        </span>
-        <div>
-          <h1>Storybook</h1>
-          <p className="muted">Tara writes and paints a picture book just for you, then reads it aloud.</p>
-        </div>
-        {g && (
-          <div className="talk-tools">
-            <button
-              type="button"
-              className="btn btn-soft btn-sm"
-              onClick={() => {
-                if (voice) stopSpeaking();
-                setVoice((v) => !v);
-              }}
-              aria-pressed={voice}
-            >
-              {voice ? "🔊 Voice on" : "🔇 Voice off"}
-            </button>
-            <button type="button" className="btn btn-soft btn-sm" onClick={() => setAutoRead((a) => !a)} aria-pressed={autoRead}>
-              {autoRead ? "▶ Turns pages" : "⏸ I turn pages"}
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => (gameId ? navigate("/studio/games/book") : setG(null))}>
-              New story
-            </button>
-          </div>
-        )}
-      </header>
-    </>
+    <StudioHead
+      back={{ to: "/studio/games", label: "AI Games" }}
+      pic="stories"
+      tone="pink"
+      title="Storybook"
+      about="Tara writes and paints a picture book just for you, then reads it aloud."
+    >
+      {g && (
+        <>
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => {
+              if (voice) stopSpeaking();
+              setVoice((v) => !v);
+            }}
+            aria-pressed={voice}
+          >
+            {voice ? "🔊 Voice on" : "🔇 Voice off"}
+          </button>
+          <button type="button" className="btn btn-soft btn-sm" onClick={() => setAutoRead((a) => !a)} aria-pressed={autoRead}>
+            {autoRead ? "▶ Turns pages" : "⏸ I turn pages"}
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => (gameId ? navigate("/studio/games/book") : setG(null))}>
+            New story
+          </button>
+        </>
+      )}
+    </StudioHead>
   );
 
   if (!g)
     return (
-      <Page>
+      <Page full>
         {header}
         {error && <ErrorBox message={error} onRetry={gameId ? undefined : () => setError("")} />}
         {writing ? (
@@ -236,81 +236,89 @@ export function StoryBook({ gameId }: { gameId?: string }) {
   const first = user.name.split(" ")[0];
   const words = page >= 1 && page <= total ? g.pages[page - 1].text.split(/\s+/) : [];
   return (
-    <Page>
+    <Page full>
       {header}
-      <section className="book" aria-live="polite">
-        <div key={page} className={`book-page turn-${turn}${page === 0 ? " cover" : page > total ? " the-end" : ""}`}>
-          {page === 0 && (
-            <>
-              <div className="book-picture">
-                <BookImage gameId={g.id} page={1} />
-              </div>
-              <div className="book-words">
-                <p className="eyebrow">A picture book</p>
-                <h2 className="book-title">{g.title}</h2>
-                <p className="muted small">Written and painted by Tara · {total} pages</p>
-                <button type="button" className="btn btn-primary btn-lg" onClick={() => go(1)}>
-                  📖 Open the book
-                </button>
-              </div>
-            </>
-          )}
-          {page >= 1 && page <= total && (
-            <>
-              <div className="book-picture">
-                <BookImage gameId={g.id} page={page} />
-              </div>
-              <div className="book-words">
-                <p className="book-text">
-                  {words.map((w, i) => (
-                    <span key={i} className={i < spoken - 1 ? "w read" : i === spoken - 1 ? "w now" : "w"}>
-                      {w}{" "}
-                    </span>
-                  ))}
+      <div className="studio-book">
+        <section className="book" aria-live="polite">
+          <div key={page} className={`book-page turn-${turn}${page === 0 ? " cover" : page > total ? " the-end" : ""}`}>
+            {page === 0 && (
+              <>
+                <div className="book-picture">
+                  <BookImage gameId={g.id} page={1} />
+                </div>
+                <div className="book-words">
+                  <p className="eyebrow">A picture book</p>
+                  <h2 className="book-title">{g.title}</h2>
+                  <p className="muted small">Written and painted by Tara · {total} pages</p>
+                  <button type="button" className="btn btn-primary btn-lg" onClick={() => go(1)}>
+                    📖 Open the book
+                  </button>
+                </div>
+              </>
+            )}
+            {page >= 1 && page <= total && (
+              <>
+                <div className="book-picture">
+                  <BookImage gameId={g.id} page={page} />
+                </div>
+                <div className="book-words">
+                  <p className="book-text">
+                    {words.map((w, i) => (
+                      <span key={i} className={i < spoken - 1 ? "w read" : i === spoken - 1 ? "w now" : "w"}>
+                        {w}{" "}
+                      </span>
+                    ))}
+                  </p>
+                  <button type="button" className="btn btn-soft btn-sm" onClick={() => readPage(page)} disabled={reading}>
+                    {reading ? "Reading…" : "🔊 Read this page"}
+                  </button>
+                </div>
+              </>
+            )}
+            {page > total && (
+              <div className="book-words end">
+                <Confetti />
+                <span className="end-emoji" aria-hidden>
+                  🌟
+                </span>
+                <h2 className="book-title">The End</h2>
+                <p className="muted">
+                  You read “{g.title}”! Well done, {first}.
                 </p>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => readPage(page)} disabled={reading}>
-                  {reading ? "Reading…" : "🔊 Read this page"}
-                </button>
+                <div className="row-center">
+                  <button type="button" className="btn btn-primary" onClick={() => go(1)}>
+                    Read it again
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={() => (gameId ? navigate("/studio/games/book") : setG(null))}>
+                    New story
+                  </button>
+                </div>
               </div>
-            </>
-          )}
-          {page > total && (
-            <div className="book-words end">
-              <Confetti />
-              <span className="end-emoji" aria-hidden>
-                🌟
-              </span>
-              <h2 className="book-title">The End</h2>
-              <p className="muted">
-                You read “{g.title}”! Well done, {first}.
-              </p>
-              <div className="row-center">
-                <button type="button" className="btn btn-primary" onClick={() => go(1)}>
-                  Read it again
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => (gameId ? navigate("/studio/games/book") : setG(null))}>
-                  New story
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
+            )}
+          </div>
+        </section>
 
-      <nav className="book-nav" aria-label="Pages">
-        <button type="button" className="btn btn-soft" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous page">
-          ‹
-        </button>
-        <div className="book-dots">
-          {Array.from({ length: total }, (_, i) => (
-            <button key={i} type="button" className={i + 1 === page ? "dot on" : i + 1 < page ? "dot seen" : "dot"} onClick={() => go(i + 1)} aria-label={`Page ${i + 1}`} />
-          ))}
-        </div>
-        <button type="button" className="btn btn-primary" onClick={() => go(page + 1)} disabled={page > total} aria-label="Next page">
-          ›
-        </button>
-      </nav>
-      <p className="small muted book-count">{page === 0 ? "Cover" : page > total ? "The End" : `Page ${page} of ${total}`}</p>
+        <nav className="book-nav" aria-label="Pages">
+          <button type="button" className="btn btn-soft" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous page">
+            ‹
+          </button>
+          <div className="book-dots">
+            {Array.from({ length: total }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={i + 1 === page ? "dot on" : i + 1 < page ? "dot seen" : "dot"}
+                onClick={() => go(i + 1)}
+                aria-label={`Page ${i + 1}`}
+              />
+            ))}
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => go(page + 1)} disabled={page > total} aria-label="Next page">
+            ›
+          </button>
+        </nav>
+        <p className="small muted book-count">{page === 0 ? "Cover" : page > total ? "The End" : `Page ${page} of ${total}`}</p>
+      </div>
     </Page>
   );
 }
@@ -356,7 +364,9 @@ function BookImage({ gameId, page }: { gameId: string; page: number }) {
           )}
         </div>
       )}
-      {src && !failed && <img className={shown ? "book-img shown" : "book-img"} src={src} alt="" onLoad={() => setShown(true)} onError={() => setFailed(true)} />}
+      {src && !failed && (
+        <img className={shown ? "book-img shown" : "book-img"} src={src} alt="" onLoad={() => setShown(true)} onError={() => setFailed(true)} />
+      )}
     </>
   );
 }

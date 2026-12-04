@@ -11,7 +11,8 @@ import type { ChatTurn } from "../../types";
 import { Avatar } from "../Avatar";
 import { MicButton } from "../MicButton";
 import { Tara } from "../Tara";
-import { BackLink, Page } from "../ui";
+import { Page } from "../ui";
+import { StudioHead } from "./StudioHead";
 
 const TOPICS = [
   { emoji: "🏫", text: "Let's talk about my school." },
@@ -109,88 +110,95 @@ export function TalkScreen() {
   };
 
   return (
-    <Page>
-      <BackLink to="/studio" label="AI Studio" />
-      <header className="talk-head">
-        <span className="tutor-face" aria-hidden>
-          <Tara size={64} />
-        </span>
-        <div>
-          <h1>Talk with Tara</h1>
-          <p className="muted">{voice ? "Just talk to Tara in English. She listens after she speaks." : "Tap the microphone and say anything in English. Tara will answer you."}</p>
-        </div>
-        <div className="talk-tools">
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
-            {voice ? "🔊 Voice on" : "🔇 Voice off"}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={restart}>
-            New chat
-          </button>
-        </div>
-      </header>
+    <Page full>
+      <StudioHead
+        back={{ to: "/studio", label: "AI Studio" }}
+        pic="roleplay"
+        tone="blue"
+        title="Talk with Tara"
+        about={voice ? "Just talk to Tara in English. She listens after she speaks." : "Tap the microphone and say anything in English. Tara will answer you."}
+      >
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
+          {voice ? "🔊 Voice on" : "🔇 Voice off"}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={restart}>
+          New chat
+        </button>
+      </StudioHead>
 
-      <section className="card talk-card">
-        <div className="chat talk-chat" aria-live="polite">
-          {turns.map((t, i) => (
-            <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
-              <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
-                {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
-              </span>
-              <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
-                {t.role === "assistant" && <span className="bubble-name">Teacher Tara</span>}
-                {t.content}
-                {t.role === "assistant" && (
-                  <button type="button" className="replay" onClick={() => void speak(t.content, { once: i > 0 })} aria-label="Hear it again">
-                    🔊
-                  </button>
-                )}
-              </p>
-            </div>
-          ))}
-          {busy && (
-            <div className="bubble-row">
-              <span className="who who-tara" aria-hidden>
-                <Tara size={52} />
-              </span>
-              <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
-                <span />
-                <span />
-                <span />
-              </p>
-            </div>
-          )}
-          <div ref={bottom} />
-        </div>
-
-        {turns.length <= 2 && (
-          <div className="chips topic-chips" role="group" aria-label="Ideas to talk about">
-            {TOPICS.map((t) => (
-              <button key={t.text} type="button" className="chip" onClick={() => void send(t.text)} disabled={busy}>
-                <span aria-hidden>{t.emoji}</span> {t.text}
-              </button>
+      <div className="studio-split">
+        <section className="card talk-card studio-main">
+          <div className="chat talk-chat" aria-live="polite">
+            {turns.map((t, i) => (
+              <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
+                <span className={t.role === "user" ? "who" : "who who-tara"} aria-hidden>
+                  {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : <Tara size={52} />}
+                </span>
+                <p className={t.role === "user" ? "chat-bubble me" : "chat-bubble"}>
+                  {t.role === "assistant" && <span className="bubble-name">Teacher Tara</span>}
+                  {t.content}
+                  {t.role === "assistant" && (
+                    <button type="button" className="replay" onClick={() => void speak(t.content, { once: i > 0 })} aria-label="Hear it again">
+                      🔊
+                    </button>
+                  )}
+                </p>
+              </div>
             ))}
+            {busy && (
+              <div className="bubble-row">
+                <span className="who who-tara" aria-hidden>
+                  <Tara size={52} />
+                </span>
+                <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
+                  <span />
+                  <span />
+                  <span />
+                </p>
+              </div>
+            )}
+            <div ref={bottom} />
           </div>
-        )}
 
-        {error && <p className="feedback bad">{error}</p>}
+          {error && <p className="feedback bad">{error}</p>}
 
-        <MicButton
-          onResult={(text) => void send(text)}
-          disabled={busy}
-          maxSeconds={20}
-          quietMs={2200}
-          label="Tap and talk to Tara"
-          allowTyping={false}
-          listen={listen}
-          hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
-        />
-        <form className="talk-type" onSubmit={submit}>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a message…" aria-label="Type a message to Tara" maxLength={600} />
-          <button className="btn btn-primary" disabled={busy || !typed.trim()}>
-            Send
-          </button>
-        </form>
-      </section>
+          <MicButton
+            onResult={(text) => void send(text)}
+            disabled={busy}
+            maxSeconds={20}
+            quietMs={2200}
+            label="Tap and talk to Tara"
+            allowTyping={false}
+            listen={listen}
+            hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
+          />
+          <form className="talk-type" onSubmit={submit}>
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="Or type a message…"
+              aria-label="Type a message to Tara"
+              maxLength={600}
+            />
+            <button className="btn btn-primary" disabled={busy || !typed.trim()}>
+              Send
+            </button>
+          </form>
+        </section>
+        <aside className="studio-aside">
+          <section className="studio-panel">
+            <h2>Ideas to talk about</h2>
+            <p className="small muted">Tap one, or just say anything.</p>
+            <div className="studio-ideas" role="group" aria-label="Ideas to talk about">
+              {TOPICS.map((t) => (
+                <button key={t.text} type="button" className="studio-idea" onClick={() => void send(t.text)} disabled={busy}>
+                  <span aria-hidden>{t.emoji}</span> {t.text}
+                </button>
+              ))}
+            </div>
+          </section>
+        </aside>
+      </div>
     </Page>
   );
 }

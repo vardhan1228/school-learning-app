@@ -155,37 +155,23 @@ export function StudentHome() {
             </span>
           </button>
           {now ? (
-            <>
-              <div className="home-next">
-                <span className={`home-next-pic tone-${KIND_TONE[now.activity.kind]}`} aria-hidden>
-                  <img src={PICS[now.activity.kind]} alt="" width={256} height={256} />
-                </span>
-                <div className="home-next-text">
-                  <p className="home-eyebrow">
-                    {s.done === 0 ? "Start here" : "Today's lessons"} · {set.length} {set.length === 1 ? "lesson" : "lessons"} ready
-                  </p>
-                  <h2 id="mission-title">{now.activity.title}</h2>
-                  <p className="home-where">
-                    Unit {now.unit.unitNo} · Week {now.week.weekNo} · {KINDS[now.activity.kind].label}
-                  </p>
-                </div>
-                <Link to="/lessons" className="home-go">
-                  Start {set.length} {set.length === 1 ? "lesson" : "lessons"} <span aria-hidden>→</span>
-                </Link>
+            <div className="home-next">
+              <span className={`home-next-pic tone-${KIND_TONE[now.activity.kind]}`} aria-hidden>
+                <img src={PICS[now.activity.kind]} alt="" width={256} height={256} />
+              </span>
+              <div className="home-next-text">
+                <p className="home-eyebrow">
+                  {s.done === 0 ? "Start here" : "Today's lessons"} · {set.length} {set.length === 1 ? "lesson" : "lessons"} ready
+                </p>
+                <h2 id="mission-title">{now.activity.title}</h2>
+                <p className="home-where">
+                  Unit {now.unit.unitNo} · Week {now.week.weekNo} · {KINDS[now.activity.kind].label}
+                </p>
               </div>
-              {set.length > 1 && (
-                <ol className="home-track" aria-label={`The ${set.length} lessons: ${set.map((l) => l.activity.title).join(", ")}`}>
-                  {set.map((l, i) => (
-                    <li key={l.activity.id} className={i === 0 ? "now" : ""} style={{ animationDelay: `${240 + i * 45}ms` }} title={l.activity.title}>
-                      <span className={`home-track-dot tone-${KIND_TONE[l.activity.kind]}`}>
-                        <img src={PICS[l.activity.kind]} alt="" width={256} height={256} />
-                      </span>
-                      <small>{i === 0 ? "Now" : i + 1}</small>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </>
+              <Link to="/lessons" className="home-go">
+                Start {set.length} {set.length === 1 ? "lesson" : "lessons"} <span aria-hidden>→</span>
+              </Link>
+            </div>
           ) : (
             <div className="home-next">
               <span className="home-next-pic tone-yellow" aria-hidden>

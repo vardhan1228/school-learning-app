@@ -13,7 +13,8 @@ import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { GameState } from "../../types";
 import { MicButton } from "../MicButton";
-import { BackLink, Page, PartyPop, Spinner } from "../ui";
+import { Page, PartyPop, Spinner } from "../ui";
+import { StudioHead } from "./StudioHead";
 
 const COLS = 3;
 const ROWS = 2;
@@ -59,14 +60,82 @@ const DOING: Record<string, string> = {
 };
 // Sky, ground and the little things around, for each place.
 const PLACES: Record<string, { sky: [string, string]; ground: string; things: [string, number, number, number][] }> = {
-  park: { sky: ["#8fd3ff", "#e3f6ff"], ground: "#7cc96b", things: [["🌳", 0.12, 0.55, 190], ["🌳", 0.9, 0.52, 160], ["🌼", 0.3, 0.9, 60], ["🌼", 0.75, 0.93, 54]] },
-  river: { sky: ["#9ad8ff", "#eaf8ff"], ground: "#86cf72", things: [["🌿", 0.1, 0.72, 90], ["🪨", 0.85, 0.9, 70], ["🌾", 0.92, 0.66, 90]] },
-  garden: { sky: ["#a7dcff", "#f1fbff"], ground: "#79c766", things: [["🌻", 0.1, 0.7, 110], ["🌷", 0.22, 0.88, 70], ["🌹", 0.86, 0.86, 70], ["🌸", 0.92, 0.66, 80], ["🌼", 0.6, 0.94, 56]] },
-  beach: { sky: ["#7ccfff", "#fff3d6"], ground: "#f3d89a", things: [["🌴", 0.1, 0.5, 200], ["🐚", 0.82, 0.9, 60], ["⛱️", 0.9, 0.62, 120]] },
-  village: { sky: ["#9fd6ff", "#fff1dd"], ground: "#9bc56b", things: [["🛖", 0.12, 0.55, 140], ["🏡", 0.88, 0.54, 130], ["🌾", 0.3, 0.9, 70]] },
-  forest: { sky: ["#8ccff0", "#d9f3e3"], ground: "#4e9e55", things: [["🌲", 0.08, 0.5, 200], ["🌲", 0.92, 0.48, 210], ["🌳", 0.78, 0.6, 150], ["🍄", 0.25, 0.92, 60]] },
-  rainbow: { sky: ["#86ccff", "#fde8ff"], ground: "#83cf6f", things: [["🌈", 0.5, 0.2, 300], ["🌼", 0.12, 0.88, 60], ["🌷", 0.88, 0.9, 60]] },
-  hill: { sky: ["#8fd0ff", "#fff6dc"], ground: "#6fbf5f", things: [["⛰️", 0.82, 0.42, 160], ["🌳", 0.1, 0.56, 150], ["🌼", 0.7, 0.92, 56]] },
+  park: {
+    sky: ["#8fd3ff", "#e3f6ff"],
+    ground: "#7cc96b",
+    things: [
+      ["🌳", 0.12, 0.55, 190],
+      ["🌳", 0.9, 0.52, 160],
+      ["🌼", 0.3, 0.9, 60],
+      ["🌼", 0.75, 0.93, 54],
+    ],
+  },
+  river: {
+    sky: ["#9ad8ff", "#eaf8ff"],
+    ground: "#86cf72",
+    things: [
+      ["🌿", 0.1, 0.72, 90],
+      ["🪨", 0.85, 0.9, 70],
+      ["🌾", 0.92, 0.66, 90],
+    ],
+  },
+  garden: {
+    sky: ["#a7dcff", "#f1fbff"],
+    ground: "#79c766",
+    things: [
+      ["🌻", 0.1, 0.7, 110],
+      ["🌷", 0.22, 0.88, 70],
+      ["🌹", 0.86, 0.86, 70],
+      ["🌸", 0.92, 0.66, 80],
+      ["🌼", 0.6, 0.94, 56],
+    ],
+  },
+  beach: {
+    sky: ["#7ccfff", "#fff3d6"],
+    ground: "#f3d89a",
+    things: [
+      ["🌴", 0.1, 0.5, 200],
+      ["🐚", 0.82, 0.9, 60],
+      ["⛱️", 0.9, 0.62, 120],
+    ],
+  },
+  village: {
+    sky: ["#9fd6ff", "#fff1dd"],
+    ground: "#9bc56b",
+    things: [
+      ["🛖", 0.12, 0.55, 140],
+      ["🏡", 0.88, 0.54, 130],
+      ["🌾", 0.3, 0.9, 70],
+    ],
+  },
+  forest: {
+    sky: ["#8ccff0", "#d9f3e3"],
+    ground: "#4e9e55",
+    things: [
+      ["🌲", 0.08, 0.5, 200],
+      ["🌲", 0.92, 0.48, 210],
+      ["🌳", 0.78, 0.6, 150],
+      ["🍄", 0.25, 0.92, 60],
+    ],
+  },
+  rainbow: {
+    sky: ["#86ccff", "#fde8ff"],
+    ground: "#83cf6f",
+    things: [
+      ["🌈", 0.5, 0.2, 300],
+      ["🌼", 0.12, 0.88, 60],
+      ["🌷", 0.88, 0.9, 60],
+    ],
+  },
+  hill: {
+    sky: ["#8fd0ff", "#fff6dc"],
+    ground: "#6fbf5f",
+    things: [
+      ["⛰️", 0.82, 0.42, 160],
+      ["🌳", 0.1, 0.56, 150],
+      ["🌼", 0.7, 0.92, 56],
+    ],
+  },
 };
 const word = (list: Record<string, string>, text: string, fallback: string) => list[Object.keys(list).find((k) => text.includes(k)) ?? ""] ?? fallback;
 
@@ -161,7 +230,9 @@ export function PuzzleGame() {
     setParty(false);
     try {
       const next = await api.startGame("puzzle");
-      const small = next.image ? await shrinkImage(next.image).catch(() => next.image) : drawScene(next.scene ?? { animal: next.caption, doing: "", where: "" });
+      const small = next.image
+        ? await shrinkImage(next.image).catch(() => next.image)
+        : drawScene(next.scene ?? { animal: next.caption, doing: "", where: "" });
       setPicture(small);
       setG(next);
       say(next.say, true);
@@ -231,109 +302,128 @@ export function PuzzleGame() {
 
   const right = cells.filter((p, i) => p === i).length;
   return (
-    <Page>
-      {party && <PartyPop title="You did it!" message={`You solved the puzzle in ${moves} ${moves === 1 ? "move" : "moves"}!`} onDone={() => setParty(false)} />}
-      <BackLink to="/studio/games" label="AI Games" />
-      <header className="talk-head">
-        <span className="tutor-face" aria-hidden>
-          🧩
-        </span>
-        <div>
-          <h1>Picture Puzzle</h1>
-          <p className="muted">Tap a piece, then tap another piece to swap them. Make the whole picture!</p>
-        </div>
-        <div className="talk-tools">
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
-            {voice ? "🔊 Voice on" : "🔇 Voice off"}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void start()} disabled={!g && !error}>
-            New picture
-          </button>
-        </div>
-      </header>
-
-      {error && (
-        <p className="feedback bad">
-          {error}{" "}
-          <button type="button" className="link-btn" onClick={() => void start()}>
-            Try again
-          </button>
-        </p>
+    <Page full>
+      {party && (
+        <PartyPop title="You did it!" message={`You solved the puzzle in ${moves} ${moves === 1 ? "move" : "moves"}!`} onDone={() => setParty(false)} />
       )}
-
-      {(!g || !loaded) && !error && (
-        <section className="card puzzle-wait">
-          <span className="paint-brush" aria-hidden>
-            🎨
-          </span>
-          <Spinner label="Tara is making a new picture just for you…" />
-        </section>
-      )}
-
-      {g && loaded && (
-        <section className={g.done ? "card puzzle-card done" : "card puzzle-card"}>
-          <div className="game-board-top">
-            <span className="tag">
-              {PIECES} pieces · {moves} {moves === 1 ? "move" : "moves"}
-            </span>
-            <span className="small muted">{g.done ? (g.won ? "Solved!" : "Here's the picture") : `${right} of ${PIECES} in the right place`}</span>
-          </div>
-          <div className={solved ? "puzzle solved" : "puzzle"} role="group" aria-label="Puzzle pieces">
-            {cells.map((piece, cell) => (
-              <button
-                key={cell}
-                type="button"
-                className={`piece${picked === cell ? " picked" : ""}${piece === cell && !solved ? " home" : ""}`}
-                style={{
-                  backgroundImage: `url(${picture})`,
-                  backgroundPosition: `${((piece % COLS) / (COLS - 1)) * 100}% ${(Math.floor(piece / COLS) / (ROWS - 1)) * 100}%`,
-                }}
-                aria-label={`Piece ${piece + 1}${piece === cell ? ", in the right place" : ""}`}
-                aria-pressed={picked === cell}
-                disabled={g.done}
-                onClick={() => tap(cell)}
-              />
-            ))}
-            {peek && !g.done && <img className="puzzle-peek" src={picture} alt="The whole picture" />}
-          </div>
-          {!g.done && (
-            <div className="row-center puzzle-tools">
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => setPeek((p) => !p)} aria-pressed={peek}>
-                {peek ? "🙈 Hide the picture" : "👀 Peek at the picture"}
+      <StudioHead
+        back={{ to: "/studio/games", label: "AI Games" }}
+        pic="quiz"
+        tone="yellow"
+        title="Picture Puzzle"
+        about="Tap a piece, then tap another piece to swap them. Make the whole picture!"
+      >
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
+          {voice ? "🔊 Voice on" : "🔇 Voice off"}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => void start()} disabled={!g && !error}>
+          New picture
+        </button>
+      </StudioHead>
+      <div className="studio-play">
+        <div className="studio-play-main">
+          {error && (
+            <p className="feedback bad">
+              {error}{" "}
+              <button type="button" className="link-btn" onClick={() => void start()}>
+                Try again
               </button>
-              <button type="button" className="link-btn small" onClick={() => void showMe()}>
-                Show me the answer
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-
-      {g?.done && g.caption && (
-        <section className="card puzzle-end">
-          <p className="label">What's in the picture?</p>
-          <p className="puzzle-caption">
-            {g.caption}
-            <button type="button" className="replay" onClick={() => void speak(g.caption)} aria-label="Hear it">
-              🔊
-            </button>
-          </p>
-          <p className="muted">
-            Now you say it, like “I see {/^[aeiou]/i.test(animal) ? "an" : "a"} {animal}!”
-          </p>
-          <MicButton onResult={check} maxSeconds={10} quietMs={1800} label="Tap and say what you see" hint={`What's in the picture? I see ${/^[aeiou]/i.test(animal) ? "an" : "a"} ${animal}.`} />
-          {heard && (
-            <p className={heard.ok ? "feedback good" : "feedback bad"}>
-              {heard.ok ? `🌟 Great speaking! You said “${heard.text}”.` : `I heard “${heard.text}”. Try again and say “${animal}”.`}
             </p>
           )}
-          <div className="row-center">
-            <button type="button" className="btn btn-primary" onClick={() => void start()}>
-              🧩 New picture
-            </button>
-          </div>
-        </section>
-      )}
+
+          {(!g || !loaded) && !error && (
+            <section className="card puzzle-wait">
+              <span className="paint-brush" aria-hidden>
+                🎨
+              </span>
+              <Spinner label="Tara is making a new picture just for you…" />
+            </section>
+          )}
+
+          {g && loaded && (
+            <section className={g.done ? "card puzzle-card done" : "card puzzle-card"}>
+              <div className="game-board-top">
+                <span className="tag">
+                  {PIECES} pieces · {moves} {moves === 1 ? "move" : "moves"}
+                </span>
+                <span className="small muted">{g.done ? (g.won ? "Solved!" : "Here's the picture") : `${right} of ${PIECES} in the right place`}</span>
+              </div>
+              <div className={solved ? "puzzle solved" : "puzzle"} role="group" aria-label="Puzzle pieces">
+                {cells.map((piece, cell) => (
+                  <button
+                    key={cell}
+                    type="button"
+                    className={`piece${picked === cell ? " picked" : ""}${piece === cell && !solved ? " home" : ""}`}
+                    style={{
+                      backgroundImage: `url(${picture})`,
+                      backgroundPosition: `${((piece % COLS) / (COLS - 1)) * 100}% ${(Math.floor(piece / COLS) / (ROWS - 1)) * 100}%`,
+                    }}
+                    aria-label={`Piece ${piece + 1}${piece === cell ? ", in the right place" : ""}`}
+                    aria-pressed={picked === cell}
+                    disabled={g.done}
+                    onClick={() => tap(cell)}
+                  />
+                ))}
+                {peek && !g.done && <img className="puzzle-peek" src={picture} alt="The whole picture" />}
+              </div>
+              {!g.done && (
+                <div className="row-center puzzle-tools">
+                  <button type="button" className="btn btn-soft btn-sm" onClick={() => setPeek((p) => !p)} aria-pressed={peek}>
+                    {peek ? "🙈 Hide the picture" : "👀 Peek at the picture"}
+                  </button>
+                  <button type="button" className="link-btn small" onClick={() => void showMe()}>
+                    Show me the answer
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+        <aside className="studio-play-side">
+          {g?.done && g.caption && (
+            <section className="card puzzle-end">
+              <p className="label">What's in the picture?</p>
+              <p className="puzzle-caption">
+                {g.caption}
+                <button type="button" className="replay" onClick={() => void speak(g.caption)} aria-label="Hear it">
+                  🔊
+                </button>
+              </p>
+              <p className="muted">
+                Now you say it, like “I see {/^[aeiou]/i.test(animal) ? "an" : "a"} {animal}!”
+              </p>
+              <MicButton
+                onResult={check}
+                maxSeconds={10}
+                quietMs={1800}
+                label="Tap and say what you see"
+                hint={`What's in the picture? I see ${/^[aeiou]/i.test(animal) ? "an" : "a"} ${animal}.`}
+              />
+              {heard && (
+                <p className={heard.ok ? "feedback good" : "feedback bad"}>
+                  {heard.ok ? `🌟 Great speaking! You said “${heard.text}”.` : `I heard “${heard.text}”. Try again and say “${animal}”.`}
+                </p>
+              )}
+              <div className="row-center">
+                <button type="button" className="btn btn-primary" onClick={() => void start()}>
+                  🧩 New picture
+                </button>
+              </div>
+            </section>
+          )}
+          {!g?.done && (
+            <section className="studio-panel">
+              <h2>How to play</h2>
+              <ol className="studio-how">
+                <li>Tap a piece, then tap another one to swap them.</li>
+                <li>A piece in the right place gets a green line.</li>
+                <li>Stuck? Peek at the whole picture.</li>
+                <li>When it's done, say what you see!</li>
+              </ol>
+            </section>
+          )}
+        </aside>
+      </div>
     </Page>
   );
 }

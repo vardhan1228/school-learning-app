@@ -23,6 +23,11 @@ export const PICS = {
   star: "/pics/star.webp",
   flame: "/pics/flame.webp",
   rocket: "/pics/rocket.webp",
+  magnifier: "/pics/magnifier.webp",
+  hatch: "/pics/hatch.webp",
+  chick: "/pics/chick.webp",
+  eagle: "/pics/eagle.webp",
+  family: "/pics/unit-2.webp",
 } satisfies Record<Kind | string, string>;
 export type Pic = keyof typeof PICS;
 

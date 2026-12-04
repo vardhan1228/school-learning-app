@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../../api";
+import type { Pic } from "../../pictures";
 import { Link } from "../../router";
 import { sounds } from "../../sounds";
 import { speak, speakAll, stopSpeaking, type Line } from "../../speech";
@@ -13,9 +14,10 @@ import type { ChatTurn, GameKind, GameRecord, GameState, Relative, StoryLine, Ta
 import { Avatar } from "../Avatar";
 import { MicButton } from "../MicButton";
 import { Tara } from "../Tara";
-import { BackLink, Bar, Confetti, ErrorBox, Page, Spinner, timeAgo } from "../ui";
+import { Bar, Confetti, ErrorBox, Page, Spinner, timeAgo } from "../ui";
 import { PuzzleGame } from "./Puzzle";
 import { StoryBook } from "./StoryBook";
+import { StudioHead, StudioTile } from "./StudioHead";
 
 export const GAMES: { id: GameKind; emoji: string; name: string; blurb: string; how: string; idea: string }[] = [
   {
@@ -51,6 +53,14 @@ export const GAMES: { id: GameKind; emoji: string; name: string; blurb: string; 
     idea: "Thank you, Mummy!",
   },
 ];
+// Each game's 3D picture and colour on the tiles and at the top of its page.
+const GAME_LOOK: Partial<Record<GameKind, { pic: Pic; tone: string }>> = {
+  puzzle: { pic: "quiz", tone: "yellow" },
+  secret: { pic: "magnifier", tone: "blue" },
+  book: { pic: "stories", tone: "pink" },
+  polite: { pic: "family", tone: "green" },
+};
+export const gameLook = (id: GameKind) => GAME_LOOK[id] ?? { pic: "dice" as const, tone: "red" };
 // Games that were replaced; their old games still show in lists.
 const RETIRED: { id: GameKind; emoji: string; name: string }[] = [
   { id: "riddle", emoji: "❓", name: "Riddle Time" },
@@ -71,70 +81,75 @@ export function GamesHome() {
   const others = data?.games.filter((g) => g.story.length === 0) ?? [];
 
   return (
-    <Page>
-      <BackLink to="/studio" label="AI Studio" />
-      <section className="studio-hero card">
-        <span className="tutor-face big" aria-hidden>
-          🎲
-        </span>
-        <div>
-          <p className="eyebrow">AI Games</p>
-          <h1>Play English games with Tara</h1>
-          <p className="muted">{data && data.played ? `You've played ${data.played} ${data.played === 1 ? "game" : "games"} and won ${data.won}. ` : ""}Speak or type your answers. Tara talks back!</p>
-        </div>
-      </section>
+    <Page full>
+      <StudioHead
+        back={{ to: "/studio", label: "AI Studio" }}
+        pic="dice"
+        tone="red"
+        title="AI Games"
+        about="Play English games with Tara. Speak or type your answers, and Tara talks back!"
+      >
+        {data && data.played > 0 && (
+          <span className="studio-chips">
+            <span className="studio-chip">🎮 {data.played} played</span>
+            <span className="studio-chip">🏆 {data.won} won</span>
+          </span>
+        )}
+      </StudioHead>
 
-      <section className="tool-grid tool-grid-2">
-        {GAMES.map((g) => {
+      <section className="studio-tiles games" aria-label="Games">
+        {GAMES.map((g, i) => {
           const mine = data?.games.filter((x) => x.game === g.id) ?? [];
           return (
-            <Link key={g.id} to={`/studio/games/${g.id}`} className={`tool-card card game-card game-${g.id}`}>
-              <span className="tool-emoji" aria-hidden>
-                {g.emoji}
-              </span>
-              <h2>{g.name}</h2>
-              <p className="muted">{g.blurb}</p>
-              <span className="tool-stat">{data ? (mine.length ? `${mine.filter((x) => x.won).length} won · Play again` : "Play now") : " "}</span>
-            </Link>
+            <StudioTile
+              key={g.id}
+              to={`/studio/games/${g.id}`}
+              pic={gameLook(g.id).pic}
+              tone={gameLook(g.id).tone}
+              name={g.name}
+              about={g.blurb}
+              stat={data ? (mine.length ? `${mine.filter((x) => x.won).length} won · Play again` : "Play now") : undefined}
+              delay={80 + i * 50}
+            />
           );
         })}
+        <StudioTile
+          to="/maths"
+          pic="maths"
+          tone="green"
+          name="Listening, Maths & Typing Games"
+          about="Hear & Tap, Rhyme Time, Follow Tara, Balloon Pop, Maths Race, Word Rain and more."
+          stat="✨ AI games"
+          size="full"
+          delay={300}
+        />
       </section>
-
-      <Link to="/maths" className="card maths-banner">
-        <span className="maths-banner-emoji" aria-hidden>
-          🔢
-        </span>
-        <span className="maths-banner-text">
-          <span className="ai-tag">✨ AI games</span>
-          <strong>Listening, Maths & Typing Games</strong>
-          <span className="muted small">Hear & Tap, Rhyme Time, Follow Tara, Balloon Pop, Maths Race, Word Rain and more</span>
-        </span>
-        <span className="maths-banner-icons" aria-hidden>
-          👂🎵🎈🌧️
-        </span>
-      </Link>
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!data && !error && <Spinner />}
 
-      {stories.length > 0 && (
-        <>
-          <h2 className="section-title">My storybooks</h2>
-          <div className="story-shelf">
-            {stories.slice(0, 6).map((s) => (
-              <StoryCard key={s.id} title={s.title} story={s.story} at={s.at} href={s.game === "book" ? `/studio/books/${s.id}` : undefined} />
-            ))}
-          </div>
-        </>
-      )}
-
-      {others.length > 0 && (
-        <>
-          <h2 className="section-title">Recent games</h2>
-          <section className="card">
-            <GameList games={others} />
-          </section>
-        </>
+      {(stories.length > 0 || others.length > 0) && (
+        <div className={stories.length > 0 && others.length > 0 ? "studio-work two" : "studio-work"}>
+          {stories.length > 0 && (
+            <section className="studio-panel" aria-labelledby="books-title">
+              <div className="studio-panel-head">
+                <h2 id="books-title">My storybooks</h2>
+                <span className="home-chip">{stories.length}</span>
+              </div>
+              <div className="story-shelf">
+                {stories.slice(0, 6).map((s) => (
+                  <StoryCard key={s.id} title={s.title} story={s.story} at={s.at} href={s.game === "book" ? `/studio/books/${s.id}` : undefined} />
+                ))}
+              </div>
+            </section>
+          )}
+          {others.length > 0 && (
+            <section className="studio-panel" aria-labelledby="recent-title">
+              <h2 id="recent-title">Recent games</h2>
+              <GameList games={others} />
+            </section>
+          )}
+        </div>
       )}
     </Page>
   );
@@ -160,8 +175,8 @@ export function GameList({ games }: { games: GameRecord[] }) {
                       ? `Solved in ${g.turns} ${g.turns === 1 ? "move" : "moves"} · ${g.answer}`
                       : `Not finished · ${g.answer}`
                     : g.game === "polite"
-                  ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} said in a good way`
-                  : `${g.won ? "Guessed" : "It was"} ${g.answer} · ${g.turns} ${g.game === "secret" ? (g.turns === 1 ? "question" : "questions") : g.turns === 1 ? "guess" : "guesses"}`}
+                      ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} said in a good way`
+                      : `${g.won ? "Guessed" : "It was"} ${g.answer} · ${g.turns} ${g.game === "secret" ? (g.turns === 1 ? "question" : "questions") : g.turns === 1 ? "guess" : "guesses"}`}
             </span>
             {g.talked.length > 0 && (
               <details className="talked-details">
@@ -279,7 +294,10 @@ function TalkGame({ game }: { game: GameKind }) {
   // Tara's words, then the family member's line for the moment to answer now.
   const linesOf = (next: GameState): Turn[] =>
     next.moment && !next.done
-      ? [{ role: "assistant", content: next.say }, { role: "assistant", content: next.moment.line, who: next.moment.who }]
+      ? [
+          { role: "assistant", content: next.say },
+          { role: "assistant", content: next.moment.line, who: next.moment.who },
+        ]
       : [{ role: "assistant", content: next.say }];
   // Says them, each in its own voice, then the mic opens, unless they were stopped or the game is
   // over. `once` is for Tara's replies, which don't come up again.
@@ -378,189 +396,207 @@ function TalkGame({ game }: { game: GameKind }) {
 
   const left = g ? g.maxTurns - g.turn : 0;
   return (
-    <Page>
-      <BackLink to="/studio/games" label="AI Games" />
-      <header className="talk-head">
-        <span className="tutor-face" aria-hidden>
-          {info.emoji}
-        </span>
-        <div>
-          <h1>{info.name}</h1>
-          <p className="muted">{info.how}</p>
-        </div>
-        <div className="talk-tools">
-          <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
-            {voice ? "🔊 Voice on" : "🔇 Voice off"}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => (polite ? choose() : void start())} disabled={busy}>
-            New game
-          </button>
-        </div>
-      </header>
+    <Page full>
+      <StudioHead
+        back={{ to: "/studio/games", label: "AI Games" }}
+        pic={gameLook(game).pic}
+        tone={gameLook(game).tone}
+        title={info.name}
+        about={info.how}
+      >
+        <button type="button" className="btn btn-soft btn-sm" onClick={() => setVoice((v) => !v)} aria-pressed={voice}>
+          {voice ? "🔊 Voice on" : "🔇 Voice off"}
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => (polite ? choose() : void start())} disabled={busy}>
+          New game
+        </button>
+      </StudioHead>
 
-      {g && (
-        <section className="card game-board" aria-live="polite">
-          <div className="game-board-top">
-            {g.category && <span className="tag">It's {g.category}</span>}
-            {g.hint && <span className="tag warn">💡 {g.hint}</span>}
-            <span className="small muted">
-              {g.done ? "Game over" : g.game === "secret" ? `${left} ${left === 1 ? "question" : "questions"} left` : `${g.talked.filter((t) => t.good).length} good so far`}
-            </span>
-          </div>
-          <Bar value={g.turn / g.maxTurns} tone="sun" label={`${g.turn} of ${g.maxTurns}`} />
-          {g.moment && (
-            <div className="moment">
-              <span className="moment-face" aria-hidden>
-                {g.moment.emoji}
-              </span>
-              <div>
-                <p className="eyebrow">
-                  Talking to {g.moment.name} · {g.turn + 1} of {g.maxTurns}
-                </p>
-                <p className="moment-text">{g.moment.text}</p>
-                <p className="small muted">What do you say?</p>
+      <div className="studio-play">
+        <div className="studio-play-main">
+          {polite && !who ? (
+            <section className="card family-pick">
+              <h2>Who do you want to talk to?</h2>
+              <div className="family-grid">
+                {FAMILY.map((f) => (
+                  <button key={f.who} type="button" className={`family-btn family-${f.who}`} onClick={() => pick(f.who)}>
+                    <span className="family-emoji" aria-hidden>
+                      {f.emoji}
+                    </span>
+                    {f.name}
+                  </button>
+                ))}
               </div>
-            </div>
+            </section>
+          ) : (
+            <section className="card talk-card">
+              {!g && !error && <Spinner label="Tara is getting the game ready…" />}
+              <div className="chat talk-chat">
+                {turns.map((t, i) => {
+                  const family = FAMILY.find((f) => f.who === t.who);
+                  return (
+                    <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
+                      <span className={t.role === "user" ? "who" : family ? "who who-family" : "who who-tara"} aria-hidden>
+                        {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : family ? family.emoji : <Tara size={52} />}
+                      </span>
+                      <p className={t.role === "user" ? "chat-bubble me" : family ? "chat-bubble family" : "chat-bubble"}>
+                        {t.role === "assistant" && <span className="bubble-name">{family ? family.name : "Teacher Tara"}</span>}
+                        {t.content}
+                        {t.role === "assistant" && (
+                          <button
+                            type="button"
+                            className="replay"
+                            onClick={() => void speakAll([{ text: t.content, who: t.who, once: !t.who }])}
+                            aria-label="Hear it again"
+                          >
+                            🔊
+                          </button>
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
+                {busy && g && (
+                  <div className="bubble-row">
+                    <span className="who who-tara" aria-hidden>
+                      <Tara size={52} />
+                    </span>
+                    <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
+                      <span />
+                      <span />
+                      <span />
+                    </p>
+                  </div>
+                )}
+                <div ref={bottom} />
+              </div>
+
+              {error && (
+                <p className="feedback bad">
+                  {error}{" "}
+                  {!g && (
+                    <button type="button" className="link-btn" onClick={() => void start()}>
+                      Try again
+                    </button>
+                  )}
+                </p>
+              )}
+
+              {g && !g.done && (
+                <>
+                  <MicButton
+                    onResult={(text) => void play(text)}
+                    disabled={busy}
+                    maxSeconds={20}
+                    quietMs={2200}
+                    label={polite && g.moment ? `Tap and talk to ${g.moment.name}` : "Tap and talk to Tara"}
+                    allowTyping={false}
+                    listen={listen}
+                    hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
+                  />
+                  <form className="talk-type" onSubmit={submit}>
+                    <input
+                      value={typed}
+                      onChange={(e) => setTyped(e.target.value)}
+                      placeholder={`Or type, like “${info.idea}”`}
+                      aria-label="Type your answer"
+                      maxLength={300}
+                    />
+                    <button className="btn btn-primary" disabled={busy || !typed.trim()}>
+                      Send
+                    </button>
+                  </form>
+                  <p className="game-giveup">
+                    <button type="button" className="link-btn small" onClick={() => void play("", true)} disabled={busy}>
+                      {game === "polite" ? "Stop for now" : "I give up, tell me!"}
+                    </button>
+                  </p>
+                </>
+              )}
+            </section>
           )}
-        </section>
-      )}
-
-      {g?.done && (
-        <section className={g.won ? "card game-end won" : "card game-end"}>
-          {g.won && <Confetti />}
-          <span className="game-end-emoji" aria-hidden>
-            {g.won ? "🏆" : "🙂"}
-          </span>
-          <div>
-            <h2>
-              {g.game === "polite"
-                  ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} good ways to talk`
-                  : g.won
-                    ? "You got it!"
-                    : "Good try!"}
-            </h2>
-            <p className="muted">
-              {g.game === "polite"
-                  ? g.won
-                    ? "Lovely manners! Please, thank you and sorry are magic words."
-                    : "Practise again. Try please, thank you, sorry and excuse me."
-                  : g.won
-                  ? `It was ${g.answer}. You won in ${g.turn} ${g.turn === 1 ? "try" : "tries"}!`
-                  : `It was ${g.answer}. Play again and you'll get the next one!`}
-            </p>
-          </div>
-          <div className="row-tools">
-            <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={busy}>
-              Play again
-            </button>
-            {polite && (
-              <button type="button" className="btn btn-soft" onClick={choose} disabled={busy}>
-                Talk to someone else
-              </button>
-            )}
-            <Link to="/studio/games" className="btn btn-ghost">
-              Other games
-            </Link>
-          </div>
-        </section>
-      )}
-      {g && g.talked.length > 0 && (
-        <section className="card">
-          <h2>{g.done ? "How you talked" : "So far"}</h2>
-          <TalkedList talked={[...g.talked].reverse()} />
-        </section>
-      )}
-
-      {polite && !who ? (
-        <section className="card family-pick">
-          <h2>Who do you want to talk to?</h2>
-          <div className="family-grid">
-            {FAMILY.map((f) => (
-              <button key={f.who} type="button" className={`family-btn family-${f.who}`} onClick={() => pick(f.who)}>
-                <span className="family-emoji" aria-hidden>
-                  {f.emoji}
-                </span>
-                {f.name}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <section className="card talk-card">
-          {!g && !error && <Spinner label="Tara is getting the game ready…" />}
-          <div className="chat talk-chat">
-            {turns.map((t, i) => {
-              const family = FAMILY.find((f) => f.who === t.who);
-              return (
-                <div key={i} className={t.role === "user" ? "bubble-row me" : "bubble-row"}>
-                  <span className={t.role === "user" ? "who" : family ? "who who-family" : "who who-tara"} aria-hidden>
-                    {t.role === "user" ? <Avatar value={user.avatar} size="sm" /> : family ? family.emoji : <Tara size={52} />}
+        </div>
+        {g && (
+          <aside className="studio-play-side">
+            {g && (
+              <section className="card game-board" aria-live="polite">
+                <div className="game-board-top">
+                  {g.category && <span className="tag">It's {g.category}</span>}
+                  {g.hint && <span className="tag warn">💡 {g.hint}</span>}
+                  <span className="small muted">
+                    {g.done
+                      ? "Game over"
+                      : g.game === "secret"
+                        ? `${left} ${left === 1 ? "question" : "questions"} left`
+                        : `${g.talked.filter((t) => t.good).length} good so far`}
                   </span>
-                  <p className={t.role === "user" ? "chat-bubble me" : family ? "chat-bubble family" : "chat-bubble"}>
-                    {t.role === "assistant" && <span className="bubble-name">{family ? family.name : "Teacher Tara"}</span>}
-                    {t.content}
-                    {t.role === "assistant" && (
-                      <button type="button" className="replay" onClick={() => void speakAll([{ text: t.content, who: t.who, once: !t.who }])} aria-label="Hear it again">
-                        🔊
-                      </button>
-                    )}
+                </div>
+                <Bar value={g.turn / g.maxTurns} tone="sun" label={`${g.turn} of ${g.maxTurns}`} />
+                {g.moment && (
+                  <div className="moment">
+                    <span className="moment-face" aria-hidden>
+                      {g.moment.emoji}
+                    </span>
+                    <div>
+                      <p className="eyebrow">
+                        Talking to {g.moment.name} · {g.turn + 1} of {g.maxTurns}
+                      </p>
+                      <p className="moment-text">{g.moment.text}</p>
+                      <p className="small muted">What do you say?</p>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {g?.done && (
+              <section className={g.won ? "card game-end won" : "card game-end"}>
+                {g.won && <Confetti />}
+                <span className="game-end-emoji" aria-hidden>
+                  {g.won ? "🏆" : "🙂"}
+                </span>
+                <div>
+                  <h2>
+                    {g.game === "polite"
+                      ? `${g.talked.filter((t) => t.good).length} of ${g.talked.length} good ways to talk`
+                      : g.won
+                        ? "You got it!"
+                        : "Good try!"}
+                  </h2>
+                  <p className="muted">
+                    {g.game === "polite"
+                      ? g.won
+                        ? "Lovely manners! Please, thank you and sorry are magic words."
+                        : "Practise again. Try please, thank you, sorry and excuse me."
+                      : g.won
+                        ? `It was ${g.answer}. You won in ${g.turn} ${g.turn === 1 ? "try" : "tries"}!`
+                        : `It was ${g.answer}. Play again and you'll get the next one!`}
                   </p>
                 </div>
-              );
-            })}
-            {busy && g && (
-              <div className="bubble-row">
-                <span className="who who-tara" aria-hidden>
-                  <Tara size={52} />
-                </span>
-                <p className="chat-bubble typing-dots" aria-label="Tara is thinking">
-                  <span />
-                  <span />
-                  <span />
-                </p>
-              </div>
+                <div className="row-tools">
+                  <button type="button" className="btn btn-primary" onClick={() => void start()} disabled={busy}>
+                    Play again
+                  </button>
+                  {polite && (
+                    <button type="button" className="btn btn-soft" onClick={choose} disabled={busy}>
+                      Talk to someone else
+                    </button>
+                  )}
+                  <Link to="/studio/games" className="btn btn-ghost">
+                    Other games
+                  </Link>
+                </div>
+              </section>
             )}
-            <div ref={bottom} />
-          </div>
-
-          {error && (
-            <p className="feedback bad">
-              {error}{" "}
-              {!g && (
-                <button type="button" className="link-btn" onClick={() => void start()}>
-                  Try again
-                </button>
-              )}
-            </p>
-          )}
-
-          {g && !g.done && (
-            <>
-              <MicButton
-                onResult={(text) => void play(text)}
-                disabled={busy}
-                maxSeconds={20}
-                quietMs={2200}
-                label={polite && g.moment ? `Tap and talk to ${g.moment.name}` : "Tap and talk to Tara"}
-                allowTyping={false}
-                listen={listen}
-                hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
-              />
-              <form className="talk-type" onSubmit={submit}>
-                <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
-                <button className="btn btn-primary" disabled={busy || !typed.trim()}>
-                  Send
-                </button>
-              </form>
-              <p className="game-giveup">
-                <button type="button" className="link-btn small" onClick={() => void play("", true)} disabled={busy}>
-                  {game === "polite" ? "Stop for now" : "I give up, tell me!"}
-                </button>
-              </p>
-            </>
-          )}
-        </section>
-      )}
+            {g && g.talked.length > 0 && (
+              <section className="card game-talked">
+                <h2>{g.done ? "How you talked" : "So far"}</h2>
+                <TalkedList talked={[...g.talked].reverse()} />
+              </section>
+            )}
+          </aside>
+        )}
+      </div>
     </Page>
   );
 }

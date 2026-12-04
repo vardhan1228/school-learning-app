@@ -3,20 +3,24 @@
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 import { api } from "../../api";
+import type { Pic } from "../../pictures";
 import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
-import { BackLink, Page, Stars } from "../ui";
+import { Page, Stars } from "../ui";
+import { StudioHead, StudioTile } from "./StudioHead";
 
-const LEVELS = {
+const LEVELS: Record<"words" | "short" | "long", { pic: Pic; tone: string; name: string; about: string; items: string[] }> = {
   words: {
-    emoji: "🐣",
+    pic: "hatch",
+    tone: "green",
     name: "Words",
     about: "Short school words",
     items: ["read write play", "sing draw eat", "book pen bag", "class friend teacher", "learn run jump", "desk chair board", "red blue green", "cat dog bird"],
   },
   short: {
-    emoji: "🐥",
+    pic: "chick",
+    tone: "yellow",
     name: "Short sentences",
     about: "Little sentences with a full stop",
     items: [
@@ -33,7 +37,8 @@ const LEVELS = {
     ],
   },
   long: {
-    emoji: "🦅",
+    pic: "eagle",
+    tone: "purple",
     name: "Long sentences",
     about: "Commas, capitals and questions",
     items: [
@@ -63,7 +68,7 @@ for (const row of ROWS)
   });
 const SHIFTED: Record<string, string> = { "?": "/", "!": "1" };
 
-const keyFor = (ch: string) => (ch === " " ? " " : SHIFTED[ch] ?? ch.toLowerCase());
+const keyFor = (ch: string) => (ch === " " ? " " : (SHIFTED[ch] ?? ch.toLowerCase()));
 function fingerFor(ch: string): string {
   if (ch === " ") return "either thumb";
   const col = KEY_COLUMNS[keyFor(ch)];
@@ -100,28 +105,35 @@ export function TypingScreen() {
 
   if (!level) {
     return (
-      <Page>
-        <BackLink to="/studio" label="AI Studio" />
-        <h1>⌨️ Sentence Typing</h1>
-        <p className="lead">Pick a level. You'll type {ROUND} of them.</p>
-        <div className="mode-toggle" role="group" aria-label="How to see the sentence">
-          <button type="button" className={listen ? "chip" : "chip lit"} aria-pressed={!listen} onClick={() => setListen(false)}>
-            👀 Look and type
-          </button>
-          <button type="button" className={listen ? "chip lit" : "chip"} aria-pressed={listen} onClick={() => setListen(true)}>
-            👂 Listen and type
-          </button>
-        </div>
-        <section className="tool-grid">
-          {(Object.keys(LEVELS) as Level[]).map((l) => (
-            <button key={l} type="button" className="tool-card card level-card" onClick={() => start(l)}>
-              <span className="tool-emoji" aria-hidden>
-                {LEVELS[l].emoji}
-              </span>
-              <h2>{LEVELS[l].name}</h2>
-              <p className="muted">{LEVELS[l].about}</p>
-              <span className="tool-stat">“{LEVELS[l].items[0]}”</span>
+      <Page full>
+        <StudioHead
+          back={{ to: "/studio", label: "AI Studio" }}
+          pic="typing"
+          tone="orange"
+          title="Sentence Typing"
+          about={`Pick a level. You'll type ${ROUND} of them.`}
+        >
+          <div className="mode-toggle" role="group" aria-label="How to see the sentence">
+            <button type="button" className={listen ? "chip" : "chip lit"} aria-pressed={!listen} onClick={() => setListen(false)}>
+              👀 Look and type
             </button>
+            <button type="button" className={listen ? "chip lit" : "chip"} aria-pressed={listen} onClick={() => setListen(true)}>
+              👂 Listen and type
+            </button>
+          </div>
+        </StudioHead>
+        <section className="studio-tiles levels" aria-label="Levels">
+          {(Object.keys(LEVELS) as Level[]).map((l, i) => (
+            <StudioTile
+              key={l}
+              onClick={() => start(l)}
+              pic={LEVELS[l].pic}
+              tone={LEVELS[l].tone}
+              name={LEVELS[l].name}
+              about={LEVELS[l].about}
+              stat={`“${LEVELS[l].items[0]}”`}
+              delay={80 + i * 60}
+            />
           ))}
         </section>
       </Page>
@@ -133,52 +145,87 @@ export function TypingScreen() {
     const wpm = Math.round(results.reduce((s, r) => s + r.wpm, 0) / results.length);
     const accuracy = Math.round(results.reduce((s, r) => s + r.accuracy, 0) / results.length);
     return (
-      <Page>
-        <BackLink to="/studio" label="AI Studio" />
-        <section className="card result-card">
-          <p className="emoji-xxl" aria-hidden>
-            {accuracy >= 95 ? "🏆" : accuracy >= 85 ? "🎉" : "👍"}
-          </p>
-          <h1>All done!</h1>
-          <Stars count={starsForTyping(accuracy)} size="lg" />
-          <p className="lead">
-            <strong>{wpm}</strong> words a minute · <strong>{accuracy}%</strong> right
-          </p>
-          <ul className="typing-log">
-            {results.map((r, i) => (
-              <li key={i}>
-                <span className="typing-log-text">{r.text}</span>
-                <span className="small muted nowrap">
-                  {r.wpm} wpm · {r.accuracy}%
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="result-actions">
-            <button className="btn btn-primary btn-lg" onClick={() => start(level)}>
-              Play again
-            </button>
-            <button className="btn btn-soft btn-lg" onClick={() => setLevel(null)}>
-              Change level
-            </button>
-          </div>
-        </section>
+      <Page full>
+        <StudioHead
+          back={{ onClick: () => setLevel(null), label: "Levels" }}
+          pic={LEVELS[level].pic}
+          tone={LEVELS[level].tone}
+          title={LEVELS[level].name}
+          about="All done! Here's how you did."
+        />
+        <div className="studio-stage">
+          <section className="card result-card">
+            <p className="emoji-xxl" aria-hidden>
+              {accuracy >= 95 ? "🏆" : accuracy >= 85 ? "🎉" : "👍"}
+            </p>
+            <h1>All done!</h1>
+            <Stars count={starsForTyping(accuracy)} size="lg" />
+            <p className="lead">
+              <strong>{wpm}</strong> words a minute · <strong>{accuracy}%</strong> right
+            </p>
+            <ul className="typing-log">
+              {results.map((r, i) => (
+                <li key={i}>
+                  <span className="typing-log-text">{r.text}</span>
+                  <span className="small muted nowrap">
+                    {r.wpm} wpm · {r.accuracy}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="result-actions">
+              <button className="btn btn-primary btn-lg" onClick={() => start(level)}>
+                Play again
+              </button>
+              <button className="btn btn-soft btn-lg" onClick={() => setLevel(null)}>
+                Change level
+              </button>
+            </div>
+          </section>
+        </div>
       </Page>
     );
   }
 
   return (
-    <Page>
-      <button type="button" className="back-link link-btn" onClick={() => setLevel(null)}>
-        ← Levels
-      </button>
-      <h1>
-        {LEVELS[level].emoji} {LEVELS[level].name}
-      </h1>
-      <p className="muted">
-        {index + 1} of {round.length} · {listen ? "Listen, then type what you hear." : "Type the words you see."}
-      </p>
-      <TypeOne key={`${round.join("|")}#${index}`} text={round[index]} listen={listen} onDone={(r) => setResults((rs) => [...rs, r])} />
+    <Page full>
+      <StudioHead
+        back={{ onClick: () => setLevel(null), label: "Levels" }}
+        pic={LEVELS[level].pic}
+        tone={LEVELS[level].tone}
+        title={LEVELS[level].name}
+        about={`${index + 1} of ${round.length} · ${listen ? "Listen, then type what you hear." : "Type the words you see."}`}
+      />
+      <div className="studio-split">
+        <TypeOne key={`${round.join("|")}#${index}`} text={round[index]} listen={listen} onDone={(r) => setResults((rs) => [...rs, r])} />
+        <aside className="studio-aside">
+          <section className="studio-panel">
+            <h2>
+              {listen ? "Sentence" : "Line"} {index + 1} of {round.length}
+            </h2>
+            <ol className="studio-steps" aria-hidden>
+              {round.map((_, i) => (
+                <li key={i} className={i < index ? "done" : i === index ? "now" : ""}>
+                  {i < index ? "✓" : i + 1}
+                </li>
+              ))}
+            </ol>
+            {results.length > 0 && (
+              <ul className="typing-log">
+                {results.map((r, i) => (
+                  <li key={i}>
+                    <span className="typing-log-text">{r.text}</span>
+                    <span className="small muted nowrap">
+                      {r.wpm} wpm · {r.accuracy}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="small muted">Each key's colour shows which finger presses it. The glowing key is the next one.</p>
+          </section>
+        </aside>
+      </div>
     </Page>
   );
 }
@@ -245,7 +292,10 @@ function TypeOne({ text, listen, onDone }: { text: string; listen: boolean; onDo
     };
     setResult(r);
     if (r.accuracy >= 85) sounds.right();
-    void api.saveTyping(r).then(() => r.accuracy >= 90 && bumpStudio("typed"), () => {});
+    void api.saveTyping(r).then(
+      () => r.accuracy >= 90 && bumpStudio("typed"),
+      () => {},
+    );
   };
 
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {

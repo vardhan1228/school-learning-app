@@ -8,7 +8,8 @@ import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import type { Drawing } from "../../types";
 import { Tara } from "../Tara";
-import { BackLink, Page } from "../ui";
+import { Page } from "../ui";
+import { StudioHead } from "./StudioHead";
 
 const IDEAS = [
   { word: "sun", emoji: "☀️" },
@@ -137,7 +138,8 @@ export function DrawScreen() {
     const r = c.getBoundingClientRect();
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent];
     const before = s.points.length;
-    for (const ev of events) s.points.push([Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]);
+    for (const ev of events)
+      s.points.push([Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]);
     // Draw just the new piece; a full repaint happens when the stroke ends.
     drawStroke(ctx, { ...s, points: s.points.slice(Math.max(0, before - 1)) }, c.width, c.height);
   };
@@ -185,21 +187,25 @@ export function DrawScreen() {
   };
 
   return (
-    <Page>
-      <BackLink to="/studio" label="AI Studio" />
-      <div className="draw-head">
-        <div>
-          <h1>🎨 Draw & Guess</h1>
-          <p className="muted">Draw with the mouse or your finger, then show Tara.</p>
-        </div>
-        <div className="draw-idea card-soft">
+    <Page full>
+      <StudioHead
+        back={{ to: "/studio", label: "AI Studio" }}
+        pic="draw"
+        tone="purple"
+        title="Draw & Guess"
+        about="Draw with the mouse or your finger, then show Tara. Can she guess it?"
+      />
+      <div className="studio-draw">
+        <div className="draw-idea studio-panel">
           {idea ? (
             <>
               <span className="label">Draw this</span>
               <span key={idea.word} className="idea-picture" aria-hidden>
                 {idea.emoji}
               </span>
-              <strong className="idea-word">a {idea.word}</strong>
+              <strong className="idea-word">
+                {/^[aeiou]/.test(idea.word) ? "an" : "a"} {idea.word}
+              </strong>
             </>
           ) : (
             <>
@@ -218,87 +224,99 @@ export function DrawScreen() {
             )}
           </div>
         </div>
-      </div>
-
-      <section className="card draw-card">
-        <div className="draw-tools" role="toolbar" aria-label="Drawing tools">
-          <div className="swatches" role="group" aria-label="Colours">
-            {COLORS.map((c) => (
+        <section className="card draw-card">
+          <div className="draw-tools" role="toolbar" aria-label="Drawing tools">
+            <div className="swatches" role="group" aria-label="Colours">
+              {COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={!erasing && c === color ? "swatch on" : "swatch"}
+                  style={{ background: c }}
+                  aria-label={`Colour ${c}`}
+                  aria-pressed={!erasing && c === color}
+                  onClick={() => {
+                    setColor(c);
+                    setErasing(false);
+                  }}
+                />
+              ))}
+            </div>
+            <div className="sizes" role="group" aria-label="Brush size">
+              {SIZES.map((s) => (
+                <button
+                  key={s.name}
+                  type="button"
+                  className={s.value === size ? "size-btn on" : "size-btn"}
+                  aria-label={s.name}
+                  aria-pressed={s.value === size}
+                  onClick={() => setSize(s.value)}
+                >
+                  <span style={{ width: 6 + s.value * 500, height: 6 + s.value * 500 }} />
+                </button>
+              ))}
+            </div>
+            <div className="row-tools">
               <button
-                key={c}
                 type="button"
-                className={!erasing && c === color ? "swatch on" : "swatch"}
-                style={{ background: c }}
-                aria-label={`Colour ${c}`}
-                aria-pressed={!erasing && c === color}
-                onClick={() => {
-                  setColor(c);
-                  setErasing(false);
-                }}
-              />
-            ))}
-          </div>
-          <div className="sizes" role="group" aria-label="Brush size">
-            {SIZES.map((s) => (
-              <button key={s.name} type="button" className={s.value === size ? "size-btn on" : "size-btn"} aria-label={s.name} aria-pressed={s.value === size} onClick={() => setSize(s.value)}>
-                <span style={{ width: 6 + s.value * 500, height: 6 + s.value * 500 }} />
+                className={erasing ? "btn btn-soft btn-sm on" : "btn btn-ghost btn-sm"}
+                aria-pressed={erasing}
+                onClick={() => setErasing((v) => !v)}
+              >
+                🧽 Eraser
               </button>
-            ))}
-          </div>
-          <div className="row-tools">
-            <button type="button" className={erasing ? "btn btn-soft btn-sm on" : "btn btn-ghost btn-sm"} aria-pressed={erasing} onClick={() => setErasing((v) => !v)}>
-              🧽 Eraser
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStrokes((s) => s.slice(0, -1))} disabled={!strokes.length}>
-              ↩️ Undo
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={clear} disabled={!strokes.length}>
-              🗑️ Clear
-            </button>
-          </div>
-        </div>
-
-        <canvas
-          ref={canvas}
-          className={erasing ? "draw-canvas erasing" : "draw-canvas"}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          aria-label="Drawing paper"
-          role="img"
-        />
-
-        {error && <p className="feedback bad">{error}</p>}
-        {result && (
-          <div className={result.matched ? "draw-result good" : "draw-result"} aria-live="polite">
-            <span className="tutor-face" aria-hidden>
-              <Tara size={64} />
-            </span>
-            <div>
-              <strong>{result.guess ? verdict(result) : "I saved your picture!"}</strong>
-              {result.comment && <p>{result.comment}</p>}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStrokes((s) => s.slice(0, -1))} disabled={!strokes.length}>
+                ↩️ Undo
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={clear} disabled={!strokes.length}>
+                🗑️ Clear
+              </button>
             </div>
           </div>
-        )}
 
-        <div className="row-center">
-          {result ? (
-            <>
-              <button className="btn btn-primary btn-lg" onClick={() => newIdea(!idea)}>
-                Draw another ✏️
-              </button>
-              <button className="btn btn-soft btn-lg" onClick={() => setResult(null)}>
-                Keep drawing
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-primary btn-lg" onClick={() => void show()} disabled={!strokes.length || busy}>
-              {busy ? "Tara is looking…" : "Show Tara 👀"}
-            </button>
+          <canvas
+            ref={canvas}
+            className={erasing ? "draw-canvas erasing" : "draw-canvas"}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            aria-label="Drawing paper"
+            role="img"
+          />
+        </section>
+        <div className="draw-act">
+          {error && <p className="feedback bad">{error}</p>}
+          {result && (
+            <div className={result.matched ? "draw-result good" : "draw-result"} aria-live="polite">
+              <span className="tutor-face" aria-hidden>
+                <Tara size={64} />
+              </span>
+              <div>
+                <strong>{result.guess ? verdict(result) : "I saved your picture!"}</strong>
+                {result.comment && <p>{result.comment}</p>}
+              </div>
+            </div>
           )}
+
+          <div className="row-center">
+            {result ? (
+              <>
+                <button className="btn btn-primary btn-lg" onClick={() => newIdea(!idea)}>
+                  Draw another ✏️
+                </button>
+                <button className="btn btn-soft btn-lg" onClick={() => setResult(null)}>
+                  Keep drawing
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-primary btn-lg" onClick={() => void show()} disabled={!strokes.length || busy}>
+                {busy ? "Tara is looking…" : "Show Tara 👀"}
+              </button>
+            )}
+          </div>
         </div>
-      </section>
+      </div>
     </Page>
   );
 }
