@@ -1,6 +1,7 @@
 // Talk with Tara: a free chat. The child speaks (or types), Tara answers out loud. With her voice
 // on, it runs hands-free: Tara says hello by herself, and each time she finishes talking the mic
-// opens for the child's answer and closes when they go quiet.
+// opens for the child's answer and closes when they go quiet. Her reply appears as she starts to
+// say it, not before (the user asked for the words and the voice together, 2026-12-04).
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../../api";
@@ -33,6 +34,8 @@ export function TalkScreen() {
   const [typed, setTyped] = useState("");
   const [listen, setListen] = useState(0);
   const bottom = useRef<HTMLDivElement>(null);
+  // Longest a reply waits for her voice before it shows anyway.
+  const VOICE_WAIT_MS = 8000;
 
   // Tara says it, then the mic opens (unless she was stopped: the child tapped, or left). It opens
   // even if her voice couldn't play, so the chat never gets stuck.
@@ -52,6 +55,26 @@ export function TalkScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Shows a reply when Tara starts saying it (or straight away with her voice off, or if it's
+  // slow to come), then the mic opens once she has said it.
+  const answer = (reply: string) =>
+    new Promise<void>((shown) => {
+      let out = false;
+      const show = () => {
+        if (out) return;
+        out = true;
+        clearTimeout(late);
+        setTurns((t) => [...t, { role: "assistant", content: reply }]);
+        shown();
+      };
+      const late = setTimeout(show, VOICE_WAIT_MS);
+      if (!voice) return show();
+      void speakAll([{ text: reply, once: true, onStart: show }]).then((turn) => {
+        show();
+        if (turn) setListen((n) => n + 1);
+      });
+    });
+
   const send = async (message: string, typed = false) => {
     const text = message.trim();
     if (!text || busy) return;
@@ -62,9 +85,8 @@ export function TalkScreen() {
     setBusy(true);
     try {
       const { reply } = await api.talk(text, history, typed);
-      setTurns((t) => [...t, { role: "assistant", content: reply }]);
       bumpStudio("talks");
-      say(reply, true);
+      await answer(reply);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Tara didn't catch that. Try again!");
       setTurns(history);
@@ -152,7 +174,16 @@ export function TalkScreen() {
 
         {error && <p className="feedback bad">{error}</p>}
 
-        <MicButton onResult={(text) => void send(text)} disabled={busy} maxSeconds={15} quietMs={1600} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
+        <MicButton
+          onResult={(text) => void send(text)}
+          disabled={busy}
+          maxSeconds={20}
+          quietMs={2200}
+          label="Tap and talk to Tara"
+          allowTyping={false}
+          listen={listen}
+          hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
+        />
         <form className="talk-type" onSubmit={submit}>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a message…" aria-label="Type a message to Tara" maxLength={600} />
           <button className="btn btn-primary" disabled={busy || !typed.trim()}>

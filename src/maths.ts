@@ -2,6 +2,7 @@
 // division in Class 4, and the words for Word Rain. Every topic makes a fresh question each time,
 // with the words Tara says and a few answers to choose from. The grade comes from the child's
 // class and is never shown; the games are just "AI games" with Tara.
+import { LISTEN_GAMES, LISTEN_TOPIC } from "./listening";
 
 export const GRADES = ["LKG", "UKG", "1", "2", "3", "4"] as const;
 export type Grade = (typeof GRADES)[number];
@@ -24,7 +25,7 @@ export const MATHS_GAMES: { id: MathsGame; name: string; emoji: string; about: s
 ];
 // The typing game, which plays like the maths games and is saved with them.
 export const TYPING_GAME = { id: "rain", name: "Word Rain", emoji: "🌧️", about: "Words fall from the sky. Type each one before it lands!" } as const;
-export const ALL_GAMES: { id: string; name: string; emoji: string; about: string }[] = [...MATHS_GAMES, TYPING_GAME];
+export const ALL_GAMES: { id: string; name: string; emoji: string; about: string }[] = [...MATHS_GAMES, TYPING_GAME, ...LISTEN_GAMES];
 export const ROUND = 10;
 export const CLOCK_SECONDS = 60;
 // How long Tara's car takes to finish the race, by grade (bigger sums take longer to work out).
@@ -178,7 +179,7 @@ export const TOPICS: Record<Grade, Topic[]> = {
 export const MIXED = { id: "mixed", name: "Mixed", emoji: "🎲", about: "A bit of everything" };
 export const topicFor = (grade: Grade, id: string) => (id === MIXED.id ? { ...MIXED, make: () => pick(TOPICS[grade]).make() } : TOPICS[grade].find((t) => t.id === id));
 export const topicName = (grade: string, id: string) =>
-  id === MIXED.id ? MIXED.name : id === "words" ? "Typing" : (TOPICS[grade as Grade]?.find((t) => t.id === id)?.name ?? id);
+  id === MIXED.id ? MIXED.name : id === "words" ? "Typing" : id === LISTEN_TOPIC ? "Listening" : (TOPICS[grade as Grade]?.find((t) => t.id === id)?.name ?? id);
 
 // A question with answers to choose from: the right one and near misses (one or two off, or ten
 // off for big numbers), never below zero.
@@ -223,5 +224,10 @@ export const RAIN_WORDS: Record<Grade, string[]> = {
   "3": ["school", "garden", "rabbit", "yellow", "window", "friend", "monkey", "orange", "rocket", "butter", "family", "flower", "basket", "doctor", "summer", "jacket", "parrot", "purple", "ladder", "bottle"],
   "4": ["elephant", "birthday", "umbrella", "mountain", "kangaroo", "sandwich", "computer", "notebook", "princess", "dinosaur", "football", "sunshine", "treasure", "airplane", "butterfly", "hospital", "chocolate", "festival", "triangle", "together"],
 };
-// Seconds for a word to fall at the start; it gets faster as the round goes on.
-export const RAIN_FALL: Record<Grade, number> = { LKG: 11, UKG: 11, "1": 10.5, "2": 10, "3": 9.5, "4": 9.5 };
+// Seconds for a word to fall at the start; it gets a little faster as the round goes on (slowed
+// down when the user found the words falling too fast, 2026-12-04).
+export const RAIN_FALL: Record<Grade, number> = { LKG: 17, UKG: 17, "1": 16, "2": 15, "3": 14.5, "4": 14 };
+// How much faster the last words fall than the first (0.8: a fifth faster), and how many
+// milliseconds between new words at the start.
+export const RAIN_FASTEST = 0.8;
+export const RAIN_GAP: Record<Grade, number> = { LKG: 4800, UKG: 4800, "1": 4400, "2": 4200, "3": 4000, "4": 4000 };

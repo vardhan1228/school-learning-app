@@ -1,9 +1,11 @@
-// Listen and repeat: Tara says a line, the child says it back, and sees which words landed.
+// Listen and repeat: Tara says a line, the child says it back, and sees which words landed. Tara
+// praises a good try, or says the missed words and the line again, then listens for another go.
 import { useEffect, useState } from "react";
 
 import { average, similarity, starsFor, wordMarks } from "../../score";
 import { sounds } from "../../sounds";
 import { speak } from "../../speech";
+import { useApp } from "../../state";
 import type { Activity, Finish } from "../../types";
 import { MicButton, SpeakButton } from "../MicButton";
 import { Stars } from "../ui";
@@ -26,6 +28,8 @@ export function Repeat({ activity, onFinish }: { activity: Activity<"repeat">; o
   const [best, setBest] = useState<number[]>(() => lines.map(() => 0));
   const [said, setSaid] = useState<string[]>(() => lines.map(() => ""));
   const line = lines[index];
+  const [listen, setListen] = useState(0);
+  const first = useApp().user.name.split(" ")[0];
 
   useEffect(() => {
     void speak(line.text);
@@ -36,6 +40,14 @@ export function Repeat({ activity, onFinish }: { activity: Activity<"repeat">; o
     if (score >= 70) sounds.right();
     setSaid((s) => s.map((v, i) => (i === index ? text : v)));
     setBest((b) => b.map((v, i) => (i === index ? Math.max(v, score) : v)));
+    if (score >= 90) return void speak(`Perfect, ${first}!`);
+    if (score >= 70) return void speak(`Great job, ${first}!`);
+    const missed = wordMarks(line.text, text)
+      .filter((m) => !m.heard)
+      .map((m) => m.word.replace(/[^\p{L}\p{N}']/gu, ""))
+      .filter(Boolean);
+    const tip = missed.length ? `You missed ${missed.length === 1 ? "the word" : "the words"} ${missed.slice(0, 3).join(", ")}. ` : "";
+    void speak(`Good try, ${first}! ${tip}Listen: ${line.text} Now you say it!`).then((all) => all && setListen((n) => n + 1));
   };
 
   const last = index === lines.length - 1;
@@ -63,7 +75,7 @@ export function Repeat({ activity, onFinish }: { activity: Activity<"repeat">; o
           <SpeakButton onClick={() => void speak(line.text)} />
           <SpeakButton slow label="Slow" onClick={() => void speak(line.text, { slow: true })} />
         </div>
-        <MicButton key={index} onResult={onSaid} maxSeconds={12} label="Now you say it!" />
+        <MicButton key={index} onResult={onSaid} maxSeconds={12} label="Now you say it!" listen={listen} hint={line.text} />
         {said[index] && (
           <div className="result">
             <Marks target={line.text} said={said[index]} />

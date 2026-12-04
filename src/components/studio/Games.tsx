@@ -106,11 +106,11 @@ export function GamesHome() {
         </span>
         <span className="maths-banner-text">
           <span className="ai-tag">✨ AI games</span>
-          <strong>Maths & Typing Games</strong>
-          <span className="muted small">Balloon Pop, Beat the Clock, Maths Race and Word Rain</span>
+          <strong>Listening, Maths & Typing Games</strong>
+          <span className="muted small">Hear & Tap, Rhyme Time, Follow Tara, Balloon Pop, Maths Race, Word Rain and more</span>
         </span>
         <span className="maths-banner-icons" aria-hidden>
-          🎈⏱️🏎️🌧️
+          👂🎵🎈🌧️
         </span>
       </Link>
 
@@ -325,6 +325,27 @@ function TalkGame({ game }: { game: GameKind }) {
     // A new game only when the page opens or the child asks for one.
   }, [game]);
 
+  // Shows the new lines as the first one starts being said (or straight away with the voice off,
+  // or if it's slow to come), then the mic opens once they've all been said.
+  const reveal = (next: GameState) =>
+    new Promise<void>((shown) => {
+      let out = false;
+      const show = () => {
+        if (out) return;
+        out = true;
+        clearTimeout(late);
+        setTurns((t) => [...t, ...linesOf(next)]);
+        shown();
+      };
+      const late = setTimeout(show, 8000);
+      if (!voiceRef.current) return show();
+      const lines: Line[] = linesOf(next).map((t, i) => ({ text: t.content, who: t.who, once: !t.who, onStart: i === 0 ? show : undefined }));
+      void speakAll(lines).then((turn) => {
+        show();
+        if (turn && !next.done) setListen((n) => n + 1);
+      });
+    });
+
   const play = async (message: string, giveUp = false) => {
     const text = message.trim();
     if (!g || g.done || busy || (!text && !giveUp)) return;
@@ -335,9 +356,8 @@ function TalkGame({ game }: { game: GameKind }) {
     setBusy(true);
     try {
       const next = await api.playGame(g.id, { message: text, giveUp });
+      await reveal(next);
       setG(next);
-      setTurns((t) => [...t, ...linesOf(next)]);
-      say(next, true);
       if (next.won) {
         bumpStudio("games");
         sounds.finish();
@@ -516,7 +536,16 @@ function TalkGame({ game }: { game: GameKind }) {
 
           {g && !g.done && (
             <>
-              <MicButton onResult={(text) => void play(text)} disabled={busy} maxSeconds={15} quietMs={1600} label="Tap and talk to Tara" allowTyping={false} listen={listen} />
+              <MicButton
+                onResult={(text) => void play(text)}
+                disabled={busy}
+                maxSeconds={20}
+                quietMs={2200}
+                label={polite && g.moment ? `Tap and talk to ${g.moment.name}` : "Tap and talk to Tara"}
+                allowTyping={false}
+                listen={listen}
+                hint={[...turns].reverse().find((t) => t.role === "assistant")?.content}
+              />
               <form className="talk-type" onSubmit={submit}>
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={`Or type, like “${info.idea}”`} aria-label="Type your answer" maxLength={300} />
                 <button className="btn btn-primary" disabled={busy || !typed.trim()}>

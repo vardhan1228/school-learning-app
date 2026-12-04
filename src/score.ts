@@ -42,6 +42,42 @@ export function wordMarks(target: string, said: string): { word: string; heard: 
   });
 }
 
+// A word spelt by its sounds, so spellings of the same sound match: "jiraf" and "giraffe" both
+// become "jiraf", "tigar" and "tiger" "tigr".
+const sounded = (w: string) =>
+  w
+    .replace(/ph/g, "f")
+    .replace(/ck|q|c(?=[aou])|c$/g, "k")
+    .replace(/g(?=[ei])/g, "j")
+    .replace(/(ee|ea|ie|y)/g, "i")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/([^aeiou])[aeiou]r$/, "$1r")
+    .replace(/(?<=..)e$/, "");
+
+// Letters to change to turn one word into the other.
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// True when the child said the word, or something speech recognition could make of a child
+// saying it (the user found the Picture Puzzle turning down right answers, 2026-12-04): the same
+// sounds spelt differently, one letter off in a word of 5 letters or more, and two words run
+// together ("pea cock" for peacock).
+export function saidWord(said: string, word: string): boolean {
+  const target = words(word).join("");
+  if (!target) return false;
+  const s = words(said);
+  const tries = [...s, ...s.slice(1).map((w, i) => s[i] + w)];
+  const want = sounded(target);
+  return tries.some((w) => sameWord(w, target) || sounded(w) === want || (target.length >= 5 && distance(sounded(w), want) <= 1));
+}
+
 // True when every word of the phrase was said ("raise my hand", "stand up").
 export function saidPhrase(said: string, phrase: string): boolean {
   const s = words(said);

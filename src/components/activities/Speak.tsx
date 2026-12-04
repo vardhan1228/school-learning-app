@@ -1,9 +1,12 @@
-// Speak: look at the picture and finish the sentence out loud ("At school, I ___.").
+// Speak: look at the picture and finish the sentence out loud ("At school, I ___."). Tara says
+// how it went: well done, or the right sentence and the words that were missed, and then the mic
+// opens again for another try.
 import { useState } from "react";
 
-import { average, saidPhrase, similarity } from "../../score";
+import { average, saidPhrase, similarity, wordMarks } from "../../score";
 import { sounds } from "../../sounds";
 import { speak } from "../../speech";
+import { useApp } from "../../state";
 import type { Activity, Finish } from "../../types";
 import { MicButton, SpeakButton } from "../MicButton";
 
@@ -13,6 +16,8 @@ export function Speak({ activity, onFinish }: { activity: Activity<"speak">; onF
   const [scores, setScores] = useState<number[]>(() => prompts.map(() => 0));
   const [said, setSaid] = useState<string[]>(() => prompts.map(() => ""));
   const [hint, setHint] = useState(false);
+  const [listen, setListen] = useState(0);
+  const first = useApp().user.name.split(" ")[0];
   const p = prompts[index];
   const got = said[index] !== "" && saidPhrase(said[index], p.answer);
   const [before, after] = frame.split("___");
@@ -24,6 +29,17 @@ export function Speak({ activity, onFinish }: { activity: Activity<"speak">; onF
     if (ok) sounds.right();
     setSaid((s) => s.map((v, i) => (i === index ? text : v)));
     setScores((s) => s.map((v, i) => (i === index ? Math.max(v, score) : v)));
+    if (ok && sim >= 0.75) {
+      void speak(`Yes! Well done, ${first}! ${p.sentence}`);
+      return;
+    }
+    // Tara corrects: the words that were missed, the right sentence, then another try.
+    const missed = wordMarks(p.sentence, text)
+      .filter((m) => !m.heard)
+      .map((m) => m.word.replace(/[^\p{L}\p{N}']/gu, ""))
+      .filter(Boolean);
+    const tip = missed.length ? `You missed ${missed.length === 1 ? "the word" : "the words"} ${missed.slice(0, 3).join(", ")}. ` : "";
+    void speak(`${ok ? "Almost" : "Good try"}, ${first}! ${tip}Say it like this: ${p.sentence} Now you say it!`).then((all) => all && setListen((n) => n + 1));
   };
 
   const next = () => {
@@ -59,7 +75,7 @@ export function Speak({ activity, onFinish }: { activity: Activity<"speak">; onF
           )}
           {(got || hint) && <SpeakButton label="Hear it" onClick={() => void speak(p.sentence)} />}
         </div>
-        <MicButton key={index} onResult={onSaid} maxSeconds={8} label="Say the whole sentence" />
+        <MicButton key={index} onResult={onSaid} maxSeconds={10} label="Say the whole sentence" listen={listen} hint={p.sentence} />
         {said[index] && (
           <p className={got ? "feedback good" : "feedback bad"}>
             {got ? `Yes! “${p.sentence}” 🎉` : `I heard “${said[index]}”. Try: “${p.sentence}”`}

@@ -81,23 +81,12 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
             <p className="bubble bubble-in">{TARA_HELLO}</p>
           )}
         </div>
-        <h1>
-          Learn, speak and <span className="shine">shine!</span>
+        <h1 className="auth-title">
+          Learn, Speak &amp; <span className="shine">Shine!</span>
         </h1>
-        <p className="grade-note">
-          <span aria-hidden>🎒</span> For LKG, UKG and classes 1 to 4
+        <p className="auth-tagline">
+          For Little Learners <span aria-hidden>|</span> KG to Grade 4
         </p>
-        <ul className="auth-points">
-          <li>
-            <span aria-hidden>🎧</span> Listen, repeat and speak
-          </li>
-          <li>
-            <span aria-hidden>⭐</span> Win stars and badges
-          </li>
-          <li>
-            <span aria-hidden>🎮</span> Play fun games with Tara
-          </li>
-        </ul>
       </section>
 
       <form className="card auth-card" onSubmit={submit}>
@@ -112,13 +101,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
         </div>
 
         <h2>{mode === "login" ? "Welcome back!" : "Make a teacher account"}</h2>
-        <p className="muted auth-sub">
-          {parent
-            ? "Use your child's username and the mobile number you gave their teacher. Your child learns from your sign-in too."
-            : mode === "login"
-              ? "Sign in with your school email."
-              : "You'll need the teacher code from your school."}
-        </p>
+        {!parent && <p className="muted auth-sub">{mode === "login" ? "Sign in with your school email." : "You'll need the teacher code from your school."}</p>}
 
         {mode === "signup" && (
           <label className="field">
@@ -215,7 +198,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (user: User) => void })
           )}
         </button>
         {parent ? (
-          <p className="hint">Can't sign in? Ask your child's teacher to check the username and the mobile number they have for you.</p>
+          <p className="hint">Can't sign in? Contact your child's teacher.</p>
         ) : (
           <p className="switch-mode">
             {mode === "login" ? "New teacher?" : "Already have an account?"}{" "}

@@ -58,9 +58,13 @@ export const api = {
     post<{ score: number; stars: number; best: ProgressRow }>("attempts", { activityId, score, detail }),
 
   // What the child said; `other` when it wasn't English, with Tara's reply asking for English.
-  transcribe: async (audio: Blob): Promise<{ text: string; other?: { said: string; reply: string } }> => {
+  // `hint`: what Tara just said, or the answer the screen expects (helps hear a child's words);
+  // `auto`: the mic opened by itself.
+  transcribe: async (audio: Blob, { hint = "", auto = false }: { hint?: string; auto?: boolean } = {}): Promise<{ text: string; other?: { said: string; reply: string } }> => {
     const form = new FormData();
     form.append("audio", audio, "speech.wav");
+    if (hint) form.append("hint", hint.slice(0, 300));
+    if (auto) form.append("auto", "1");
     return call("transcribe", { method: "POST", body: form });
   },
   // `slow` for practising words, `story` for reading a storybook (a little slower than talking).

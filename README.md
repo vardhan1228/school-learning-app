@@ -20,7 +20,7 @@ It runs as one Cloudflare Worker:
 ## What's inside
 
 **Students**
-- For LKG, UKG and classes 1 to 4 (the sign-in page says so). Unit 1 "A Day at School" (Weeks 1–4) has 12 periods and 31 activities; Unit 2 "My Family and Me" (Weeks 5–7: my family, helping at home, how I feel) has 9 periods and 26 activities. There are eight activity types:
+- For LKG, UKG and classes 1 to 4 (the sign-in page says "For Little Learners | KG to Grade 4"). Unit 1 "A Day at School" (Weeks 1–4) has 12 periods and 31 activities; Unit 2 "My Family and Me" (Weeks 5–7: my family, helping at home, how I feel) has 9 periods and 26 activities. There are eight activity types:
   - picture quiz
   - listening game
   - new words, where they say each word
@@ -31,6 +31,9 @@ It runs as one Cloudflare Worker:
   - a skills checklist
 - Stars (0–3) per activity, with the best result kept. Also points and levels, a daily streak, a 7-day practice strip and 13 badges.
 - **Learn page** (`/kids`, `src/components/StudentHome.tsx`): Tara says hello, then a big "Today's lessons" card (the next lesson, the set's 8 lessons as little blocks, and a Start button), the play tiles, four progress cards (stars, streak with the last 7 days, activities done, level), a card per unit (weeks done, a progress ring, "You are here") and the badges (the ones won and the next 4 to win; "See all" shows the rest). Cards pop in one after another as the page opens, numbers count up and bars and rings fill; a badge won since the last visit gets a party. Hover lifts are for a mouse only, and reduced motion turns the movement off.
+- **Tara by voice** (2026-12-04): she says hello by herself when the Learn page opens (at the first tap if the page was opened straight from a link), introduces every lesson by the child's name ("Hey Riya! Shall we start to learn today? …") before it starts, and in Speak, Listen & repeat and New words she says "Well done" or corrects the child out loud (the missed words and the right sentence), then the mic opens for another try. In Talk with Tara and the AI games her words appear as she starts saying them. Lines coming up next (the next sum, the next falling word, the next listening round) load ahead (`preload` in `src/speech.ts`) so she says them without a wait.
+- **Hearing the child** (`worker/listen.ts`): Google Gemini (3.5 Flash-Lite, then 3.1 Flash-Lite; the `GEMINI_API_KEY` secret) writes down what the child said, told what Tara just said as context, and first decides whether anyone spoke at all; Whisper on Groq is the backup. Recordings with nothing louder than a whisper are never sent to an AI. The mic (`MicButton`) only counts real talking (louder than the room for a quarter of a second), waits up to a minute for the child when it opened by itself (20 s after a tap), and sends only the part from just before the child started.
+- **Listening games** (Games tab, `/listen/:game`, `src/listening.ts`): Hear & Tap (tap the word Tara says), Rhyme Time (tap the picture that rhymes) and Follow Tara (tap the thing on the coloured card), 10 rounds each, fewer pictures for LKG and UKG; saved with the maths games (topic `listen`).
 - **Lessons** (the 📖 tile and "Today's lessons", `/lessons`, `src/lessons.ts`): the next 8 activities the child hasn't finished, played one after another, with "Lesson 3 of 8" and a row of dots at the top. After the eighth, a pop-up asks "Do you want more lessons?": Yes starts the next 8, No goes home. An activity with at least 1 star is finished and never comes back in a set (or as "Next"); once all are, the page says so and offers the lesson path and games. The set is kept for the browser tab, so a reload carries on.
 - **Lesson path** (`/unit/:id`): the unit's progress ring, stars, activities and weeks won, a Continue button and week shortcuts, then each week as a winding trail of stepping stones in each activity type's colour, ending in the week's 🏆 and the unit's 🎓. Done stones show a tick and their stars; the next one is bigger, pulses and says "Next". Finished stones can still be tapped there to go for 3 stars.
 - Students can't make their own accounts. Their teacher makes them (see below) and gives each child a login slip. A student with no class, for example one removed by their teacher, only sees a "type your class code" screen until they join one. They can pick an animal avatar, and type instead when there's no microphone.
@@ -54,7 +57,7 @@ It runs as one Cloudflare Worker:
 - **⏱️ Beat the Clock:** as many sums as you can in 60 seconds.
 - **🏎️ Maths Race:** each right answer moves your car; get 10 right before Tara's car finishes.
 - From Class 1 the timed games use a number pad (or the keyboard); LKG and UKG tap the answer.
-- **🌧️ Word Rain** (typing): 20 words fall from the sky, a little faster each time; type each one before it lands, and 3 on the ground ends the round. LKG types letters, UKG 3-letter words, and the words get longer up to Class 4.
+- **🌧️ Word Rain** (typing): 20 words fall from the sky, slowly (14 to 17 s each, slowed down on 2026-12-04) and a little faster each time; type each one before it lands, and 3 on the ground ends the round. LKG types letters, UKG 3-letter words, and the words get longer up to Class 4.
 - Every round is saved (`maths_results`), with best scores per game and the last rounds on the page. Teachers and parents see them too, and a round counts for the day's streak.
 
 - **When Groq says no** (429): the free plan gives each model 8,000 tokens a minute and 1,000 requests a day, and a chat turn is about 1,500 tokens. When `gpt-oss-120b` is used up, the smaller `openai/gpt-oss-20b` (with its own allowance) answers instead; if both are, the Worker waits up to 6 s for the minute's allowance to come back (Whisper too). Only after that does Tara say "Tara is resting right now".
@@ -74,10 +77,10 @@ It runs as one Cloudflare Worker:
 - Student view: teachers can try every activity (their tries aren't saved).
 
 **Parents**
-- The sign-in page has two tabs, **Parent** (first) and **Teacher**; children don't sign in on their own. Parents sign in with their child's username and the mobile number they gave the teacher.
+- The sign-in page has two tabs, **Parent** (first) and **Teacher**; children don't sign in on their own. Parents sign in with their child's username and the mobile number they gave the teacher. It says "Learn, Speak & Shine!" on one line on a computer, with "For Little Learners | KG to Grade 4" below, in Poppins, and a frosted-glass sign-in card (redone 2026-12-04).
 - The session is on the child's account, so the child learns from the parent's sign-in with no login of their own. The menu has **Overview** (the report), **Learn** (the child's home at `/kids`), **AI Studio** and **Games**. Everything done there saves to the child's stars and shows in the report.
 - A parent can change their child's picture ("Change picture" on the report).
-- The overview (`/`) is a progress report, with a "Start learning" card for the child at the top, then the teacher's latest daily note (from the last week): school attendance (%, a month calendar with present, absent and holiday days, and the days absent), the **progress card** (subjects down, exams across, with total, %, grade and result), app lessons and practice, skills, badges, progress per unit, and the same history the teacher sees: every try, chats with Tara, typing and drawings.
+- The overview (`/`) is a progress report, with a "Start learning" card for the child at the top, then the teacher's latest daily note (from the last week): school attendance (%, a month calendar with present, absent and holiday days, and the days absent), the **progress card** (closed until the parent taps it open; subjects down, exams across, with total, %, grade and result), app lessons and practice, skills, badges, progress per unit, and the same history the teacher sees: every try, chats with Tara, typing and drawings.
 - If the teacher changes the number, anyone signed in with the old one is signed out. A new student password doesn't sign the parent out.
 
 The teacher plans for periods 1–3 come from the "Level B Week 1" lesson plan PDF. The student activities were written for this app.
@@ -123,6 +126,8 @@ worker/studio.ts    AI Studio: chat, typing results, drawings + vision guess
 worker/games.ts     AI games: picture puzzle, guess my secret, storybook, talking with parents
 worker/maths.ts     maths & typing game results and best scores
 src/maths.ts        the sums for each class and topic, and the Word Rain words
+src/listening.ts    the listening games' words, rhymes and coloured cards
+worker/listen.ts    hearing the child with Gemini
 src/App.tsx         sign-in, loading, routes
 src/components/     screens; activities/ has one file per activity type, studio/ the AI Studio, maths/ the maths & typing games
 src/score.ts        how spoken answers are scored

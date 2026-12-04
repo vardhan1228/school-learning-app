@@ -58,7 +58,9 @@ export class Recorder {
     return Math.min(1, Math.sqrt(sum / this.samples.length) * 6);
   }
 
-  async stop(): Promise<Blob> {
+  // The recording from `from` seconds in (the mic can wait a long time before the child talks;
+  // that silence isn't sent).
+  async stop(from = 0): Promise<Blob> {
     const recorder = this.recorder;
     if (!recorder) throw new Error("not recording");
     await new Promise<void>((resolve) => {
@@ -68,7 +70,7 @@ export class Recorder {
     const type = recorder.mimeType || "audio/webm";
     this.release();
     const blob = new Blob(this.chunks, { type });
-    return toWav(blob).catch(() => blob);
+    return toWav(blob, from).catch(() => blob);
   }
 
   cancel(): void {
@@ -92,7 +94,7 @@ export class Recorder {
 
 const RATE = 16000;
 
-async function toWav(blob: Blob): Promise<Blob> {
+async function toWav(blob: Blob, from = 0): Promise<Blob> {
   const context = new AudioContext();
   let decoded: AudioBuffer;
   try {
@@ -105,7 +107,7 @@ async function toWav(blob: Blob): Promise<Blob> {
   source.buffer = decoded;
   source.connect(offline.destination);
   source.start();
-  const pcm = (await offline.startRendering()).getChannelData(0);
+  const pcm = (await offline.startRendering()).getChannelData(0).subarray(Math.max(0, Math.floor(from * RATE)));
 
   const view = new DataView(new ArrayBuffer(44 + pcm.length * 2));
   const ascii = (at: number, s: string) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
@@ -238,8 +240,10 @@ function report(why: unknown): void {
 
 type Progress = ((fraction: number) => void) | undefined;
 
+type Start = (() => void) | undefined;
+
 // Plays a clip through Web Audio: true when it ends, false if it was stopped.
-async function playWeb(clip: Blob, me: number, onProgress: Progress): Promise<boolean> {
+async function playWeb(clip: Blob, me: number, onProgress: Progress, onStart: Start): Promise<boolean> {
   const context = audioContext();
   if (!context) throw new Error("no Web Audio");
   if (context.state !== "running") await Promise.race([context.resume().catch(() => {}), wait(300)]);
@@ -263,6 +267,7 @@ async function playWeb(clip: Blob, me: number, onProgress: Progress): Promise<bo
       done(finished);
     };
     node.start();
+    onStart?.();
     if (onProgress) {
       const tick = () => {
         if (source !== node) return;
@@ -275,7 +280,7 @@ async function playWeb(clip: Blob, me: number, onProgress: Progress): Promise<bo
 }
 
 // Plays a clip on the <audio> player: true when it ends, false if it was stopped.
-function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boolean> {
+function playPlayer(clip: Blob, me: number, onProgress: Progress, onStart: Start): Promise<boolean> {
   const audio = player;
   if (!audio) return Promise.reject(new Error("no audio player"));
   return new Promise((done, fail) => {
@@ -302,6 +307,7 @@ function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boole
     audio.src = url;
     audio.play().then(
       () => {
+        onStart?.();
         const tick = () => {
           if (me !== line || audio.paused) return;
           if (Number.isFinite(audio.duration) && audio.duration > 0) onProgress?.(Math.min(1, audio.currentTime / audio.duration));
@@ -319,34 +325,53 @@ function playPlayer(clip: Blob, me: number, onProgress: Progress): Promise<boole
 
 // Who's talking: Tara, or the family member in Talking with Parents (each has their own voice).
 export type Speaker = "tara" | "mother" | "father" | "grandmother" | "grandfather";
-export type Line = { text: string; who?: Speaker; slow?: boolean; story?: boolean; once?: boolean; onProgress?: Progress };
+// onStart: she has just started saying it (to show her words as she speaks, not before).
+export type Line = { text: string; who?: Speaker; slow?: boolean; story?: boolean; once?: boolean; onProgress?: Progress; onStart?: () => void };
 type Played = "done" | "stopped" | "failed";
+
+// Lines fetched ahead of time with preload(), so Tara says them with no wait (the user found the
+// maths sums sometimes came late, 2026-12-04). The newest few are kept.
+const ready = new Map<string, Promise<Blob>>();
+const READY_MAX = 40;
+
+const fetchClip = (url: string, signal?: AbortSignal) => fetch(url, { signal }).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))));
+
+// Starts loading a line Tara will say soon (the next sum, the next word), so it plays at once.
+export function preload(text: string, { who, slow, story, once }: Omit<Line, "text" | "onProgress" | "onStart"> = {}): void {
+  const url = api.speakUrl(text, { once, slow, story, who });
+  if (ready.has(url)) return;
+  const clip = fetchClip(url);
+  clip.catch(() => ready.delete(url));
+  ready.set(url, clip);
+  if (ready.size > READY_MAX) ready.delete(ready.keys().next().value!);
+}
 
 // Fetches a line's clip whole (Safari won't play a stream of unknown length), giving up after 20s.
 function load({ text, who, slow, story, once }: Line): Promise<Blob> {
+  const url = api.speakUrl(text, { once, slow, story, who });
+  const early = ready.get(url);
+  if (early) return early.catch(() => fetchClip(url));
   const abort = new AbortController();
   loads.add(abort);
   const timer = setTimeout(() => abort.abort(), 20000);
-  return fetch(api.speakUrl(text, { once, slow, story, who }), { signal: abort.signal })
-    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`speak answered ${res.status}`))))
-    .finally(() => {
-      clearTimeout(timer);
-      loads.delete(abort);
-    });
+  return fetchClip(url, abort.signal).finally(() => {
+    clearTimeout(timer);
+    loads.delete(abort);
+  });
 }
 
 // Plays a loading clip: through Web Audio, or the <audio> player if that fails.
-async function play(clip: Promise<Blob>, me: number, onProgress: Progress): Promise<Played> {
+async function play(clip: Promise<Blob>, me: number, onProgress: Progress, onStart?: Start): Promise<Played> {
   const ended = (finished: boolean): Played => (finished ? "done" : me === line ? "failed" : "stopped");
   try {
     const blob = await clip;
     if (me !== line) return "stopped";
     try {
-      return ended(await playWeb(blob, me, onProgress));
+      return ended(await playWeb(blob, me, onProgress, onStart));
     } catch (e) {
       if (me !== line) return "stopped";
       report(`Web Audio failed, trying the player. ${e instanceof Error ? `${e.name}: ${e.message}` : e}`);
-      return ended(await playPlayer(blob, me, onProgress));
+      return ended(await playPlayer(blob, me, onProgress, onStart));
     }
   } catch (e) {
     if (me !== line) return "stopped";
@@ -360,9 +385,9 @@ async function play(clip: Promise<Blob>, me: number, onProgress: Progress): Prom
 // slower than talking, for storybooks; `once` is for lines
 // that won't come up again, so the Worker doesn't keep them. onProgress gets how far through the
 // line she is (0 to 1), for highlighting words as she reads.
-export function speak(text: string, { slow = false, story = false, once = false, onProgress }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {
+export function speak(text: string, { slow = false, story = false, once = false, onProgress, onStart }: Omit<Line, "text" | "who"> = {}): Promise<boolean> {
   stopSpeaking();
-  return play(load({ text, slow, story, once }), line, onProgress).then((played) => played === "done");
+  return play(load({ text, slow, story, once }), line, onProgress, onStart).then((played) => played === "done");
 }
 
 // Says lines one after another, each in its speaker's voice, loading them all at once so there's
@@ -374,6 +399,6 @@ export async function speakAll(lines: Line[]): Promise<boolean> {
   const clips = lines.map(load);
   // A clip that's never played (they were stopped first) fails quietly.
   for (const clip of clips) clip.catch(() => {});
-  for (const [i, { onProgress }] of lines.entries()) if ((await play(clips[i], me, onProgress)) === "stopped") return false;
+  for (const [i, { onProgress, onStart }] of lines.entries()) if ((await play(clips[i], me, onProgress, onStart)) === "stopped") return false;
   return true;
 }

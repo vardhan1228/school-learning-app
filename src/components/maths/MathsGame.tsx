@@ -24,7 +24,7 @@ import {
 } from "../../maths";
 import { navigate } from "../../router";
 import { sounds } from "../../sounds";
-import { speak, stopSpeaking } from "../../speech";
+import { preload, speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import { BackLink, Page, PartyPop, Stars } from "../ui";
 import { mathsResult } from "./MathsHome";
@@ -67,13 +67,19 @@ export function MathsGame({ game }: { game: Game }) {
   const rightRef = useRef(0);
   rightRef.current = right;
 
+  // Small numbers come up again and again, so those lines are saved; big ones are one-off.
+  const once = (text: string) => /\d{3,}/.test(text);
   const say = (text: string) => {
-    // Small numbers come up again and again, so those lines are saved; big ones are one-off.
-    if (voiceRef.current) void speak(text, { once: /\d{3,}/.test(text) });
+    if (voiceRef.current) void speak(text, { once: once(text) });
   };
+  // The question after this one, made ahead so its voice can load while the child answers (the
+  // user found Tara sometimes reading a sum late, 2026-12-04).
+  const upcoming = useRef<Question | null>(null);
 
   const ask = (last?: Question) => {
-    const next = question(topic, choices, last);
+    const next = upcoming.current && upcoming.current.say !== last?.say ? upcoming.current : question(topic, choices, last);
+    upcoming.current = question(topic, choices, next);
+    if (voiceRef.current) preload(upcoming.current.say, { once: once(upcoming.current.say) });
     setQ(next);
     setAsked((n) => n + 1);
     setMissed([]);
@@ -94,6 +100,12 @@ export function MathsGame({ game }: { game: Game }) {
     setPhase("play");
     ask();
   };
+
+  // The first question, ready before Play is tapped.
+  useEffect(() => {
+    upcoming.current = question(topic, choices);
+    if (voiceRef.current) preload(upcoming.current.say, { once: once(upcoming.current.say) });
+  }, []);
 
   // The best so far in this grade, topic and game, to beat.
   useEffect(() => {
@@ -222,7 +234,7 @@ export function MathsGame({ game }: { game: Game }) {
           onDone={() => setParty(false)}
         />
       )}
-      <BackLink to="/maths" label="Maths & Typing Games" />
+      <BackLink to="/maths" label="Games" />
       <header className="talk-head">
         <span className="tutor-face" aria-hidden>
           {info.emoji}

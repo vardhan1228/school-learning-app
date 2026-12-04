@@ -1,8 +1,10 @@
-// Maths & typing games home: pick a maths topic and a game, or play Word Rain. The sums and words
-// fit the child's class without saying so. Shows their best for each game and their last rounds.
+// The games home: the listening games, then a maths topic and a game, or Word Rain. The sums and
+// words fit the child's class without saying so. Shows their best for each game and their last
+// rounds.
 import { useEffect, useState } from "react";
 
 import { api } from "../../api";
+import { LISTEN_GAMES, LISTEN_TOPIC } from "../../listening";
 import { ALL_GAMES, MATHS_GAMES, MIXED, myGrade, ROUND, TOPICS, topicName, TYPING_GAME } from "../../maths";
 import { Link } from "../../router";
 import { useApp } from "../../state";
@@ -69,9 +71,24 @@ export function MathsHome() {
         </span>
         <div>
           <p className="eyebrow">AI Games</p>
-          <h1>Maths & Typing Games</h1>
-          <p className="muted">Tara reads every sum and word aloud. Pick a topic, then a game!</p>
+          <h1>Listening, Maths & Typing Games</h1>
+          <p className="muted">Tara says every word and sum aloud. Pick a game!</p>
         </div>
+      </section>
+
+      <h2 className="section-title">Listening games</h2>
+      <section className="maths-game-grid">
+        {LISTEN_GAMES.map((g) => (
+          <Link key={g.id} to={`/listen/${g.id}`} className={`card maths-game-card listen-card-${g.id}`}>
+            <span className="maths-game-emoji" aria-hidden>
+              {g.emoji}
+            </span>
+            <AiTag />
+            <h3>{g.name}</h3>
+            <p className="muted small">{g.about}</p>
+            <span className="tool-stat">{data ? bestLine(g.id, best(g.id, LISTEN_TOPIC)) : " "}</span>
+          </Link>
+        ))}
       </section>
 
       <h2 className="section-title">Maths topic</h2>

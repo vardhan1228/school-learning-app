@@ -27,6 +27,8 @@ const FOREIGN = /[^\p{ASCII}‘’“”–—…]/u;
 // Tagalog, and a fan's hum as "Thank you for watching." in Norwegian, so those count as English
 // and go through the same checks for made-up words.
 const HOME_LANGUAGES = new Set(["hindi", "telugu", "tamil", "kannada", "malayalam", "bengali", "marathi", "gujarati", "punjabi", "urdu", "nepali", "assamese", "sanskrit", "sindhi"]);
+// The language a recogniser named, as one Tara knows: another language counts as English.
+export const homeLanguage = (named: string): string => (HOME_LANGUAGES.has(named) ? named : "english");
 
 // A failed call, with Groq's HTTP status: 429 is the rate or daily limit, and `retryAfter` says
 // how many seconds until that model can be asked again.
@@ -147,8 +149,9 @@ async function ask(
 export type Heard = { text: string; language: string };
 // What the child said in a recording (Whisper), and in which language: it listens for any
 // language, so Tara can tell a child who isn't speaking English to speak English. Keeps only what
-// it's sure it heard, not silence or noise it filled in with words; "" if nothing.
-export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promise<Heard> {
+// it's sure it heard, not silence or noise it filled in with words; "" if nothing. `auto`: the mic
+// opened by itself, where a lone "Thank you." is far more likely noise than a child.
+export async function hear(env: Env, audio: Uint8Array, mimeType: string, auto = false): Promise<Heard> {
   const ext = /webm/.test(mimeType) ? "webm" : /ogg/.test(mimeType) ? "ogg" : /mp4|m4a|aac/.test(mimeType) ? "m4a" : "wav";
   // A form is used up once sent, so each try makes its own.
   const form = (model: string) => {
@@ -163,7 +166,7 @@ export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promi
   const res = await firstFree([HEAR_MODEL], (model) => post(env, "audio/transcriptions", form(model), false));
   const out = (await res.json()) as { text?: string; language?: string; segments?: Segment[] };
   const named = (out.language ?? "english").toLowerCase();
-  const language = HOME_LANGUAGES.has(named) ? named : "english";
+  const language = homeLanguage(named);
   const english = language === "english";
   const segments = out.segments ?? (out.text ? [{ text: out.text, avg_logprob: 0, no_speech_prob: 0 }] : []);
   const kept = segments.filter((s) => s.no_speech_prob < 0.5 && s.avg_logprob > -1 && !(english && FOREIGN.test(s.text)));
@@ -171,5 +174,5 @@ export async function hear(env: Env, audio: Uint8Array, mimeType: string): Promi
   const sure = kept.every((s) => s.no_speech_prob < 0.1 && s.avg_logprob > -0.5);
   // Only punctuation (noise) is nothing too.
   const plain = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  return { text: !plain || (english && PHANTOM.has(plain) && !sure) ? "" : text, language };
+  return { text: !plain || (english && PHANTOM.has(plain) && (auto || !sure)) ? "" : text, language };
 }

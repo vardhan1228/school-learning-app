@@ -5,7 +5,7 @@ import type { User } from "./auth";
 import { allow, HttpError, json, nowIso, readJson, type Env } from "./http";
 
 const GRADES = ["LKG", "UKG", "1", "2", "3", "4"];
-const GAMES = ["balloon", "clock", "race", "rain"];
+const GAMES = ["balloon", "clock", "race", "rain", "hear", "rhyme", "follow"];
 
 export type MathsRow = { grade: string; topic: string; game: string; correct: number; total: number; seconds: number; won: number; created_at: string };
 export const mathsRecord = (r: MathsRow) => ({ grade: r.grade, topic: r.topic, game: r.game, correct: r.correct, total: r.total, seconds: r.seconds, won: !!r.won, at: r.created_at });

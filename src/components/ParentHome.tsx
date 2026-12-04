@@ -506,24 +506,34 @@ function SchoolAttendance({
 }
 
 // The progress card: subjects down the side and each exam across, oldest first like a school
-// report, with every exam's total, percentage, grade and result.
+// report, with every exam's total, percentage, grade and result. It stays closed, a tab the parent
+// taps to open (the user asked for it not to show by itself, 2026-12-04).
 function ProgressCard({ exams, first, teacher }: { exams: StudentExam[]; first: string; teacher: string | null | undefined }) {
+  const [open, setOpen] = useState(false);
   const ordered = [...exams].reverse();
   const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
   const results = ordered.map((e) => resultFor(e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => e.subjects[i]));
   const date = (day: string | null) => (day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
   return (
-    <section className="card progress-card">
-      <div className="att-day-head">
-        <div>
+    <section className={open ? "card progress-card open" : "card progress-card"}>
+      <button type="button" className="progress-card-tab" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="progress-card-body">
+        <span className="progress-card-icon" aria-hidden>
+          📋
+        </span>
+        <span className="progress-card-title">
           <h2>Progress card</h2>
-          <p className="muted small">Marks in {first}'s class tests and exams{teacher ? `, entered by ${teacher}` : ""}.</p>
-        </div>
-      </div>
-      {exams.length === 0 ? (
-        <p className="muted">No exams yet. Marks show here as soon as the teacher enters them.</p>
+          <span className="muted small">
+            {first}'s marks · {exams.length ? `${exams.length} ${exams.length === 1 ? "exam" : "tests and exams"}` : "no exams yet"} · from {teacher ?? "the teacher"}
+          </span>
+        </span>
+        <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>
+      </button>
+      {!open ? null : exams.length === 0 ? (
+        <p id="progress-card-body" className="muted">
+          No exams yet. Marks show here as soon as the teacher enters them.
+        </p>
       ) : (
-        <>
+        <div id="progress-card-body">
           <div className="table-wrap">
             <table className="table report-card">
               <thead>
@@ -607,7 +617,7 @@ function ProgressCard({ exams, first, teacher }: { exams: StudentExam[]; first: 
           <p className="small muted">
             AB means absent for that paper. Pass mark: {PASS_PERCENT}% in each subject. Grades: {GRADE_SCALE}.
           </p>
-        </>
+        </div>
       )}
     </section>
   );

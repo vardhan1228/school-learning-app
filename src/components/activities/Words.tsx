@@ -1,7 +1,8 @@
-// New words: hear each word in a sentence, act it out, and say it.
+// New words: hear each word in a sentence, act it out, and say it. A miss gets Tara saying the
+// word again, then the mic listens for another go.
 import { useEffect, useState } from "react";
 
-import { saidPhrase } from "../../score";
+import { saidPhrase, saidWord, words as wordsOf } from "../../score";
 import { sounds } from "../../sounds";
 import { speak } from "../../speech";
 import type { Activity, Finish } from "../../types";
@@ -13,10 +14,10 @@ export function Words({ activity, onFinish }: { activity: Activity<"words">; onF
   const [heard, setHeard] = useState<Record<number, boolean>>({});
   const [said, setSaid] = useState<Record<number, string>>({});
   const card = words[current];
+  const [listen, setListen] = useState(0);
 
   const hear = async (i: number) => {
-    await speak(words[i].word);
-    await speak(words[i].sentence);
+    if (await speak(words[i].word)) await speak(words[i].sentence);
   };
 
   useEffect(() => {
@@ -25,10 +26,12 @@ export function Words({ activity, onFinish }: { activity: Activity<"words">; onF
   }, [current]);
 
   const onSaid = (text: string) => {
-    const ok = saidPhrase(text, card.word);
+    const ok = wordsOf(card.word).length > 1 ? saidPhrase(text, card.word) : saidWord(text, card.word);
     setSaid((s) => ({ ...s, [current]: text }));
+    if (!ok) void speak(`Good try! Listen: ${card.word}. ${card.word}. Now you say it!`).then((all) => all && setListen((n) => n + 1));
     if (ok) {
       sounds.right();
+      void speak(`Yes! ${card.word}!`);
       setHeard((h) => ({ ...h, [current]: true }));
       const next = words.findIndex((_, i) => i !== current && !heard[i]);
       if (next >= 0) setTimeout(() => setCurrent(next), 1100);
@@ -78,7 +81,7 @@ export function Words({ activity, onFinish }: { activity: Activity<"words">; onF
           <SpeakButton slow label="Slow" onClick={() => void speak(card.word, { slow: true }).then(() => speak(card.sentence, { slow: true }))} />
         </div>
         <p className="act-it">🤸 Act it out, then say “{card.word}”!</p>
-        <MicButton key={current} onResult={onSaid} maxSeconds={6} quietMs={1200} label={`Say “${card.word}”`} />
+        <MicButton key={current} onResult={onSaid} maxSeconds={8} quietMs={1500} label={`Say “${card.word}”`} listen={listen} hint={`${card.word}. ${card.sentence}`} />
         {said[current] !== undefined && (
           <p className={heard[current] ? "feedback good" : "feedback bad"}>
             {heard[current] ? `Great! You said “${card.word}”.` : `I heard “${said[current]}”. Try saying “${card.word}” again!`}

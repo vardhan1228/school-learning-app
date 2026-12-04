@@ -4,10 +4,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { api } from "../../api";
-import { myGrade, RAIN_FALL, RAIN_LIVES, RAIN_ROUND, RAIN_WORDS, starsFor, TYPING_GAME } from "../../maths";
+import { myGrade, RAIN_FALL, RAIN_FASTEST, RAIN_GAP, RAIN_LIVES, RAIN_ROUND, RAIN_WORDS, starsFor, TYPING_GAME } from "../../maths";
 import { navigate } from "../../router";
 import { sounds } from "../../sounds";
-import { speak, stopSpeaking } from "../../speech";
+import { preload, speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
 import { BackLink, Page, PartyPop, Stars } from "../ui";
 
@@ -47,6 +47,7 @@ export function WordRain() {
     // Every word once, in a new order each round.
     r.words = [...RAIN_WORDS[grade]].sort(() => Math.random() - 0.5).slice(0, RAIN_ROUND);
     Object.assign(r, { drops: [], spawned: 0, popped: 0, lives: RAIN_LIVES, next: performance.now() + 600, start: performance.now(), ended: false });
+    if (voiceRef.current) preload(r.words[0]);
     setTyped("");
     setParty(false);
     setPhase("play");
@@ -86,11 +87,14 @@ export function WordRain() {
         // Not in the same place as the last two words.
         const used = r.drops.slice(-2).map((d) => d.lane);
         const lanes = LANES.map((_, i) => i).filter((i) => !used.includes(i));
-        const speedUp = Math.max(0.6, 1 - r.spawned * 0.022);
+        const speedUp = Math.max(RAIN_FASTEST, 1 - r.spawned * 0.011);
         r.drops.push({ id: ++r.id, text, lane: lanes[Math.floor(Math.random() * lanes.length)], born: now, fall: RAIN_FALL[grade] * speedUp, state: "fall", at: 0 });
         r.spawned++;
-        r.next = now + (grade === "LKG" || grade === "UKG" ? 3600 : 3200) * speedUp;
+        r.next = now + RAIN_GAP[grade] * speedUp;
         if (voiceRef.current) void speak(text);
+        // The next word's voice loads now, so Tara says it the moment it appears.
+        const coming = r.words[r.spawned];
+        if (voiceRef.current && coming) preload(coming);
       }
       for (const d of r.drops) {
         if (d.state === "fall" && now - d.born >= d.fall * 1000) {
@@ -134,7 +138,7 @@ export function WordRain() {
       {party && (
         <PartyPop emoji="🌈" title={result.popped === RAIN_ROUND ? "Every word!" : "New best!"} message={`${result.popped} of ${result.total} words`} onDone={() => setParty(false)} />
       )}
-      <BackLink to="/maths" label="Maths & Typing Games" />
+      <BackLink to="/maths" label="Games" />
       <header className="talk-head">
         <span className="tutor-face" aria-hidden>
           {TYPING_GAME.emoji}

@@ -71,7 +71,6 @@ export function StudentHome() {
   const [talking, setTalking] = useState(false);
   const [allBadges, setAllBadges] = useState(false);
   const [party, setParty] = useState<Badge | null>(null);
-  useEffect(() => stopSpeaking, []);
   // A badge won since this child last opened the page gets a party.
   useEffect(() => {
     const won = s.badges.filter((b) => b.earned);
@@ -88,6 +87,24 @@ export function StudentHome() {
     setTalking(true);
     void speak(hello).finally(() => setTalking(false));
   };
+  // Tara says hello by herself as soon as the page opens (the user asked on 2026-12-04: a child
+  // won't always tap her). Browsers only let a page make sound after a tap: coming from the Learn
+  // tab that has happened, but on a page opened straight from a link she waits for the first tap.
+  useEffect(() => {
+    const events = ["pointerdown", "keydown"];
+    const first = () => {
+      off();
+      sayHello();
+    };
+    const off = () => events.forEach((type) => document.removeEventListener(type, first, true));
+    if (navigator.userActivation?.hasBeenActive ?? true) sayHello();
+    else events.forEach((type) => document.addEventListener(type, first, true));
+    return () => {
+      off();
+      stopSpeaking();
+    };
+    // Only when the page opens.
+  }, []);
 
   const tiles = [
     { to: "/lessons", name: "Lessons", emoji: "📖", tone: "orange" },

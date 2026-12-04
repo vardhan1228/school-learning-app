@@ -1,8 +1,11 @@
 // The big microphone button. Tap to talk; it stops by itself when the child goes quiet (or tap
 // again). What was heard comes back through onResult. Without a mic, the child can type.
 // Hands-free: each time `listen` goes up, the mic opens by itself (Tara has just finished
-// talking), and closes again quietly if the child says nothing. If Tara can't make out the words,
-// she asks once, out loud, and listens again. If the child speaks another language, Tara asks for
+// talking), and closes again quietly if the child says nothing for a minute. Only real talking
+// counts: louder than the room for a quarter of a second, so a click, a fan or the end of Tara's
+// voice never turns into an answer, and nothing is sent when nobody spoke (the user found Tara
+// saying "Sorry, I didn't catch that" before the child had said a word, 2026-12-04). If Tara can't
+// make out the words, she asks once, out loud, and listens again. If the child speaks another language, Tara asks for
 // English only and shows how to say it (a word, a short sentence, a full sentence), then listens.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -20,18 +23,28 @@ type Props = {
   // Offer "type instead" (off when the screen has its own text box).
   allowTyping?: boolean;
   listen?: number;
+  // What Tara just said, or the answer the screen expects: helps hear a child's words.
+  hint?: string;
 };
 
-// How long the mic waits, when it opened by itself, for the child to start talking.
-const WAIT_MS = 12000;
+// How long the mic waits for the child to start talking: a whole minute when it opened by itself,
+// so a child who thinks first is still heard; 20 seconds after a tap.
+const WAIT_AUTO_MS = 60000;
+const WAIT_TAP_MS = 20000;
+// Talking: louder than the room for this long.
+const VOICE_MS = 250;
+// Kept from just before the child started, so their first sound isn't cut off.
+const LEAD_S = 0.6;
 const SAY_AGAIN = "Sorry, I didn't catch that. Can you say it again?";
 // How many times in a row Tara helps a child say it in English before she waits for a tap.
 const ENGLISH_HELPS = 3;
 
 type Phase = "idle" | "recording" | "working";
 
-export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "Tap and speak", disabled, allowTyping = true, listen = 0 }: Props) {
+export function MicButton({ onResult, maxSeconds = 10, quietMs = 2000, label = "Tap and speak", disabled, allowTyping = true, listen = 0, hint = "" }: Props) {
   const [phase, setPhase] = useState<Phase>("idle");
+  // The child has started talking in this recording.
+  const [talking, setTalking] = useState(false);
   const [level, setLevel] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [message, setMessage] = useState("");
@@ -40,6 +53,8 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
   const [typing, setTyping] = useState(!Recorder.supported());
   const [typed, setTyped] = useState("");
   const recorder = useRef<Recorder | null>(null);
+  // Where in the recording the child started (seconds), so the silence before isn't sent.
+  const from = useRef(0);
   const frame = useRef(0);
   // The latest onResult, since a recording can end several renders after it started.
   const resultRef = useRef(onResult);
@@ -66,7 +81,7 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
     let again = false;
     let help = "";
     try {
-      const { text, other } = await api.transcribe(await rec.stop());
+      const { text, other } = await api.transcribe(await rec.stop(from.current), { hint, auto: handsFree });
       if (text) {
         askedAgain.current = false;
         helped.current = 0;
@@ -79,6 +94,7 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
       setMessage(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {
       setPhase("idle");
+      setTalking(false);
       setLevel(0);
     }
     if (help) {
@@ -103,31 +119,52 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
       return;
     }
     recorder.current = rec;
+    from.current = 0;
     setPhase("recording");
+    setTalking(false);
     const began = performance.now();
-    let spoke = false;
+    // The room's own sound level, learnt while nobody is talking (a fan, a TV, traffic).
+    let room = -1;
+    let loudSince = 0;
+    let lastLoud = 0;
+    let spokeAt = 0;
     let quietSince = 0;
     const tick = () => {
       if (recorder.current !== rec) return;
       const now = performance.now();
       const l = rec.level();
       setLevel(l);
-      setSeconds(Math.floor((now - began) / 1000));
-      if (l > 0.08) {
-        spoke = true;
-        quietSince = 0;
-      } else if (spoke) {
-        quietSince ||= now;
-      }
-      // Opened by itself and nobody spoke: close again without a fuss.
-      if (auto && !spoke && now - began > WAIT_MS && rec.metered) {
+      // A child who starts the moment the mic opens mustn't be taken for the room.
+      if (room < 0) room = Math.min(l, 0.03);
+      const loud = l > Math.min(0.4, Math.max(0.08, room * 3));
+      if (!spokeAt) {
+        if (loud) {
+          loudSince ||= now;
+          lastLoud = now;
+          if (now - loudSince >= VOICE_MS) {
+            spokeAt = loudSince;
+            from.current = Math.max(0, (spokeAt - began) / 1000 - LEAD_S);
+            setTalking(true);
+          }
+        } else {
+          if (loudSince && now - lastLoud > 150) loudSince = 0;
+          room = room * 0.97 + l * 0.03;
+        }
+      } else if (loud) quietSince = 0;
+      else quietSince ||= now;
+      setSeconds(Math.floor((now - (spokeAt || began)) / 1000));
+      // Nobody talked: close without a fuss, and send nothing.
+      if (!spokeAt && rec.metered && now - began > (auto ? WAIT_AUTO_MS : WAIT_TAP_MS)) {
         recorder.current = null;
         rec.cancel();
         setPhase("idle");
         setLevel(0);
+        setMessage(auto ? "Tap the 🎤 when you want to talk!" : "I didn't hear anything. Tap the 🎤 and talk!");
         return;
       }
-      if (now - began > maxSeconds * 1000 || (spoke && quietSince && now - quietSince > quietMs)) {
+      // Without a working meter it can't tell, so it records for maxSeconds from the start.
+      const tooLong = rec.metered ? spokeAt > 0 && now - spokeAt > maxSeconds * 1000 : now - began > maxSeconds * 1000;
+      if (tooLong || (spokeAt && quietSince && now - quietSince > quietMs)) {
         void finish(auto);
         return;
       }
@@ -169,7 +206,13 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 1600, label = "
         </span>
       </button>
       <p className="mic-label" aria-live="polite">
-        {phase === "recording" ? `Listening… tap ■ when you finish (${maxSeconds - seconds}s)` : phase === "working" ? "Checking what you said…" : label}
+        {phase === "recording"
+          ? talking
+            ? `Listening… tap ■ when you finish (${Math.max(0, maxSeconds - seconds)}s)`
+            : "I'm listening… talk when you're ready!"
+          : phase === "working"
+            ? "Checking what you said…"
+            : label}
       </p>
       {tip && (
         <p className="mic-tip" role="status">

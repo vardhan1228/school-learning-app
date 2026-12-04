@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { api } from "../../api";
 import { shrinkImage } from "../../images";
-import { saidPhrase } from "../../score";
+import { saidWord } from "../../score";
 import { sounds } from "../../sounds";
 import { speak, stopSpeaking } from "../../speech";
 import { useApp } from "../../state";
@@ -221,7 +221,7 @@ export function PuzzleGame() {
   // "A monkey reading a book in a garden." -> the child should say "monkey".
   const animal = g?.caption.split(" ")[1] ?? "";
   const check = (text: string) => {
-    const ok = saidPhrase(text, animal);
+    const ok = saidWord(text, animal);
     setHeard({ text, ok });
     if (ok) {
       sounds.right();
@@ -321,7 +321,7 @@ export function PuzzleGame() {
           <p className="muted">
             Now you say it, like “I see {/^[aeiou]/i.test(animal) ? "an" : "a"} {animal}!”
           </p>
-          <MicButton onResult={check} maxSeconds={10} quietMs={1400} label="Tap and say what you see" />
+          <MicButton onResult={check} maxSeconds={10} quietMs={1800} label="Tap and say what you see" hint={`What's in the picture? I see ${/^[aeiou]/i.test(animal) ? "an" : "a"} ${animal}.`} />
           {heard && (
             <p className={heard.ok ? "feedback good" : "feedback bad"}>
               {heard.ok ? `🌟 Great speaking! You said “${heard.text}”.` : `I heard “${heard.text}”. Try again and say “${animal}”.`}
