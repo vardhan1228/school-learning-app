@@ -8278,7 +8278,7 @@ a.card:active {
    window behind it. */
 .auth-logo {
   display: block;
-  width: clamp(260px, 36vw, 600px);
+  width: clamp(200px, 25vw, 420px);
   height: auto;
   filter: drop-shadow(0 0 14px rgb(255 255 255 / 0.85));
 }
@@ -8513,7 +8513,7 @@ a.card:active {
     font-size: min(7vw, 2.8rem);
   }
   .auth-logo {
-    width: min(88vw, 400px);
+    width: min(62vw, 280px);
   }
   .auth-kids {
     width: min(100%, 460px);
