@@ -372,7 +372,7 @@ export function ParentHome() {
 
       </div>
 
-      {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} /> : <Spinner />}
+      {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} words={false} /> : <Spinner />}
 
       <footer className="report-foot small muted">
         This report is view-only. {first} does the lessons with their own username and password
