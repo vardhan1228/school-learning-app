@@ -108,23 +108,10 @@ export function PartyPop({ emoji = "🏆", title, message, onDone, ms = 4500 }: 
   );
 }
 
-// Tara's face in a round tile, beside the app's name.
-export function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden>
-      <Tara size={44} />
-    </span>
-  );
-}
-
-// The app's name, with the maker's name in small letters under it.
-export function BrandName() {
-  return (
-    <span className="brand-name">
-      {APP_NAME}
-      <small>Havins Technologies</small>
-    </span>
-  );
+// The Vins Spark logo, with "Havins Technologies" under the name (the user's own logo, put in
+// everywhere on 2026-12-04).
+export function BrandLogo() {
+  return <img className="brand-logo" src="/vins-spark-logo.webp" width={1100} height={310} alt={APP_NAME} />;
 }
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
@@ -447,8 +434,7 @@ export function TopBar() {
       <header className={scrolled ? "topbar scrolled" : "topbar"}>
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label={`${APP_NAME} home`}>
-            <BrandMark />
-            <BrandName />
+            <BrandLogo />
           </Link>
           {/* Teachers on wide screens use the sidebar instead (CSS hides this). */}
           <NavBar items={items} />
@@ -466,17 +452,16 @@ export function TopBar() {
   );
 }
 
-// The teacher's menu down the left on wide screens: the brand, the links, and Tara reading.
+// The teacher's menu down the left on wide screens: the logo, the links, and Tara reading.
 function SideBar({ items }: { items: NavItem[] }) {
   const path = usePath();
   const current = currentItem(items, path);
   return (
     <aside className="sidebar">
       <Link to="/" className="sidebar-brand" aria-label={`${APP_NAME} home`}>
-        <span className="sidebar-logo" aria-hidden>
-          <Tara size={80} />
+        <span className="sidebar-logo">
+          <BrandLogo />
         </span>
-        <strong>{APP_NAME}</strong>
         <span className="sidebar-role">Teacher Dashboard</span>
       </Link>
       <nav aria-label="Main">

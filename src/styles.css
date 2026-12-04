@@ -357,25 +357,21 @@ select {
   color: var(--primary);
   text-decoration: none;
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 44px;
+/* The Vins Spark logo (the user's own, 2026-12-04). */
+.brand-logo {
+  display: block;
+  width: auto;
+  height: 54px;
 }
-.brand-lg {
-  font-size: 1.8rem;
-  margin-bottom: 10px;
+@media (max-width: 720px) {
+  .brand-logo {
+    height: 42px;
+  }
 }
-.brand-name {
-  display: grid;
-  line-height: 1.05;
-}
-.brand-name small {
-  font-size: max(0.52em, 0.62rem);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--muted);
+.join-card .brand-logo {
+  width: min(100%, 300px);
+  height: auto;
+  margin: 0 auto;
 }
 .topnav {
   position: relative;
@@ -6242,19 +6238,19 @@ body:has(.sidebar) {
   text-align: center;
   text-decoration: none;
 }
+/* The logo on a white tile, since its purple name wouldn't show on the purple sidebar. */
 .sidebar-logo {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 80px;
-  filter: drop-shadow(0 6px 0 rgb(0 0 0 / 0.15));
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.15);
 }
-.sidebar-brand strong {
-  margin-top: 6px;
-  font-family: var(--heading);
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.1;
+.sidebar-logo .brand-logo {
+  width: 100%;
+  height: auto;
 }
 .sidebar-role {
   padding: 3px 14px;
