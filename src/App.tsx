@@ -5,9 +5,7 @@ import { api, setNoClassHandler, setSignedOutHandler } from "./api";
 import { ActivityPage } from "./components/ActivityPage";
 import { AuthScreen } from "./components/AuthScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { hasPhoto } from "./components/Avatar";
 import { JoinClass } from "./components/JoinClass";
-import { PhotoGate } from "./components/Photo";
 import { MathsGame } from "./components/maths/MathsGame";
 import { MathsHome } from "./components/maths/MathsHome";
 import { ListenGame } from "./components/maths/ListenGame";
@@ -46,7 +44,13 @@ export function App() {
   useEffect(() => {
     setSignedOutHandler(() => setUser(null));
     // Removed from their class mid-session: reload the account so the join screen shows.
-    setNoClassHandler(() => void api.me().then((r) => setUser(r.user), () => {}));
+    setNoClassHandler(
+      () =>
+        void api.me().then(
+          (r) => setUser(r.user),
+          () => {},
+        ),
+    );
     api.me().then(
       (r) => setUser(r.user),
       () => setUser(null),
@@ -75,9 +79,6 @@ export function App() {
         onSignOut={() => void api.logout().finally(() => setUser(null))}
       />
     );
-  // Every child has a photo (compulsory since 2026-12-04): the child or parent adds it first.
-  else if (user.role !== "teacher" && !hasPhoto(user.avatar))
-    screen = <PhotoGate user={user} save={async (photo) => setUser((await api.setPhoto(photo)).user)} onSignOut={() => void api.logout().finally(() => setUser(null))} />;
   else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
   // The classroom behind the sign-in page and every page children and parents see (it replaced
   // the cartoon forest on 2026-12-04, when the user asked for no trees anywhere); teachers get a
@@ -101,7 +102,10 @@ function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => 
   const load = useCallback(() => {
     setError("");
     // Parents see their child's progress, the same as the child does.
-    Promise.all([api.course(), user.role !== "teacher" ? api.progress() : Promise.resolve({ progress: [], days: [], studio: { talks: 0, typed: 0, drawings: 0, games: 0, maths: 0 } })]).then(
+    Promise.all([
+      api.course(),
+      user.role !== "teacher" ? api.progress() : Promise.resolve({ progress: [], days: [], studio: { talks: 0, typed: 0, drawings: 0, games: 0, maths: 0 } }),
+    ]).then(
       ([c, p]) => {
         setCourse(c);
         setProgress(new Map(p.progress.map((r) => [r.activityId, r])));

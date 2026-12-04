@@ -12,8 +12,7 @@
 //   GET|POST /api/exams/:id   an exam's marks sheet | change its name, date and subjects
 //   POST /api/exams/:id/marks   save marks (or AB for absent)      POST /api/exams/:id/delete
 //   POST /api/me/class   join a class by code      POST /api/me/avatar (teachers)
-//   POST /api/me/photo   the child's photo (JPEG)  GET /api/photos/:id   a student's photo
-//   POST /api/students/:id/photo   a teacher adds or changes a student's photo
+//   GET  /api/photos/:id   a student's photo      POST /api/students/:id/photo   the teacher adds or changes it (JPEG)
 //   GET  /api/course     units > weeks > periods > activities (teachers also get lesson plans)
 //   GET  /api/progress   the student's stars per activity and practice days
 //   POST /api/attempts   save a try at an activity
@@ -39,9 +38,20 @@ import { listMaths, saveMaths } from "./maths";
 import { parentHome } from "./parent";
 import { bookPage, gameImage, getGame, keepPicture, listGames, playGame, startGame } from "./games";
 import { deleteDrawing, drawingImage, saveDrawing, saveTyping, studio, talk } from "./studio";
-import { addStudents, classDetail, createClass, deleteStudent, listClasses, removeStudent, resetStudentPassword, saveNote, setParentPhone, studentDetail } from "./teacher";
+import {
+  addStudents,
+  classDetail,
+  createClass,
+  deleteStudent,
+  listClasses,
+  removeStudent,
+  resetStudentPassword,
+  saveNote,
+  setParentPhone,
+  studentDetail,
+} from "./teacher";
 import { speak, transcribe, tutor, voiceLog } from "./voice";
-import { myPhoto, photoImage, studentPhoto } from "./photo";
+import { photoImage, studentPhoto } from "./photo";
 
 async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
@@ -67,7 +77,6 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
     case "POST me/:id":
       if (id === "class") return joinClass(request, env, await requireUser(request, env, "student", { classless: true }));
       if (id === "avatar") return updateAvatar(request, env, await requireUser(request, env, undefined, { classless: true }));
-      if (id === "photo") return myPhoto(request, env, await requireUser(request, env, undefined, { classless: true }));
       break;
     case "GET course":
       return course(env, await requireUser(request, env));

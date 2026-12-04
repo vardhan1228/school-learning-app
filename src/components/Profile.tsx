@@ -5,7 +5,6 @@ import { api } from "../api";
 import { useApp } from "../state";
 import { studentStats } from "../stats";
 import { Avatar } from "./Avatar";
-import { PhotoButtons } from "./Photo";
 import { BackLink, Page } from "./ui";
 
 export function Profile() {
@@ -45,11 +44,6 @@ export function Profile() {
             ⭐ {s.stars} stars · 🚀 Level {s.level} · 🔥 {s.streak} day streak
           </p>
         </div>
-      </section>
-
-      <section className="card">
-        <h2>My photo</h2>
-        <PhotoButtons again save={async (photo) => setUser((await api.setPhoto(photo)).user)} />
       </section>
 
       <section className="card">

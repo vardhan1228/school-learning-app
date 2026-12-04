@@ -11,7 +11,6 @@ import { allActivities, localDay, studentStats } from "../stats";
 import { downloadProgressCard } from "../progressCard";
 import type { Kind, ParentView, StudentExam, User } from "../types";
 import { Avatar, hasPhoto, photoUrl } from "./Avatar";
-import { PhotoButtons } from "./Photo";
 import { StudentActivityView } from "./StudentActivity";
 import { Tara } from "./Tara";
 import { activeAt, Bar, ErrorBox, Icon, Page, Spinner } from "./ui";
@@ -30,8 +29,7 @@ const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / x
 const dateLabel = (d: Date) => d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
 export function ParentHome() {
-  const { user, setUser, course, progress, days, studio } = useApp();
-  const [picking, setPicking] = useState(false);
+  const { user, course, progress, days, studio } = useApp();
   const [data, setData] = useState<ParentView | null>(null);
   const [error, setError] = useState("");
   const load = () => {
@@ -39,7 +37,6 @@ export function ParentHome() {
     api.parent().then(setData, (e: Error) => setError(e.message));
   };
   useEffect(load, []);
-
 
   const s = studentStats(course, progress, days, studio);
   const first = user.name.split(" ")[0];
@@ -80,16 +77,18 @@ export function ParentHome() {
   const note = data?.notes.find((n) => n.day >= localDay(new Date(Date.now() - 6 * 86_400_000)));
   const presentDays = data?.attendance.filter((a) => a.status === "present").length ?? 0;
   const latestExam = data?.marks.find((e) => e.subjects.some((x) => x.marks !== null || x.absent));
-  const latestResult = latestExam && resultFor(latestExam.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => latestExam.subjects[i]);
+  const latestResult =
+    latestExam &&
+    resultFor(
+      latestExam.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })),
+      (i) => latestExam.subjects[i],
+    );
 
   return (
     <Page wide>
       <header className="card report-head">
         <div className="report-avatar">
           <Avatar value={user.avatar} size="lg" />
-          <button type="button" className="link-btn small no-print" onClick={() => setPicking((p) => !p)} aria-expanded={picking}>
-            {picking ? "Done" : "Change photo"}
-          </button>
         </div>
         <div className="report-title">
           <p className="eyebrow">Progress report</p>
@@ -122,7 +121,10 @@ export function ParentHome() {
         <Tara size={92} className="kids-cta-tara" />
         <div>
           <h2>{first}'s turn to learn</h2>
-          <p className="muted">Lessons, Talk with Tara, stories and games, right here on your sign-in. Everything {first} does is saved to {first}'s stars and shows up on this page.</p>
+          <p className="muted">
+            Lessons, Talk with Tara, stories and games, right here on your sign-in. Everything {first} does is saved to {first}'s stars and shows up on this
+            page.
+          </p>
         </div>
         <Link to="/kids" className="btn btn-primary btn-lg">
           Start learning <Icon name="arrow" />
@@ -139,20 +141,6 @@ export function ParentHome() {
             <p className="small muted">{dateLabel(new Date(`${note.day}T12:00:00`))}</p>
             <p className="teacher-note-text">{note.text}</p>
           </div>
-        </section>
-      )}
-
-      {picking && (
-        <section className="card no-print avatar-picker">
-          <h2>Change {first}'s photo</h2>
-          <p className="muted small">Take a clear photo of {first}'s face. {first} and the teacher see it everywhere in the app.</p>
-          <PhotoButtons
-            again
-            save={async (photo) => {
-              setUser((await api.setPhoto(photo)).user);
-              setPicking(false);
-            }}
-          />
         </section>
       )}
 
@@ -201,7 +189,11 @@ export function ParentHome() {
           exams={data.marks}
           user={user}
           teacher={teacher}
-          attendance={data.attendance.length ? `${presentDays} of ${data.attendance.length} days (${pct((presentDays / data.attendance.length) * 100)})` : "Not marked yet"}
+          attendance={
+            data.attendance.length
+              ? `${presentDays} of ${data.attendance.length} days (${pct((presentDays / data.attendance.length) * 100)})`
+              : "Not marked yet"
+          }
           learning={[
             ["Lessons done", `${s.done} of ${s.total}`],
             ["Stars", String(s.stars)],
@@ -350,9 +342,7 @@ export function ParentHome() {
                     <tr key={unit.id}>
                       <td>
                         <strong className="unit-name">{unit.title}</strong>
-                        <span className="small muted">
-                          Unit {unit.unitNo}
-                        </span>
+                        <span className="small muted">Unit {unit.unitNo}</span>
                       </td>
                       <td className="nowrap num">
                         {finished} / {acts.length}
@@ -370,7 +360,6 @@ export function ParentHome() {
             </table>
           </div>
         </section>
-
       </div>
 
       {error ? <ErrorBox message={error} onRetry={load} /> : data ? <StudentActivityView activity={data} name={user.name} words={false} /> : <Spinner />}
@@ -464,7 +453,13 @@ function SchoolAttendance({
               <span
                 key={d.key}
                 className={`cal-day${d.status ? ` att-${d.status}` : ""}${d.key === today ? " today" : ""}${d.future ? " future" : ""}`}
-                title={d.status === "holiday" ? `${longDate(d.key)}: holiday${offDays.get(d.key) ? ` (${offDays.get(d.key)})` : ""}` : d.future ? undefined : `${longDate(d.key)}: ${d.status ?? "not marked"}`}
+                title={
+                  d.status === "holiday"
+                    ? `${longDate(d.key)}: holiday${offDays.get(d.key) ? ` (${offDays.get(d.key)})` : ""}`
+                    : d.future
+                      ? undefined
+                      : `${longDate(d.key)}: ${d.status ?? "not marked"}`
+                }
               >
                 {d.n}
               </span>
@@ -512,16 +507,35 @@ function SchoolAttendance({
 // result plus each subject's average, then their learning in the app and signature lines.
 // Download saves it as a picture (progressCard.ts). It stays closed, a tab the parent taps to open
 // (the user asked for it not to show by itself, 2026-12-04).
-function ProgressCard({ exams, user, teacher, attendance, learning }: { exams: StudentExam[]; user: User; teacher: string | null | undefined; attendance: string; learning: [string, string][] }) {
+function ProgressCard({
+  exams,
+  user,
+  teacher,
+  attendance,
+  learning,
+}: {
+  exams: StudentExam[];
+  user: User;
+  teacher: string | null | undefined;
+  attendance: string;
+  learning: [string, string][];
+}) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState("");
   const first = user.name.split(" ")[0];
   const ordered = [...exams].reverse();
   const subjects = [...new Set(ordered.flatMap((e) => e.subjects.map((x) => x.name)))];
-  const results = ordered.map((e) => resultFor(e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })), (i) => e.subjects[i]));
+  const results = ordered.map((e) =>
+    resultFor(
+      e.subjects.map((x, i) => ({ id: i, name: x.name, maxMarks: x.maxMarks })),
+      (i) => e.subjects[i],
+    ),
+  );
   const averages = Object.fromEntries(
     subjects.map((name) => {
-      const got = ordered.flatMap((e) => e.subjects.filter((x) => x.name === name && (x.absent || x.marks !== null)).map((x) => (x.absent ? 0 : (x.marks! / x.maxMarks) * 100)));
+      const got = ordered.flatMap((e) =>
+        e.subjects.filter((x) => x.name === name && (x.absent || x.marks !== null)).map((x) => (x.absent ? 0 : (x.marks! / x.maxMarks) * 100)),
+      );
       return [name, got.length ? got.reduce((a, b) => a + b, 0) / got.length : null];
     }),
   );
@@ -570,7 +584,8 @@ function ProgressCard({ exams, user, teacher, attendance, learning }: { exams: S
         <span className="progress-card-title">
           <h2>Progress card</h2>
           <span className="muted small">
-            {first}'s marks · {exams.length ? `${exams.length} ${exams.length === 1 ? "exam" : "tests and exams"}` : "no exams yet"} · from {teacher ?? "the teacher"}
+            {first}'s marks · {exams.length ? `${exams.length} ${exams.length === 1 ? "exam" : "tests and exams"}` : "no exams yet"} · from{" "}
+            {teacher ?? "the teacher"}
           </span>
         </span>
         <span className="progress-card-open">{open ? "Close ▴" : "Open ▾"}</span>
@@ -629,7 +644,12 @@ function ProgressCard({ exams, user, teacher, attendance, learning }: { exams: S
                       </th>
                       {ordered.map((e) => {
                         const x = e.subjects.find((y) => y.name === name);
-                        if (!x) return <td key={e.id} className="muted">—</td>;
+                        if (!x)
+                          return (
+                            <td key={e.id} className="muted">
+                              —
+                            </td>
+                          );
                         const low = x.absent || (x.marks !== null && (x.marks / x.maxMarks) * 100 < PASS_PERCENT);
                         return (
                           <td key={e.id} className={low ? "rc-low" : ""}>
@@ -638,7 +658,9 @@ function ProgressCard({ exams, user, teacher, attendance, learning }: { exams: S
                           </td>
                         );
                       })}
-                      <td className={averages[name] !== null && averages[name]! < PASS_PERCENT ? "rc-avg rc-low" : "rc-avg"}>{averages[name] === null ? "—" : `${fmt(Math.round(averages[name]!))}%`}</td>
+                      <td className={averages[name] !== null && averages[name]! < PASS_PERCENT ? "rc-avg rc-low" : "rc-avg"}>
+                        {averages[name] === null ? "—" : `${fmt(Math.round(averages[name]!))}%`}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

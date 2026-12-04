@@ -1,12 +1,8 @@
-// Adding a child's photo (compulsory since 2026-12-04; the user asked for a real photo of every
-// student and no cartoon pictures). After picking one, the parent crops it: drag to move it and
-// zoom (slider, mouse wheel or pinch) until the face fills the circle. The browser then makes a
-// small square JPEG for the worker (worker/photo.ts).
+// Adding a child's photo (the user asked for a real photo of every student and no cartoon pictures
+// on 2026-12-04; only the teacher adds or changes it, from the student's page). After picking one,
+// the teacher crops it: drag to move it and zoom (slider, mouse wheel or pinch) until the face fills
+// the circle. The browser then makes a small square JPEG for the worker (worker/photo.ts).
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-
-import type { User } from "../types";
-import { Avatar } from "./Avatar";
-import { BrandLogo } from "./ui";
 
 const SIDE = 360;
 
@@ -108,7 +104,11 @@ function Cropper({ file, onCrop, onCancel }: { file: File; onCrop: (photo: Blob)
               src={img.src}
               alt=""
               draggable={false}
-              style={{ width: img.naturalWidth * base * view.zoom, height: img.naturalHeight * base * view.zoom, transform: `translate(${view.x}px, ${view.y}px)` }}
+              style={{
+                width: img.naturalWidth * base * view.zoom,
+                height: img.naturalHeight * base * view.zoom,
+                transform: `translate(${view.x}px, ${view.y}px)`,
+              }}
             />
           )}
           <span className="crop-ring" aria-hidden />
@@ -175,27 +175,5 @@ export function PhotoButtons({ save, again = false }: { save: (photo: Blob) => P
       {busy && <p className="small muted">Saving the photo…</p>}
       {error && <p className="form-error">{error}</p>}
     </div>
-  );
-}
-
-// Shown after sign-in until the child has a photo; nothing else opens before it.
-export function PhotoGate({ user, save, onSignOut }: { user: User; save: (photo: Blob) => Promise<unknown>; onSignOut: () => void }) {
-  const first = user.name.split(" ")[0];
-  const parent = user.role === "parent";
-  return (
-    <main className="join-gate">
-      <section className="card join-card photo-gate">
-        <BrandLogo />
-        <Avatar value={user.avatar} size="xl" />
-        <h1>{parent ? `Add ${first}'s photo` : "Add your photo"}</h1>
-        <p className="muted">
-          Every child needs a photo, so the teacher knows who's who. Take a clear photo of {parent ? `${first}'s` : "your"} face, looking at the camera.
-        </p>
-        <PhotoButtons save={save} />
-        <button type="button" className="link-btn small" onClick={onSignOut}>
-          Sign out
-        </button>
-      </section>
-    </main>
   );
 }

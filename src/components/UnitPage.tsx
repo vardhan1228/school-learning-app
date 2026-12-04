@@ -9,27 +9,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 
 import { Link } from "../router";
 import { useApp } from "../state";
+import { PICS as PICTURE, unitPicture } from "../pictures";
 import { KIND_TONE, KINDS } from "../stats";
-import type { Activity, Kind, Period } from "../types";
+import type { Activity, Period } from "../types";
 import { BackLink, ErrorBox, Page, Ring, Stars } from "./ui";
 
-// The pictures on the path (public/path/, Gemini 3 Pro Image).
-const PICTURE: Record<Kind | "trophy" | "graduate", string> = {
-  quiz: "/path/quiz.webp",
-  listen: "/path/listen.webp",
-  words: "/path/words.webp",
-  repeat: "/path/repeat.webp",
-  roleplay: "/path/roleplay.webp",
-  speak: "/path/speak.webp",
-  present: "/path/present.webp",
-  checklist: "/path/checklist.webp",
-  trophy: "/path/trophy.webp",
-  graduate: "/path/graduate.webp",
-};
-const UNIT_PICTURE: Record<number, string> = { 1: "/path/unit-1.webp", 2: "/path/unit-2.webp" };
-export const unitPicture = (unitNo: number) => UNIT_PICTURE[unitNo];
-
-type Stone = { kind: "activity"; activity: Activity; period: Period; firstInPeriod: boolean } | { kind: "trophy"; name: string; how: string; picture: "trophy" | "graduate"; earned: boolean };
+type Stone =
+  | { kind: "activity"; activity: Activity; period: Period; firstInPeriod: boolean }
+  | { kind: "trophy"; name: string; how: string; picture: "trophy" | "graduate"; earned: boolean };
 
 // The stone's middle is this far down its row (the CSS pads the stone to sit there).
 const STONE_Y = 66;

@@ -1,5 +1,32 @@
 // Talks to the Worker's /api. Errors carry the server's friendly message.
-import type { AttendanceMonth, AttendanceStatus, ChatTurn, ClassDetail, ClassDrawing, ClassSummary, Course, Drawing, ExamDetail, ExamInput, ExamList, Feedback, GameKind, GameRecord, GameState, MarkEntry, MathsBest, MathsRecord, NewAccount, ParentView, Progress, ProgressRow, Relative, StudentDetail, Studio, User } from "./types";
+import type {
+  AttendanceMonth,
+  AttendanceStatus,
+  ChatTurn,
+  ClassDetail,
+  ClassDrawing,
+  ClassSummary,
+  Course,
+  Drawing,
+  ExamDetail,
+  ExamInput,
+  ExamList,
+  Feedback,
+  GameKind,
+  GameRecord,
+  GameState,
+  MarkEntry,
+  MathsBest,
+  MathsRecord,
+  NewAccount,
+  ParentView,
+  Progress,
+  ProgressRow,
+  Relative,
+  StudentDetail,
+  Studio,
+  User,
+} from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -38,20 +65,18 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-const post = <T>(path: string, data: unknown) =>
-  call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+const post = <T>(path: string, data: unknown) => call<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
 export const api = {
   me: () => call<{ user: User | null }>("auth/me"),
   login: (login: string, password: string) => post<{ user: User }>("auth/login", { login, password }),
   parentLogin: (login: string, phone: string) => post<{ user: User }>("auth/parent", { login, phone }),
   parent: () => call<ParentView>("parent"),
-  signup: (data: { role: "teacher"; name: string; login: string; password: string; teacherCode: string }) =>
-    post<{ user: User }>("auth/signup", data),
+  signup: (data: { role: "teacher"; name: string; login: string; password: string; teacherCode: string }) => post<{ user: User }>("auth/signup", data),
   logout: () => post<{ ok: true }>("auth/logout", {}),
   joinClass: (code: string) => post<{ user: User }>("me/class", { code }),
-  setPhoto: (photo: Blob) => call<{ user: User }>("me/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photo }),
-  studentPhoto: (id: string, photo: Blob) => call<{ avatar: string }>(`students/${id}/photo`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photo }),
+  studentPhoto: (id: string, photo: Blob) =>
+    call<{ avatar: string }>(`students/${id}/photo`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photo }),
 
   course: () => call<Course>("course"),
   progress: () => call<Progress>(`progress?tz=${new Date().getTimezoneOffset()}`),
@@ -61,7 +86,10 @@ export const api = {
   // What the child said; `other` when it wasn't English, with Tara's reply asking for English.
   // `hint`: what Tara just said, or the answer the screen expects (helps hear a child's words);
   // `auto`: the mic opened by itself.
-  transcribe: async (audio: Blob, { hint = "", auto = false }: { hint?: string; auto?: boolean } = {}): Promise<{ text: string; other?: { said: string; reply: string } }> => {
+  transcribe: async (
+    audio: Blob,
+    { hint = "", auto = false }: { hint?: string; auto?: boolean } = {},
+  ): Promise<{ text: string; other?: { said: string; reply: string } }> => {
     const form = new FormData();
     form.append("audio", audio, "speech.wav");
     if (hint) form.append("hint", hint.slice(0, 300));
@@ -69,7 +97,10 @@ export const api = {
     return call("transcribe", { method: "POST", body: form });
   },
   // `slow` for practising words, `story` for reading a storybook (a little slower than talking).
-  speakUrl: (text: string, { once = false, slow = false, story = false, who = "tara" }: { once?: boolean; slow?: boolean; story?: boolean; who?: string } = {}) =>
+  speakUrl: (
+    text: string,
+    { once = false, slow = false, story = false, who = "tara" }: { once?: boolean; slow?: boolean; story?: boolean; who?: string } = {},
+  ) =>
     `/api/speak?text=${encodeURIComponent(text)}${once ? "&once=1" : ""}${slow ? "&slow=1" : story ? "&pace=story" : ""}${who !== "tara" ? `&who=${who}` : ""}`,
   tutor: (activityId: number, said: string) => post<Feedback>("tutor", { activityId, said }),
 
@@ -81,7 +112,8 @@ export const api = {
   drawingUrl: (id: string) => `/api/drawings/${encodeURIComponent(id)}`,
   deleteDrawing: (id: string) => post<{ ok: true }>(`drawings/${encodeURIComponent(id)}/delete`, {}),
   maths: () => call<{ best: MathsBest[]; recent: MathsRecord[] }>("maths"),
-  saveMaths: (round: { grade: string; topic: string; game: string; correct: number; total: number; seconds: number; won: boolean }) => post<{ ok: true }>("maths", round),
+  saveMaths: (round: { grade: string; topic: string; game: string; correct: number; total: number; seconds: number; won: boolean }) =>
+    post<{ ok: true }>("maths", round),
   games: () => call<{ games: GameRecord[]; played: number; won: number }>("games"),
   startGame: (game: GameKind, { theme, who }: { theme?: string; who?: Relative } = {}) => post<GameState>("games", { game, theme, who }),
   game: (id: string) => call<GameState>(`games/${encodeURIComponent(id)}`),
@@ -93,7 +125,8 @@ export const api = {
   keepBookPage: (id: string, page: number, image: string) => post<{ ok: true }>(`games/${encodeURIComponent(id)}/page?n=${page}`, { image }),
 
   // With the teacher's date and time zone, so "today" is their today.
-  classes: () => call<{ classes: ClassSummary[]; drawings: ClassDrawing[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}&tz=${new Date().getTimezoneOffset()}`),
+  classes: () =>
+    call<{ classes: ClassSummary[]; drawings: ClassDrawing[] }>(`classes?day=${new Date().toLocaleDateString("en-CA")}&tz=${new Date().getTimezoneOffset()}`),
   saveNote: (classId: string, day: string, text: string) => post<{ ok: true; text: string }>(`classes/${encodeURIComponent(classId)}/note`, { day, text }),
   createClass: (name: string) => post<{ class: ClassSummary }>("classes", { name }),
   classDetail: (id: string) => call<ClassDetail>(`classes/${encodeURIComponent(id)}?day=${new Date().toLocaleDateString("en-CA")}`),
