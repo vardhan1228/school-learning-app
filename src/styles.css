@@ -9346,13 +9346,13 @@ a.card:active {
   min-width: 0;
 }
 .ov-link strong {
-  font: 700 0.98rem/1.2 var(--heading);
+  font: 600 0.95rem/1.2 var(--text-font);
 }
 .ov-link small {
   overflow: hidden;
   color: var(--muted);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

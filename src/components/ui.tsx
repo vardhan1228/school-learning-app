@@ -402,11 +402,9 @@ export function Rings({ rings, size = 116 }: { rings: { value: number; color: st
 type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; tab?: true; label: string; short?: string; icon: IconName };
 // Tara's pages are for learning only (the user asked, 2026-12-05): class management (attendance,
 // marks, leave, notes, lesson plans) is on the school portal (public/teacher.html, parent.html).
-const TEACHER_NAV: NavItem[] = [
-  { to: "/", also: ["/unit/", "/activity/"], label: "Lessons", icon: "cap" },
-  { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
-  { to: "/maths", also: ["/maths/", "/listen/"], label: "Games", icon: "maths" },
-];
+// A teacher's and a parent's AI Studio and Games are on the school portal's Tara menu
+// (public/teacher.html, parent.html), not in here (the user asked, 2026-12-05).
+const TEACHER_NAV: NavItem[] = [{ to: "/", also: ["/unit/", "/activity/"], label: "Lessons", icon: "cap" }];
 // AI Studio and Games are off the top bar (the user asked on 2026-12-04; the Learn page's menu has
 // them), but stay in the phone tab bar.
 const STUDENT_NAV: NavItem[] = [
@@ -417,11 +415,7 @@ const STUDENT_NAV: NavItem[] = [
 ];
 // A parent's menu: what their child can do from the same sign-in. The report (attendance, leave,
 // marks) is on the school portal (public/parent.html).
-const PARENT_NAV: NavItem[] = [
-  { to: "/kids", also: ["/unit/", "/activity/", "/lessons"], label: "Learn", icon: "book" },
-  { to: "/studio", also: ["/studio/"], label: "AI Studio", short: "Studio", icon: "sparkles" },
-  { to: "/maths", also: ["/maths/", "/listen/"], label: "Games", icon: "maths" },
-];
+const PARENT_NAV: NavItem[] = [{ to: "/kids", also: ["/unit/", "/activity/", "/lessons"], label: "Learn", icon: "book" }];
 
 // The menu item for the page you're on.
 const currentItem = (items: NavItem[], path: string) =>

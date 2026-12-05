@@ -122,8 +122,11 @@ export function StudentHome() {
   const little = isLittle(myGrade(user.className));
   // Everything to do, in the menu on the left (the user asked for all of it on the left, 2026-12-04),
   // each with a symbol in its own soft colour. Phonics is for LKG and UKG.
-  const services: { to: string; name: string; note: string; icon: IconName; tone: string }[] = [
-    { to: "/lessons", name: "Lessons", note: now ? `${set.length} ready for you` : "All done!", icon: "cap", tone: "orange" },
+  // A parent opens AI Studio and the games from the school portal's Tara menu (the user asked,
+  // 2026-12-05), so on their Learn page the menu is the lessons only.
+  const lessonsItem = { to: "/lessons", name: "Lessons", note: now ? `${set.length} ready for you` : "All done!", icon: "cap" as const, tone: "orange" };
+  const services: { to: string; name: string; note: string; icon: IconName; tone: string }[] = user.role === "parent" ? [lessonsItem] : [
+    lessonsItem,
     { to: "/studio/talk", name: "Talk to Tara", note: "Chat in English", icon: "chat", tone: "blue" },
     ...(little ? [{ to: "/studio/phonics", name: "Phonics", note: "ABC and 123", icon: "sound" as const, tone: "teal" }] : []),
     { to: "/maths", name: "Maths games", note: "Sums and listening", icon: "maths", tone: "green" },
