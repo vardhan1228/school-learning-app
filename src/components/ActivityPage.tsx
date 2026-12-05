@@ -112,7 +112,7 @@ export function ActivityPage({ activityId }: { activityId: number }) {
       ? list.slice(at + 1).find((l) => !isDone(progress, l.activity.id))
       : list[at + 1];
   const lastInSet = inSet && !next;
-  const home = user.role === "parent" ? "/kids" : "/";
+  const home = user.role === "teacher" ? "/" : "/studio";
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   // The activity whose intro Tara has finished (teachers skip it).

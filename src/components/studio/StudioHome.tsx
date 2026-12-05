@@ -1,20 +1,46 @@
-// AI Studio: talk with Tara, type sentences, draw pictures for her to guess, and play AI games.
-// Across the whole screen since 2026-12-04: the banner, the tools as big picture tiles, then the
-// child's pictures and typing side by side.
+// AI Studio, Tara's home page: talk with Tara, type sentences, draw pictures for her to guess, and
+// play AI games. Since 2026-12-05 it is also where the Learn page's parts live (the user asked for
+// the Learn page to go and anything only it had to move here): today's lessons, the child's
+// progress (level, stars, streak, activities done), their lesson units and their badges. Those
+// are for children and parents; a teacher sees the tools only.
 import { useEffect, useState } from "react";
 
 import { api } from "../../api";
+import { SET_SIZE, unfinished } from "../../lessons";
 import { myGrade } from "../../maths";
 import { isLittle } from "../../phonics";
+import { Link } from "../../router";
 import { useApp } from "../../state";
+import { KINDS, localDay, studentStats, unitProgress, XP_PER_LEVEL } from "../../stats";
 import type { Studio } from "../../types";
+import { BadgeGrid } from "../Badges";
 import { ErrorBox, Page, Spinner, timeAgo } from "../ui";
-import { StudioHead, StudioTile } from "./StudioHead";
+import { type Glyph, LineIcon, StudioHead, StudioTile } from "./StudioHead";
+
+const UNIT_TONES = ["blue", "pink", "green", "orange"];
 
 type Tile = Parameters<typeof StudioTile>[0];
 
 export function StudioHome() {
-  const { user, studio } = useApp();
+  const { user, studio, course, progress, days } = useApp();
+  const learner = user.role !== "teacher";
+  const s = studentStats(course, progress, days, studio);
+  const set = unfinished(course, progress).slice(0, SET_SIZE);
+  const now = set[0];
+  const first = user.name.split(" ")[0];
+  const practised = new Set(days);
+  const daysOn = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    return localDay(d);
+  }).filter((d) => practised.has(d)).length;
+  const points = Math.round(s.levelProgress * XP_PER_LEVEL);
+  const stats: { pic: Glyph; tone: string; label: string; value: number; note: string }[] = [
+    { pic: "rocket", tone: "purple", label: "Level", value: s.level, note: `${XP_PER_LEVEL - points} points to level ${s.level + 1}` },
+    { pic: "star", tone: "yellow", label: "Stars", value: s.stars, note: `of ${s.total * 3}` },
+    { pic: "flame", tone: "red", label: "Day streak", value: s.streak, note: `${daysOn} of the last 7 days` },
+    { pic: "checklist", tone: "green", label: "Activities done", value: s.done, note: `of ${s.total}` },
+  ];
   // Phonics is for LKG and UKG (the user asked for it "till UKG", 2026-12-04).
   const little = isLittle(myGrade(user.className));
   const [data, setData] = useState<Studio | null>(null);
@@ -123,11 +149,79 @@ export function StudioHome() {
         )}
       </StudioHead>
 
+      {learner && (
+        <>
+          <section className="studio-next" aria-labelledby="next-title">
+            <span className="studio-head-pic tone-orange" aria-hidden>
+              <LineIcon pic="graduate" />
+            </span>
+            <div className="studio-next-text">
+              <p className="studio-eyebrow">
+                {now ? `Today's lessons · ${set.length} ${set.length === 1 ? "lesson" : "lessons"} ready` : "Every lesson finished"}
+              </p>
+              <h2 id="next-title">{now ? now.activity.title : `You did them all, ${first}!`}</h2>
+              <p>{now ? `Unit ${now.unit.unitNo} · Week ${now.week.weekNo} · ${KINDS[now.activity.kind].label}` : "Go for 3 stars on your lesson path, or play a game."}</p>
+            </div>
+            <Link to={now ? "/lessons" : `/unit/${course.units.at(-1)?.id ?? ""}`} className="btn btn-primary">
+              {now ? `Start ${set.length} ${set.length === 1 ? "lesson" : "lessons"}` : "My lesson path"} →
+            </Link>
+          </section>
+
+          <section className="studio-stats" aria-label="My progress">
+            {stats.map((x) => (
+              <div key={x.label} className={`studio-stat tone-${x.tone}`}>
+                <span className="studio-stat-ico" aria-hidden>
+                  <LineIcon pic={x.pic} />
+                </span>
+                <div>
+                  <span className="studio-stat-label">{x.label}</span>
+                  <strong>{x.value}</strong>
+                  <small>{x.note}</small>
+                </div>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+
+      <h2 className="section-title">Practise with Tara</h2>
       <section className="studio-tiles tools" aria-label="What do you want to do?">
         {tools.map((t) => (
           <StudioTile key={t.name} {...t} />
         ))}
       </section>
+
+      {learner && course.units.length > 0 && (
+        <>
+          <h2 className="section-title">My lessons</h2>
+          <section className="studio-tiles tools" aria-label="My lessons">
+            {course.units.map((unit, i) => {
+              const up = unitProgress(unit, progress);
+              return (
+                <StudioTile
+                  key={unit.id}
+                  to={`/unit/${unit.id}`}
+                  pic="book"
+                  tone={UNIT_TONES[i % UNIT_TONES.length]}
+                  name={unit.title}
+                  about={`Unit ${unit.unitNo}${now?.unit.id === unit.id ? " · you are here" : ""}`}
+                  stat={`${up.finished} of ${up.total} done`}
+                />
+              );
+            })}
+          </section>
+
+          <section className="studio-panel studio-badges" aria-labelledby="badges-title">
+            <div className="studio-panel-head">
+              <h2 id="badges-title">My badges</h2>
+              <span className="studio-chip">
+                <b>{s.badges.filter((b) => b.earned).length}</b> of {s.badges.length}
+              </span>
+            </div>
+            <BadgeGrid badges={s.badges} show={5} />
+          </section>
+        </>
+      )}
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!data && !error && <Spinner />}

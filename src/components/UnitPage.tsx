@@ -121,7 +121,7 @@ export function UnitPage({ unitId }: { unitId: number }) {
 
   return (
     <Page full>
-      <BackLink to={user.role === "parent" ? "/kids" : "/"} label={user.role === "teacher" ? "Classes" : "Home"} />
+      <BackLink to={user.role === "teacher" ? "/" : "/studio"} label={user.role === "teacher" ? "Classes" : "AI Studio"} />
 
       <header className="path-hero card">
         <div className="path-hero-main">

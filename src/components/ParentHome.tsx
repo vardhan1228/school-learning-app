@@ -471,7 +471,7 @@ export function ParentHome() {
                   this page.
                 </p>
               </div>
-              <Link to="/kids" className="btn btn-primary btn-lg">
+              <Link to="/studio" className="btn btn-primary btn-lg">
                 Start learning <Icon name="arrow" />
               </Link>
             </section>

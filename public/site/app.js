@@ -157,7 +157,7 @@
   const PAGE = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index';
   // Pages that need someone signed in, and who may open them.
   const GUARD = { parent: ['parent'], teacher: ['teacher'], admin: ['admin'] };
-  const homeOf = me => !me ? 'login.html' : me.role === 'parent' ? 'parent.html' : me.role === 'student' ? '/kids' : me.admin ? 'admin.html' : 'teacher.html';
+  const homeOf = me => !me ? 'login.html' : me.role === 'parent' ? 'parent.html' : me.role === 'student' ? '/studio' : me.admin ? 'admin.html' : 'teacher.html';
   window.portalHome = homeOf;
   const now0 = new Date();
   const TODAY = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate());

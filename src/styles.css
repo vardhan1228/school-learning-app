@@ -11330,3 +11330,105 @@ textarea:focus {
   font-size: 0.8rem;
   font-weight: 700;
 }
+
+/* AI Studio home: today's lessons, progress and badges (moved from the Learn page, 2026-12-05) */
+.studio-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin-bottom: 16px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--pro-line));
+  border-radius: 16px;
+  background: linear-gradient(100deg, var(--primary-soft), #fff 70%);
+}
+.studio-next-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.studio-eyebrow {
+  margin: 0 0 2px;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.studio-next h2 {
+  margin: 0;
+  font: 700 1.15rem/1.3 var(--heading);
+  color: var(--pro-ink);
+}
+.studio-next-text p:last-child {
+  margin: 2px 0 0;
+  color: var(--pro-muted);
+  font-size: 0.86rem;
+}
+.studio-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.studio-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--pro-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--pro-shadow-sm);
+}
+.studio-stat-ico {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tile) 12%, #fff);
+  color: color-mix(in srgb, var(--tile-side) 85%, #000);
+}
+.studio-stat-ico svg {
+  width: 22px;
+  height: 22px;
+}
+.studio-stat > div {
+  display: grid;
+  min-width: 0;
+}
+.studio-stat-label {
+  color: var(--pro-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.studio-stat strong {
+  font: 800 1.6rem/1.15 var(--heading);
+  letter-spacing: -0.02em;
+  color: var(--pro-ink);
+}
+.studio-stat small {
+  color: var(--pro-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.studio-badges {
+  margin-bottom: 20px;
+}
+
+/* Top menu: the page you're on in soft purple, like the dashboard's menu */
+.topnav a {
+  font-family: var(--text-font);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--pro-ink-2);
+}
+.topnav a[aria-current="page"] {
+  color: var(--primary);
+}
+.topnav .nav-pill {
+  background: var(--primary-soft);
+  box-shadow: none;
+}

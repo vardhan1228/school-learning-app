@@ -405,17 +405,16 @@ type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; tab?: tr
 // A teacher's and a parent's AI Studio and Games are on the school portal's Tara menu
 // (public/teacher.html, parent.html), not in here (the user asked, 2026-12-05).
 const TEACHER_NAV: NavItem[] = [{ to: "/", also: ["/unit/", "/activity/"], label: "Lessons", icon: "cap" }];
-// AI Studio and Games are off the top bar (the user asked on 2026-12-04; the Learn page's menu has
-// them), but stay in the phone tab bar.
+// AI Studio is a child's home (the Learn page was folded into it, 2026-12-05); Games stays in the
+// phone tab bar only.
 const STUDENT_NAV: NavItem[] = [
-  { to: "/", also: ["/unit/", "/activity/"], label: "Home", icon: "home" },
-  { to: "/studio", also: ["/studio/"], tab: true, label: "AI Studio", icon: "sparkles" },
+  { to: "/studio", on: /^\/(kids|studio|unit|activity|lessons)?(\/|$)/, label: "AI Studio", short: "Studio", icon: "sparkles" },
   { to: "/maths", also: ["/maths/"], tab: true, label: "Games", icon: "maths" },
   { to: "/me", label: "My profile", short: "Me", icon: "user" },
 ];
 // A parent's menu: what their child can do from the same sign-in. The report (attendance, leave,
 // marks) is on the school portal (public/parent.html).
-const PARENT_NAV: NavItem[] = [{ to: "/kids", also: ["/unit/", "/activity/", "/lessons"], label: "Learn", icon: "book" }];
+const PARENT_NAV: NavItem[] = [{ to: "/studio", on: /^\/(kids|studio|unit|activity|lessons)?(\/|$)/, label: "AI Studio", short: "Studio", icon: "sparkles" }];
 
 // The menu item for the page you're on.
 const currentItem = (items: NavItem[], path: string) =>

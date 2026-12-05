@@ -140,7 +140,7 @@
       }
       if (role === 'teacher' && u.role !== 'teacher') return fail('This account is not a teacher account.');
       try { sessionStorage.setItem('ls_after_login', '1'); } catch (x) {}
-      const home = u.role === 'parent' ? 'parent.html' : u.role === 'student' ? '/kids' : (role === 'admin' ? 'admin.html' : 'teacher.html');
+      const home = u.role === 'parent' ? 'parent.html' : u.role === 'student' ? '/studio' : (role === 'admin' ? 'admin.html' : 'teacher.html');
       const next = new URLSearchParams(location.search).get('next');
       const allowed = { parent: ['parent'], student: [], teacher: ['teacher'] }[u.role] || [];
       // Back to where they were going: a portal page, or a page of the learning app ("/kids", "/studio"…).

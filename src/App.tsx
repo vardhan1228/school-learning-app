@@ -10,7 +10,6 @@ import { MathsHome } from "./components/maths/MathsHome";
 import { ListenGame } from "./components/maths/ListenGame";
 import { WordRain } from "./components/maths/WordRain";
 import { Profile } from "./components/Profile";
-import { StudentHome } from "./components/StudentHome";
 import { DrawScreen } from "./components/studio/DrawScreen";
 import { GAMES, GameScreen, GamesHome } from "./components/studio/Games";
 import { PhonicsGame, PhonicsHome } from "./components/studio/Phonics";
@@ -159,7 +158,8 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
     return <Spinner label="Opening the school portal…" />;
   }
   // A parent's home is their child's Learn page, on the parent's sign-in.
-  if (role === "parent" && (match("/", path) || match("/kids", path))) return <StudentHome />;
+  // AI Studio is Tara's home (the Learn page was folded into it, 2026-12-05); /kids still opens it.
+  if (role !== "teacher" && (match("/", path) || match("/kids", path))) return <StudioHome />;
   if (match("/studio", path)) return <StudioHome />;
   if (match("/studio/talk", path)) return <TalkScreen />;
   if (match("/studio/typing", path)) return <TypingScreen />;
@@ -178,7 +178,7 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if ((m = match("/activity/:id", path))) return <ActivityPage activityId={Number(m.id)} />;
   // A teacher's home here is the lessons as a student sees them (the first unit's path).
   if (role === "teacher") return course.units[0] ? <UnitPage unitId={course.units[0].id} /> : <StudioHome />;
-  if (role === "parent") return <StudentHome />;
+  if (role === "parent") return <StudioHome />;
   if (match("/me", path)) return <Profile />;
-  return <StudentHome />;
+  return <StudioHome />;
 }
