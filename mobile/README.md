@@ -1,7 +1,7 @@
 # Vins Spark for phones
 
 The Flutter app for Android and iOS (the user asked for a phone app in Flutter, 2026-12-04). It opens
-the web app, https://vinspark.havins.in, full screen, so lessons, Tutor Tara, AI Studio, the parent's
+the web app, https://school-learning-app.awscloud77777.workers.dev, full screen, so lessons, Tutor Tara, AI Studio, the parent's
 Overview and the teacher pages are the same as on the web, and every `npm run -s deploy` reaches the
 app straight away, with no app update needed.
 

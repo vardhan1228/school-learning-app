@@ -1,5 +1,5 @@
 // Vins Spark on phones (the user asked for a Flutter phone app, 2026-12-04): the web app at
-// vinspark.havins.in in a full-screen web view, so lessons, Tara, the Overview and the teacher
+// school-learning-app.awscloud77777.workers.dev in a full-screen web view, so lessons, Tara, the Overview and the teacher
 // pages are the same as on the web and stay up to date with every deploy. Around it, what a phone
 // app needs: a splash with the logo while the first page loads, a screen to try again when there's
 // no internet, the back button going back a page, the microphone (and camera) for talking to Tara
@@ -19,7 +19,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
-const site = 'vinspark.havins.in';
+const site = 'school-learning-app.awscloud77777.workers.dev';
 final home = Uri.https(site, '/');
 const purple = Color(0xFF6B3FE0);
 const ink = Color(0xFF3A3170);

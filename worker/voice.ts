@@ -6,6 +6,7 @@ import type { User } from "./auth";
 import { badWord } from "./clean";
 import { elevenStream, voiceKey as elevenKey } from "./eleven";
 import { geminiKey, geminiSpeak } from "./gemini";
+import { groqSpeak, groqVoiceKey } from "./groqvoice";
 import { isSpeaker, type Pace, voiceKey as zonosKey, zonosStream } from "./zonos";
 import { chat, hear, type Heard } from "./groq";
 import { geminiHear } from "./listen";
@@ -125,7 +126,9 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
   if (badWord(text)) throw new HttpError(422, "Tara only says kind words.");
   const zonos = !!env.ZYPHRA_API_KEY;
   const main = zonos || !!env.ELEVENLABS_API_KEYS;
-  if (!main && !env.GEMINI_API_KEY) throw new HttpError(503, "Tara's voice isn't set up yet.");
+  // Without a Zyphra or ElevenLabs key, Groq speaks (the user asked for Groq only, 2026-12-05).
+  const groq = !main && !!env.GROQ_API_KEY;
+  if (!main && !groq && !env.GEMINI_API_KEY) throw new HttpError(503, "Tara's voice isn't set up yet.");
   // One-off lines (chat replies, comments on a drawing) aren't worth keeping in D1, unless they're
   // short: those ("Yes, it is!", "Well done!") come up again, and then cost no voice credits.
   const once = url.searchParams.get("once") === "1" && text.length > 60;
@@ -139,6 +142,9 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
 
   const hit = main ? await kept(env, key) : null;
   if (hit) return new Response(hit, { headers: { "Content-Type": audioType(hit), "Cache-Control": CACHE_CONTROL } });
+  const groqKey = groq ? await sha256Hex(`${groqVoiceKey(pace, speaker)}|${text}`) : "";
+  const groqHit = groq ? await kept(env, groqKey) : null;
+  if (groqHit) return new Response(groqHit, { headers: { "Content-Type": "audio/wav", "Cache-Control": CACHE_CONTROL } });
 
   if (!(await allow(env.DB, `tts:${user.id}`, 600))) throw new HttpError(429, "Tara needs a rest. Come back tomorrow!");
   if (main) {
@@ -160,6 +166,18 @@ export async function speak(env: Env, user: User, url: URL, ctx: ExecutionContex
       return new Response(play, { headers });
     } catch (e) {
       console.error("voice", e);
+      if (!env.GEMINI_API_KEY) throw new HttpError(502, "Tara lost her voice. Try again.");
+    }
+  }
+
+  if (groq) {
+    try {
+      const audio = await groqSpeak(env, text, pace, speaker);
+      // Lines that come up again are saved in D1, so they're only made once.
+      if (!once) ctx.waitUntil(keep(env, groqKey, audio).catch((e) => console.error("keep voice", e)));
+      return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": CACHE_CONTROL } });
+    } catch (e) {
+      console.error("groq voice", e);
       if (!env.GEMINI_API_KEY) throw new HttpError(502, "Tara lost her voice. Try again.");
     }
   }

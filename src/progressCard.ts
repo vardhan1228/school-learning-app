@@ -26,7 +26,7 @@ const PURPLE = "#6d28d9";
 const SOFT = "#f3effe";
 const LINE = "#cbbdf3";
 const RED = "#dc2626";
-const HEAD = "Fredoka, system-ui, sans-serif";
+const HEAD = "'Plus Jakarta Sans', system-ui, sans-serif";
 const BODY = "'Plus Jakarta Sans', system-ui, sans-serif";
 
 const load = (src: string) =>
@@ -255,7 +255,7 @@ export async function drawProgressCard(d: CardData): Promise<Blob> {
     c.stroke();
     text(label as string, (x as number) + 190, sy + 28, `700 21px ${BODY}`, "#5b4b9a", "center");
   });
-  text("vinspark.havins.in", W / 2, H - 76, `700 20px ${BODY}`, "#9a90c4", "center");
+  text("school-learning-app.awscloud77777.workers.dev", W / 2, H - 76, `700 20px ${BODY}`, "#9a90c4", "center");
 
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("Couldn't make the picture."))), "image/png"));
 }

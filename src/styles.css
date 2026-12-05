@@ -50,9 +50,10 @@
   --sky-side: #0ea5d9;
   --shadow: 0 1px 2px rgb(42 34 84 / 0.05), 0 10px 28px -14px rgb(42 34 84 / 0.22);
   --radius: 26px;
-  /* The school portal's fonts (public/site/style.css, login.html): Fredoka for headings, Plus Jakarta
-     Sans for text (the user asked for the dashboard's font on Tara's pages, 2026-12-05). */
-  --heading: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  /* The school portal's type (public/site/style.css): Plus Jakarta Sans everywhere, bold (700)
+     headings, regular text (the user asked for the main dashboard's font style on every Tara page,
+     2026-12-05). */
+  --heading: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* The device's own interface font, for text that should read like a computer's menus. */
   --ui-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -77,8 +78,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--text-font);
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -90,7 +91,7 @@ h4 {
   line-height: 1.15;
   margin: 0 0 0.4em;
   font-family: var(--heading);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0;
 }
 h1 {
@@ -110,7 +111,8 @@ a {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -134,7 +136,7 @@ select {
 .eyebrow {
   margin: 0 0 0.2em;
   font-size: 0.8rem;
-  font-weight: 900;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--accent);
@@ -146,7 +148,7 @@ select {
 .label {
   margin: 0 0 0.2em;
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -245,7 +247,7 @@ select {
   border: 2px solid transparent;
   font-family: var(--heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   text-decoration: none;
   cursor: pointer;
@@ -321,7 +323,7 @@ select {
   border: none;
   padding: 4px;
   color: var(--primary-strong);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -332,7 +334,7 @@ select {
 .back-link {
   display: inline-block;
   margin-bottom: 12px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -362,7 +364,7 @@ select {
   align-items: center;
   gap: 10px;
   font-family: var(--heading);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.45rem;
   color: var(--primary);
   text-decoration: none;
@@ -398,7 +400,7 @@ select {
   border-radius: 999px;
   font-family: var(--heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
   text-decoration: none;
   white-space: nowrap;
@@ -436,7 +438,7 @@ select {
   gap: 10px;
 }
 .topbar-name {
-  font-weight: 800;
+  font-weight: 700;
 }
 /* Tablets: no name by the photo, and smaller tabs, so the bar fits. */
 @media (max-width: 1000px) {
@@ -610,7 +612,7 @@ select {
   border-radius: 999px;
   background: var(--sun-soft);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .chips,
 .target-chips {
@@ -627,7 +629,7 @@ select {
   border-radius: 999px;
   background: var(--surface-2);
   border: 2px solid var(--border);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.95rem;
 }
 .chip.lit {
@@ -716,7 +718,7 @@ select {
   background: #fffbea;
   border: 3px solid #ffd968;
   box-shadow: 0 4px 0 #ffe9a3;
-  font-weight: 800;
+  font-weight: 700;
 }
 .bubble::before {
   content: "";
@@ -843,7 +845,7 @@ select {
   border-radius: 14px;
   background: linear-gradient(135deg, var(--primary), var(--violet));
   color: #fff;
-  font-weight: 900;
+  font-weight: 800;
   font-size: 0.95rem;
   letter-spacing: -0.02em;
 }
@@ -872,7 +874,7 @@ select {
 .class-tile-stats dd {
   margin: 4px 0 0;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .class-tile-actions {
   display: flex;
@@ -891,7 +893,7 @@ select {
   border-radius: 999px;
   background: var(--surface-2);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 .tag .icon {
@@ -1195,7 +1197,7 @@ select {
 .reg-cell.hol {
   background: rgb(124 92 255 / 0.12);
   color: var(--violet);
-  font-weight: 800;
+  font-weight: 700;
 }
 .cal-day.att-holiday,
 .cal-swatch.att-holiday {
@@ -1272,11 +1274,11 @@ button.reg-date:hover {
 }
 .reg-cell.present {
   color: var(--good);
-  font-weight: 800;
+  font-weight: 700;
 }
 .reg-cell.absent {
   color: var(--bad);
-  font-weight: 800;
+  font-weight: 700;
   background: var(--bad-soft);
 }
 .table.register .reg-total {
@@ -1497,7 +1499,7 @@ button.reg-date:hover {
   min-width: 56px;
 }
 .ms-calc.strong {
-  font-weight: 800;
+  font-weight: 700;
 }
 .marks-sheet tfoot th,
 .marks-sheet tfoot td {
@@ -1510,7 +1512,7 @@ button.reg-date:hover {
   padding: 2px 6px;
   border-radius: 6px;
   background: var(--surface-2);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
 }
 .grade.g-A {
@@ -1522,7 +1524,7 @@ button.reg-date:hover {
   color: var(--bad);
 }
 .result {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
 }
 .result.pass {
@@ -1573,7 +1575,7 @@ button.reg-date:hover {
   align-items: center;
   gap: 10px;
   margin: 8px 0 0;
-  font-weight: 800;
+  font-weight: 700;
 }
 @media (max-width: 560px) {
   .exam-form-top {
@@ -1663,7 +1665,7 @@ button.reg-date:hover {
 }
 .kpi-value {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -1711,7 +1713,7 @@ button.reg-date:hover {
   gap: 12px;
 }
 .skill-score {
-  font-weight: 800;
+  font-weight: 700;
 }
 .skill-list .bar {
   height: 8px;
@@ -1872,7 +1874,7 @@ button.reg-date:hover {
 .studio-counts dd {
   margin: 4px 0 0;
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .unit-table .num {
   font-variant-numeric: tabular-nums;
@@ -1973,7 +1975,7 @@ button.reg-date:hover {
   background: transparent;
   font-family: var(--heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
   cursor: pointer;
   transition: color 0.2s ease;
@@ -2051,7 +2053,7 @@ button.reg-date:hover {
   margin: 0 0 14px;
   padding: 0;
   border: none;
-  font-weight: 800;
+  font-weight: 700;
 }
 .field em {
   font-weight: 600;
@@ -2081,7 +2083,7 @@ input:focus {
   border-radius: 14px;
   background: var(--bad-soft);
   color: var(--bad);
-  font-weight: 800;
+  font-weight: 700;
 }
 .form-note {
   margin-top: 10px;
@@ -2161,7 +2163,7 @@ input:focus {
 }
 .mic-label {
   margin: 4px 0 0;
-  font-weight: 800;
+  font-weight: 700;
 }
 .mic-message {
   margin: 0;
@@ -2185,7 +2187,7 @@ input:focus {
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary-strong);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
   margin-bottom: 8px;
 }
@@ -2214,7 +2216,7 @@ input:focus {
   margin: 10px 0 0;
   padding: 10px 14px;
   border-radius: 14px;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .feedback.good {
@@ -2251,7 +2253,7 @@ input:focus {
 }
 .question-text {
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 10px 0 0;
 }
 .listen-prompt {
@@ -2261,7 +2263,7 @@ input:focus {
 }
 .listen-prompt p {
   font-size: 1.3rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 0;
 }
 .play-big {
@@ -2289,7 +2291,7 @@ input:focus {
   border: 3px solid var(--border);
   background: var(--surface);
   font-size: 1.25rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
   transition:
     transform 0.12s ease,
@@ -2347,7 +2349,7 @@ input:focus {
   cursor: pointer;
 }
 .word-card .word {
-  font-weight: 900;
+  font-weight: 800;
 }
 .word-card.on {
   border-color: var(--accent);
@@ -2361,14 +2363,14 @@ input:focus {
   top: 4px;
   right: 8px;
   color: var(--good);
-  font-weight: 900;
+  font-weight: 800;
 }
 .word-focus {
   text-align: center;
 }
 .big-word {
   font-size: 2.4rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 0;
 }
 .sentence {
@@ -2377,7 +2379,7 @@ input:focus {
   font-weight: 700;
 }
 .act-it {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* Repeat */
@@ -2415,12 +2417,12 @@ input:focus {
 }
 .say-line {
   font-size: 1.6rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 4px 0 8px;
 }
 .marks {
   font-size: 1.35rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 10px 0 0;
 }
 .mark.heard {
@@ -2456,7 +2458,7 @@ input:focus {
 }
 .role-name {
   font-size: 1.2rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .chat {
   display: grid;
@@ -2511,12 +2513,12 @@ input:focus {
   margin-bottom: 2px;
   font-family: var(--heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--primary-strong);
 }
 .chat-bubble p {
   margin: 0;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.1rem;
 }
 .chat-bubble .marks {
@@ -2526,7 +2528,7 @@ input:focus {
 .speaker {
   display: block;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
 }
 .turn.waiting {
@@ -2539,7 +2541,7 @@ input:focus {
 }
 .frame {
   font-size: 1.8rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .blank {
   display: inline-block;
@@ -2561,7 +2563,7 @@ input:focus {
 }
 .prompt {
   font-size: 1.4rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .hints {
   list-style: none;
@@ -2574,7 +2576,7 @@ input:focus {
 }
 .example {
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 700;
   font-style: italic;
 }
 .said-card {
@@ -2582,7 +2584,7 @@ input:focus {
 }
 .said {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .tara-card {
   display: flex;
@@ -2595,10 +2597,10 @@ input:focus {
 }
 .praise {
   font-size: 1.15rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .try-saying {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--primary-strong);
 }
 
@@ -2625,7 +2627,7 @@ input:focus {
 .check-text {
   flex: 1;
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .check-box {
   display: grid;
@@ -2635,7 +2637,7 @@ input:focus {
   border-radius: 10px;
   border: 3px solid var(--border);
   color: var(--good);
-  font-weight: 900;
+  font-weight: 800;
 }
 .check-item.on .check-box {
   border-color: var(--good);
@@ -2667,7 +2669,7 @@ input:focus {
 }
 .score {
   font-size: 2.6rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 0;
   color: var(--primary-strong);
 }
@@ -2717,7 +2719,7 @@ input:focus {
   border-radius: 50%;
   background: var(--surface-2);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
 }
 .day.on {
@@ -2746,7 +2748,7 @@ input:focus {
 }
 .stat strong {
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .stat .bar {
   width: 100%;
@@ -3019,7 +3021,7 @@ input:focus {
   background: var(--violet);
   box-shadow: 0 4px 0 var(--primary-deep);
   color: #fff;
-  font-weight: 900;
+  font-weight: 800;
 }
 .path-week-count {
   flex-shrink: 0;
@@ -3028,7 +3030,7 @@ input:focus {
   border: 2px solid var(--line);
   background: #fff;
   color: var(--primary);
-  font-weight: 900;
+  font-weight: 800;
 }
 .path-week-count.won {
   border-color: #f3d98a;
@@ -3156,7 +3158,7 @@ a.path-hit:active .path-stone {
   background: var(--good);
   color: #fff;
   font-size: 0.85rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 /* The period a stone starts, as a little tag on its top left. */
 .path-period {
@@ -3169,7 +3171,7 @@ a.path-hit:active .path-stone {
   box-shadow: 0 2px 0 var(--primary-deep);
   color: #fff;
   font-size: 0.7rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -3201,7 +3203,7 @@ a.path-hit:active .path-stone {
   background: var(--text);
   color: #fff;
   font-size: 0.78rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -3322,7 +3324,7 @@ a.path-hit:active .path-stone {
 .path-more-go {
   color: var(--primary);
   font-size: 1.3rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 @media (max-width: 560px) {
@@ -3437,13 +3439,13 @@ a.path-hit:active .path-stone {
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--sun-soft);
-  font-weight: 900;
+  font-weight: 800;
 }
 .set-ask {
   margin: 18px 0 0;
   font-family: var(--heading);
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .lessons-done {
   display: flex;
@@ -3510,7 +3512,7 @@ a.path-hit:active .path-stone {
   border-radius: 10px;
   background: var(--primary-soft);
   color: var(--primary-strong);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.12em;
 }
 .new-class {
@@ -3536,7 +3538,7 @@ a.path-hit:active .path-stone {
 }
 .code-big {
   font-size: 2.2rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.18em;
   padding: 6px 16px;
   border-radius: 16px;
@@ -3574,7 +3576,7 @@ a.path-hit:active .path-stone {
   align-items: center;
   gap: 10px;
   color: inherit;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 .detail {
@@ -3590,11 +3592,11 @@ a.path-hit:active .path-stone {
 .grid-table .grid-name {
   text-align: left;
   white-space: nowrap;
-  font-weight: 800;
+  font-weight: 700;
 }
 .heat {
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   border-radius: 8px;
 }
 .heat-1 {
@@ -3627,14 +3629,14 @@ a.path-hit:active .path-stone {
 .plan-banner h1 {
   margin: 0;
   font-size: clamp(1.8rem, 5vw, 2.8rem);
-  font-weight: 800;
+  font-weight: 700;
 }
 .plan-level {
-  font-weight: 900;
+  font-weight: 800;
   opacity: 0.9;
 }
 .plan-no {
-  font-weight: 900;
+  font-weight: 800;
   margin-right: 10px;
 }
 .plan-meta {
@@ -3670,7 +3672,7 @@ a.path-hit:active .path-stone {
   color: #fff;
 }
 .week-cell {
-  font-weight: 800;
+  font-weight: 700;
   background: var(--surface-2);
 }
 .plan-period-head {
@@ -3753,7 +3755,7 @@ a.path-hit:active .path-stone {
   width: 100%;
   text-align: center;
   font-size: 1.8rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.3em;
   text-transform: uppercase;
 }
@@ -3807,13 +3809,13 @@ a.path-hit:active .path-stone {
 }
 .slip-brand {
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--primary-strong);
 }
 .slip-name {
   margin: 4px 0 8px !important;
   font-size: 1.2rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .slip dl {
   display: grid;
@@ -3827,7 +3829,7 @@ a.path-hit:active .path-stone {
 }
 .slip dd {
   margin: 0;
-  font-weight: 800;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 .slip-secret {
@@ -3870,7 +3872,7 @@ a.path-hit:active .path-stone {
 }
 .student-row-head span {
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -3965,7 +3967,7 @@ a.path-hit:active .path-stone {
 }
 .tool-stat {
   margin-top: 6px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.9rem;
   color: var(--primary-strong);
 }
@@ -4230,7 +4232,7 @@ kbd {
   border: 2px solid var(--border);
   background: var(--surface);
   font-family: inherit;
-  font-weight: 900;
+  font-weight: 800;
   text-align: center;
 }
 .keyboard {
@@ -4263,7 +4265,7 @@ kbd {
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(0.8rem, 2.6vw, 1.05rem);
   cursor: pointer;
   touch-action: manipulation;
@@ -4563,7 +4565,7 @@ kbd {
     border-radius: 24px;
     font-family: var(--heading);
     font-size: 0.8rem;
-    font-weight: 800;
+    font-weight: 700;
     color: #fff;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
@@ -4636,7 +4638,7 @@ kbd {
   border: 0;
   border-radius: 12px;
   background: transparent;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
   cursor: pointer;
 }
@@ -4819,7 +4821,7 @@ kbd {
 .clue-no {
   margin-right: 6px;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -4988,7 +4990,7 @@ kbd {
 .way span {
   display: block;
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -5105,7 +5107,7 @@ kbd {
 }
 .puzzle-caption {
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .game-thumb {
   width: 40px;
@@ -5131,7 +5133,7 @@ kbd {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.15s ease;
 }
@@ -5193,7 +5195,7 @@ kbd {
   gap: 12px;
   padding: 24px;
   color: #7a5b2e;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .book-paint p {
@@ -5543,7 +5545,7 @@ kbd {
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .grade-tab small {
@@ -5677,7 +5679,7 @@ kbd {
 .maths-score {
   margin: 0;
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .maths-play {
   display: grid;
@@ -5705,7 +5707,7 @@ kbd {
   gap: 10px;
   margin: 0;
   font-size: clamp(2.2rem, 8vw, 3.6rem);
-  font-weight: 900;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   animation: sum-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
@@ -5742,7 +5744,7 @@ kbd {
   background: var(--surface-solid);
   color: var(--text);
   font: inherit;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
   touch-action: manipulation;
   box-shadow: 0 3px 0 var(--border);
@@ -5796,7 +5798,7 @@ kbd {
   color: #fff;
   font: inherit;
   font-size: clamp(1.6rem, 5vw, 2.2rem);
-  font-weight: 900;
+  font-weight: 800;
   text-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
   cursor: pointer;
   touch-action: manipulation;
@@ -5904,7 +5906,7 @@ kbd {
   right: 10px;
   color: rgb(255 255 255 / 0.75);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   transform: translateY(-50%);
 }
 .race-flag {
@@ -5948,12 +5950,12 @@ kbd {
   place-items: center;
   color: var(--bad);
   font-size: 1.4em;
-  font-weight: 900;
+  font-weight: 800;
 }
 .pic-op {
   color: var(--muted);
   font-size: 2.4rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 @keyframes pic-in {
   from {
@@ -5980,7 +5982,7 @@ kbd {
   background: rgb(124 92 255 / 0.16);
   color: var(--violet);
   font-size: 0.72rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 .typing-game-card {
@@ -6003,7 +6005,7 @@ kbd {
   border-radius: 999px;
   background: var(--surface-solid);
   color: var(--text);
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 6px 16px -8px rgb(31 42 68 / 0.5);
 }
 .typing-game-drops span:last-child {
@@ -6085,7 +6087,7 @@ kbd {
   color: var(--text);
   font: inherit;
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .rain-input.off {
@@ -6284,7 +6286,7 @@ body:has(.sidebar) {
   background: var(--pink);
   box-shadow: 0 3px 0 var(--pink-side);
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .sidebar nav {
   display: grid;
@@ -6361,7 +6363,7 @@ body:has(.sidebar) {
   text-transform: none;
   letter-spacing: 0;
   font-size: 0.95rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
 }
 .bar-good span {
@@ -6381,7 +6383,7 @@ body:has(.sidebar) {
   color: var(--tile-side);
   font-family: var(--heading);
   font-size: 1.08rem;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
   transition:
     transform 0.2s var(--bounce),
@@ -6487,7 +6489,7 @@ body:has(.sidebar) {
   color: var(--pink-side);
   font-family: var(--heading);
   font-size: 1.08rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .note-title .icon {
@@ -6656,7 +6658,7 @@ button.quick {
   border-radius: 999px;
   border: 2px solid var(--border);
   background: #fff;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .roll-tabs button.on {
@@ -6669,7 +6671,7 @@ button.quick {
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
 .roll {
@@ -7023,7 +7025,7 @@ a.card:active {
   padding: 18px 8px 16px;
   border: 0;
   border-radius: 22px;
-  font: 800 1.2rem var(--heading);
+  font: 700 1.2rem var(--heading);
   color: #fff;
   cursor: pointer;
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.16);
@@ -7277,7 +7279,7 @@ a.card:active {
   box-shadow: 0 3px 0 var(--primary-deep);
   color: #fff;
   font-family: var(--heading);
-  font-weight: 800;
+  font-weight: 700;
   transition: transform 0.16s var(--ease-out);
 }
 .progress-card-tab:active .progress-card-open {
@@ -7466,7 +7468,7 @@ a.card:active {
   margin: 18px 0 0;
   font-family: var(--heading);
   font-size: clamp(2rem, 4.3vw, 4.1rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -7761,7 +7763,7 @@ a.card:active {
   border: 2px solid var(--line);
   border-radius: 999px;
   background: #fff;
-  font: 800 1.05rem var(--heading);
+  font: 700 1.05rem var(--heading);
   color: var(--primary-strong);
   cursor: pointer;
   transition:
@@ -7817,7 +7819,7 @@ a.card:active {
   }
 }
 .phonics-big {
-  font: 800 2.7rem/1 var(--heading);
+  font: 700 2.7rem/1 var(--heading);
   color: var(--tile-side);
 }
 .phonics-big small,
@@ -7831,7 +7833,7 @@ a.card:active {
   line-height: 1.15;
 }
 .phonics-word {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1rem;
   color: var(--ink);
 }
@@ -7860,12 +7862,12 @@ a.card:active {
   padding: 2px 6px;
   border-radius: 8px;
   color: #fff;
-  font: 800 0.8rem var(--heading);
+  font: 700 0.8rem var(--heading);
   font-style: normal;
 }
 .phonics-choice {
   font-family: var(--heading);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--primary-strong);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -7926,7 +7928,7 @@ a.card:active {
 }
 .rc-kicker {
   margin: 0;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -7965,15 +7967,15 @@ a.card:active {
   white-space: nowrap;
   background: #f3effe;
   color: #5b4b9a;
-  font-weight: 800;
+  font-weight: 700;
   text-align: left;
 }
 .rc-info td {
-  font-weight: 800;
+  font-weight: 700;
 }
 .rc-sub {
   margin: 8px 0 0;
-  font: 800 1.3rem var(--heading);
+  font: 700 1.3rem var(--heading);
   color: var(--primary-strong);
 }
 .rc-grid th,
@@ -7985,7 +7987,7 @@ a.card:active {
 .rc-grid thead th {
   background: var(--primary);
   color: #fff;
-  font-weight: 800;
+  font-weight: 700;
 }
 .rc-grid thead small {
   display: block;
@@ -8003,14 +8005,14 @@ a.card:active {
   min-width: 140px;
   text-align: left;
   background: #fff;
-  font-weight: 800;
+  font-weight: 700;
 }
 .rc-grid thead .rc-subject {
   background: var(--primary);
 }
 .rc-grid tfoot > tr > * {
   background: #f3effe;
-  font-weight: 900;
+  font-weight: 800;
 }
 .rc-grid tfoot .rc-subject {
   color: #5b4b9a;
@@ -8018,7 +8020,7 @@ a.card:active {
 }
 .rc-grid .rc-avg {
   color: var(--primary-strong);
-  font-weight: 900;
+  font-weight: 800;
 }
 .rc-grid .rc-low {
   color: var(--bad);
@@ -8026,12 +8028,12 @@ a.card:active {
 .rc-learn th {
   background: #f3effe;
   color: #5b4b9a;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.85rem;
 }
 .rc-learn td {
   text-align: center;
-  font: 800 1.5rem var(--heading);
+  font: 700 1.5rem var(--heading);
 }
 .rc-empty {
   margin: 0;
@@ -8220,7 +8222,7 @@ a.card:active {
   background: var(--primary-soft);
   color: var(--primary-strong);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* The child's card */
@@ -8248,7 +8250,7 @@ a.card:active {
 }
 .home-me-top h1 {
   margin: 0 0 4px;
-  font: 800 1.45rem/1.15 var(--heading);
+  font: 700 1.45rem/1.15 var(--heading);
   color: var(--ink);
 }
 .home-level {
@@ -8273,7 +8275,7 @@ a.card:active {
 }
 .home-level p {
   margin: 0;
-  font: 800 1.3rem var(--heading);
+  font: 700 1.3rem var(--heading);
   color: var(--primary-strong);
 }
 .home-level p > span {
@@ -8316,13 +8318,13 @@ a.card:active {
 }
 .home-stats p {
   margin: 0;
-  font: 800 1.35rem/1 var(--heading);
+  font: 700 1.35rem/1 var(--heading);
   color: var(--ink);
 }
 .home-stats small {
   color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .home-days {
   display: flex;
@@ -8338,7 +8340,7 @@ a.card:active {
   border: 2px solid var(--line);
   color: var(--muted);
   font-size: 0.68rem;
-  font-weight: 900;
+  font-weight: 800;
   animation: tile-pop 0.3s var(--bounce) backwards;
 }
 .home-days span.on {
@@ -8476,7 +8478,7 @@ a.card:active {
 .home-eyebrow {
   margin: 0;
   font-size: 0.74rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--primary-strong);
@@ -8503,7 +8505,7 @@ a.card:active {
   background: #7462d4;
   box-shadow: 0 4px 0 #5a4ab3;
   color: #fff;
-  font: 800 1rem var(--heading);
+  font: 700 1rem var(--heading);
   text-decoration: none;
   white-space: nowrap;
   transition: transform 0.14s var(--ease-out);
@@ -8516,7 +8518,7 @@ a.card:active {
 /* Badges */
 .home-panel h2 {
   margin: 0 0 12px;
-  font: 800 1.3rem var(--heading);
+  font: 700 1.3rem var(--heading);
   color: var(--ink);
 }
 .home-panel-head {
@@ -8698,7 +8700,7 @@ a.card:active {
   border-radius: 999px;
   background: #fff;
   color: color-mix(in srgb, var(--tile-side) 70%, var(--ink));
-  font: 800 0.85rem var(--heading);
+  font: 700 0.85rem var(--heading);
   text-decoration: none;
   cursor: pointer;
 }
@@ -8771,7 +8773,7 @@ a.card:active {
   background: #fff;
   color: var(--ink);
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* The picture tiles */
@@ -8843,7 +8845,7 @@ a.card:active {
   min-width: 0;
 }
 .studio-tile strong {
-  font: 800 1.2rem/1.2 var(--heading);
+  font: 700 1.2rem/1.2 var(--heading);
 }
 .studio-tile-text > span {
   color: var(--muted);
@@ -8859,7 +8861,7 @@ a.card:active {
   background: color-mix(in srgb, var(--tile) 13%, #fff);
   color: color-mix(in srgb, var(--tile-side) 65%, var(--ink));
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .studio-tile.big {
   grid-column: span 2;
@@ -8919,7 +8921,7 @@ a.card:active {
 }
 .studio-panel h2 {
   margin: 0 0 6px;
-  font: 800 1.2rem var(--heading);
+  font: 700 1.2rem var(--heading);
   color: var(--ink);
 }
 .studio-panel-head {
@@ -9027,7 +9029,7 @@ a.card:active {
   background: #fff;
   color: var(--muted);
   font-size: 0.85rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 .studio-steps li.done {
   border-color: color-mix(in srgb, var(--good) 50%, #fff);
@@ -9344,7 +9346,7 @@ a.card:active {
   min-width: 0;
 }
 .ov-link strong {
-  font: 800 0.98rem/1.2 var(--heading);
+  font: 700 0.98rem/1.2 var(--heading);
 }
 .ov-link small {
   overflow: hidden;
@@ -9477,12 +9479,12 @@ a.card:active {
 .ov-group {
   margin: 14px 10px 4px;
   color: var(--muted);
-  font: 800 0.72rem/1 var(--heading);
+  font: 700 0.72rem/1 var(--heading);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .ov-num {
-  font: 800 1.05rem/1 var(--heading);
+  font: 700 1.05rem/1 var(--heading);
 }
 .home-menu .ov-link.here {
   border-color: color-mix(in srgb, var(--tile) 32%, #fff);
@@ -9591,7 +9593,7 @@ a.card:active {
   border-radius: 999px;
   background: #fff;
   color: var(--muted);
-  font: 800 0.88rem/1.2 var(--heading);
+  font: 700 0.88rem/1.2 var(--heading);
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
@@ -9698,14 +9700,14 @@ a.card:active {
 .present-kicker {
   margin: 0 0 4px;
   color: #7462d4;
-  font: 800 0.74rem/1 var(--heading);
+  font: 700 0.74rem/1 var(--heading);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .present-prompt {
   margin: 0;
   color: var(--ink);
-  font: 800 1.3rem/1.3 var(--heading);
+  font: 700 1.3rem/1.3 var(--heading);
 }
 .present-task-tools {
   display: flex;
@@ -9745,13 +9747,13 @@ a.card:active {
 }
 .present-goal-head strong {
   color: var(--ink);
-  font: 800 1rem/1.25 var(--heading);
+  font: 700 1rem/1.25 var(--heading);
 }
 .present-goal-head span {
   flex-shrink: 0;
   color: var(--muted);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .present-goal .target-chips {
   justify-content: flex-start;
@@ -9798,7 +9800,7 @@ a.card:active {
   margin: 0 0 2px;
   color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .present-said .said {
   margin: 0;
@@ -9895,7 +9897,7 @@ a.card:active {
 .ov-notice h2 {
   margin: 0 0 6px;
   color: var(--ink);
-  font: 800 1.05rem/1.2 var(--heading);
+  font: 700 1.05rem/1.2 var(--heading);
 }
 .ov-notice ul {
   display: grid;
@@ -9917,7 +9919,7 @@ a.card:active {
   background: color-mix(in srgb, var(--sun) 30%, #fff);
   color: #854d0e;
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .ov-notice p {
   margin: 0;
@@ -10030,7 +10032,7 @@ a.card:active {
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .leave-status.is-pending {
   background: #fff3d6;
@@ -10055,7 +10057,7 @@ a.card:active {
   overflow-wrap: anywhere;
 }
 .leave-note span {
-  font-weight: 800;
+  font-weight: 700;
 }
 .leave-who {
   display: inline-flex;
@@ -10086,7 +10088,7 @@ a.card:active {
   background: #fff3d6;
   color: #92590a;
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .leave-note-input {
   min-height: 44px;
@@ -10218,14 +10220,14 @@ a.card:active {
 }
 .subj-avg {
   margin-left: auto;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .subj-tag {
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .subj-tag.weak {
   background: var(--bad-soft);
@@ -10315,7 +10317,7 @@ a.card:active {
   font-weight: 700;
 }
 .att-stat strong {
-  font: 800 1.7rem/1.1 var(--heading);
+  font: 700 1.7rem/1.1 var(--heading);
   font-variant-numeric: tabular-nums;
 }
 .att-stat small {
@@ -10350,7 +10352,7 @@ a.card:active {
   margin-bottom: 12px;
 }
 .att-month strong {
-  font: 800 1.05rem/1.2 var(--heading);
+  font: 700 1.05rem/1.2 var(--heading);
 }
 .att-month .btn {
   min-width: 44px;
@@ -10541,7 +10543,7 @@ a.card:active {
   background: #f1ecff;
   color: #5a4ab3;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .skill-level.lv-excellent,
 .skill-level.lv-good {
@@ -10587,7 +10589,7 @@ a.card:active {
 }
 .skill-tile-value {
   color: var(--ink);
-  font: 800 1.05rem/1.25 var(--heading);
+  font: 700 1.05rem/1.25 var(--heading);
 }
 
 /* Progress card: year picker and History */
@@ -10613,7 +10615,7 @@ a.card:active {
   background: transparent;
   color: #5a4ab3;
   font: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
@@ -10667,7 +10669,7 @@ a.card:active {
 }
 .rch-pct {
   min-width: 56px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .rch-subjects {
@@ -10694,7 +10696,7 @@ a.card:active {
   border-radius: 999px;
   background: #f1ecff;
   color: #5a4ab3;
-  font: 800 0.8rem/1.4 var(--ui-font);
+  font: 700 0.8rem/1.4 var(--ui-font);
 }
 .tab-count {
   display: inline-grid;
@@ -10707,7 +10709,7 @@ a.card:active {
   background: #f2b544;
   color: #fff;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 /* In the phone app (main.tsx adds .in-app): what a web view can't do, like printing, is hidden. */
 .in-app .no-app {
@@ -10854,6 +10856,6 @@ a.card:active {
   color: #5b3fc4;
 }
 .result-score {
-  font-weight: 800;
+  font-weight: 700;
   color: var(--ink);
 }

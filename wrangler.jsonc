@@ -5,7 +5,7 @@
   // /app, …) is the React app, which the Worker answers with app.html.
   "name": "school-learning-app",
   "main": "worker/index.ts",
-  "account_id": "e0668d76e3b5c6013773f28a7cd47d7c",
+  "account_id": "111aa98bcf02c74b7ad25420f1d6a104",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
@@ -21,16 +21,18 @@
     {
       "binding": "DB",
       "database_name": "school-learning-db",
-      "database_id": "96978edf-d3f3-457b-9da6-3a216b4d123f",
+      "database_id": "a69887f2-a06d-447e-bfbe-bfbcdf742677",
       "migrations_dir": "migrations"
     }
   ],
   // Daily tidy-up of expired sessions (03:00 India time).
   "triggers": { "crons": ["30 21 * * *"] },
   "observability": { "enabled": true },
-  // The app's own address (Cloudflare makes its DNS record and certificate).
-  "routes": [{ "pattern": "vinspark.havins.in", "custom_domain": true }]
-  // Secrets: TEACHER_CODE (teachers enter it to create a teacher account), GROQ_API_KEY (the
-  // Groq key for all of Tara's AI: worker/groq.ts) and ZYPHRA_API_KEY (Tara's voice, ZONOS3-Mini on
-  // Zyphra Cloud: worker/zonos.ts).
+  // Served at its workers.dev address. To use your own domain (one on this Cloudflare account), add:
+  // "routes": [{ "pattern": "app.example.com", "custom_domain": true }]
+  "workers_dev": true
+  // Secrets: TEACHER_CODE (teachers enter it to create a teacher account) and GROQ_API_KEY (the
+  // Groq key for all of Tara's AI, worker/groq.ts, and her voice, worker/groqvoice.ts). Optional:
+  // GEMINI_API_KEY (hearing the child first, storybook paintings), ZYPHRA_API_KEY /
+  // ELEVENLABS_API_KEYS (other voices; when set they speak instead of Groq).
 }
