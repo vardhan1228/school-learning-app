@@ -191,9 +191,9 @@ export function StudioHome() {
         ))}
       </section>
 
-      {learner && course.units.length > 0 && (
+      {course.units.length > 0 && (
         <>
-          <h2 className="section-title">My lessons</h2>
+          <h2 className="section-title">{learner ? "My lessons" : "Lessons"}</h2>
           <section className="studio-tiles tools" aria-label="My lessons">
             {course.units.map((unit, i) => {
               const up = unitProgress(unit, progress);
@@ -204,13 +204,17 @@ export function StudioHome() {
                   pic="book"
                   tone={UNIT_TONES[i % UNIT_TONES.length]}
                   name={unit.title}
-                  about={`Unit ${unit.unitNo}${now?.unit.id === unit.id ? " · you are here" : ""}`}
-                  stat={`${up.finished} of ${up.total} done`}
+                  about={`Unit ${unit.unitNo}${learner && now?.unit.id === unit.id ? " · you are here" : ""}`}
+                  stat={learner ? `${up.finished} of ${up.total} done` : `${up.total} activities`}
                 />
               );
             })}
           </section>
+        </>
+      )}
 
+      {learner && (
+        <>
           <section className="studio-panel studio-badges" aria-labelledby="badges-title">
             <div className="studio-panel-head">
               <h2 id="badges-title">My badges</h2>

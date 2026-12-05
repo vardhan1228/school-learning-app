@@ -151,7 +151,7 @@ function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => 
 const PORTAL_PATHS = [/^\/plans$/, /^\/my-class$/, /^\/attendance$/, /^\/marks$/, /^\/class\//, /^\/exam\//, /^\/student\//];
 
 function Screen({ path, role }: { path: string; role: User["role"] }) {
-  const { course, user } = useApp();
+  const { user } = useApp();
   let m: Record<string, string> | null;
   if (role !== "student" && PORTAL_PATHS.some((p) => p.test(path))) {
     location.replace(portalPage(user));
@@ -177,7 +177,7 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if ((m = match("/unit/:id", path))) return <UnitPage unitId={Number(m.id)} />;
   if ((m = match("/activity/:id", path))) return <ActivityPage activityId={Number(m.id)} />;
   // A teacher's home here is the lessons as a student sees them (the first unit's path).
-  if (role === "teacher") return course.units[0] ? <UnitPage unitId={course.units[0].id} /> : <StudioHome />;
+  if (role === "teacher") return <StudioHome />;
   if (role === "parent") return <StudioHome />;
   if (match("/me", path)) return <Profile />;
   return <StudioHome />;

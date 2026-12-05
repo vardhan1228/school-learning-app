@@ -404,7 +404,8 @@ type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; tab?: tr
 // marks, leave, notes, lesson plans) is on the school portal (public/teacher.html, parent.html).
 // A teacher's and a parent's AI Studio and Games are on the school portal's Tara menu
 // (public/teacher.html, parent.html), not in here (the user asked, 2026-12-05).
-const TEACHER_NAV: NavItem[] = [{ to: "/", also: ["/unit/", "/activity/"], label: "Lessons", icon: "cap" }];
+// One Tara option everywhere: AI Studio (the user asked, 2026-12-05), with the lessons inside it.
+const TEACHER_NAV: NavItem[] = [{ to: "/studio", on: /^\/(studio|unit|activity|maths|listen)?(\/|$)/, label: "AI Studio", icon: "sparkles" }];
 // AI Studio is a child's home (the Learn page was folded into it, 2026-12-05); Games stays in the
 // phone tab bar only.
 const STUDENT_NAV: NavItem[] = [
