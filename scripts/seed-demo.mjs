@@ -12,9 +12,21 @@
 //            anita.rao / teacher@123, thomas / teacher@123
 //   parent   emma.johnson + 9876501234 (or 9876543210): Emma and her brother Ryan
 //   student  every child's password is 1234 (emma.johnson, ryan.johnson, liam.obrien, …)
+//
+// With --live it writes seeds/live.sql instead, for the real database: the same teachers, classes
+// and students, each with a new random password (listed in seeds/live-accounts.txt, which, like
+// all of seeds/, is never committed), no admin (the real admin is made by hand) and no sample
+// notices, leave or exam dates.
+//
+//   node scripts/seed-demo.mjs --live && npx wrangler d1 execute school-learning-db --remote --file seeds/live.sql
 import { webcrypto as crypto } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 
+const LIVE = process.argv.includes("--live");
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+const randomPw = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ALPHA[b % ALPHA.length]).join("");
+const randomPin = () => String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+const accounts = [];
 const ITER = 100_000;
 const b64 = (u8) => Buffer.from(u8).toString("base64");
 async function hash(password) {
@@ -47,10 +59,16 @@ const staff = [
   { id: "t-rao", name: "Mrs. Rao", login: "anita.rao", pw: "teacher@123", admin: 0, avatar: "🦊" },
   { id: "t-thomas", name: "Mr. Thomas", login: "thomas", pw: "teacher@123", admin: 0, avatar: "🐯" },
 ];
-for (const t of staff)
+for (const t of staff) {
+  if (LIVE && t.admin) continue;
+  if (LIVE) {
+    t.pw = randomPw(10);
+    accounts.push(`teacher  ${t.name.padEnd(14)} ${t.login.padEnd(22)} ${t.pw}`);
+  }
   sql.push(
     `INSERT OR IGNORE INTO users (id, role, name, login, avatar, password_hash, class_id, created_at, is_admin) VALUES (${q(t.id)}, 'teacher', ${q(t.name)}, ${q(t.login)}, ${q(t.avatar)}, ${q(await hash(t.pw))}, NULL, ${q(created)}, ${t.admin});`,
   );
+}
 
 // --- Classes ---------------------------------------------------------------------------------------
 const classes = [
@@ -100,11 +118,25 @@ const students = [
 const studentPw = await hash("1234");
 for (const s of students) {
   const p = s.profile;
+  let pw = studentPw;
+  if (LIVE) {
+    const pin = randomPin();
+    pw = await hash(pin);
+    accounts.push(`student  ${`${p.first} ${p.last}`.padEnd(14)} ${s.login.padEnd(22)} ${pin}   (parent: ${s.login} + ${p.mother.phone} or ${p.father.phone})`);
+  }
   const phones = [...new Set([p.mother.phone, p.father.phone].filter(Boolean).map((x) => `+91${x}`))];
   sql.push(
-    `INSERT OR IGNORE INTO users (id, role, name, login, avatar, password_hash, class_id, parent_phone, parent_phone2, created_at) VALUES (${q(s.id)}, 'student', ${q(`${p.first} ${p.last}`)}, ${q(s.login)}, '', ${q(studentPw)}, ${q(classOf(s.cls, s.section))}, ${q(phones[0] ?? "")}, ${q(phones[1] ?? "")}, ${q(`${p.joined}T04:00:00.000Z`)});`,
+    `INSERT OR IGNORE INTO users (id, role, name, login, avatar, password_hash, class_id, parent_phone, parent_phone2, created_at) VALUES (${q(s.id)}, 'student', ${q(`${p.first} ${p.last}`)}, ${q(s.login)}, '', ${q(pw)}, ${q(classOf(s.cls, s.section))}, ${q(phones[0] ?? "")}, ${q(phones[1] ?? "")}, ${q(`${p.joined}T04:00:00.000Z`)});`,
     `INSERT OR IGNORE INTO student_profiles (user_id, data, updated_at) VALUES (${q(s.id)}, ${q(JSON.stringify(p))}, ${q(iso(now))});`,
   );
+}
+
+if (LIVE) {
+  mkdirSync(new URL("../seeds/", import.meta.url), { recursive: true });
+  writeFileSync(new URL("../seeds/live.sql", import.meta.url), `-- Accounts for the real D1 (scripts/seed-demo.mjs --live).\n${sql.join("\n")}\n`);
+  writeFileSync(new URL("../seeds/live-accounts.txt", import.meta.url), `Vins Spark accounts (keep private)\n\n${accounts.join("\n")}\n`);
+  console.log(`Wrote seeds/live.sql (${sql.length} statements) and seeds/live-accounts.txt`);
+  process.exit(0);
 }
 
 // --- Leave requests --------------------------------------------------------------------------------
