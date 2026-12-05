@@ -10,6 +10,7 @@
     "db:seed": "node scripts/seed-level-b-unit-1.mjs migrations/0002_level_b_unit_1.sql",
     "db:migrate": "wrangler d1 migrations apply school-learning-db --remote",
     "db:migrate:local": "wrangler d1 migrations apply school-learning-db --local",
+    "db:seed:demo:local": "node scripts/seed-demo.mjs && wrangler d1 execute school-learning-db --local --file seeds/demo.sql",
     "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {

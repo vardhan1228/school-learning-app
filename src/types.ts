@@ -10,6 +10,8 @@ export type User = {
   avatar: string;
   classId: string | null;
   className: string | null;
+  // A teacher who also runs the school portal's admin pages.
+  isAdmin?: boolean;
 };
 
 export type QuizQuestion = { emoji?: string; prompt?: string; say?: string; options: string[]; answer: number };

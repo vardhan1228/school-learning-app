@@ -1,7 +1,14 @@
 // A tiny router: real paths (the Worker serves the app for any of them) and history.
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 
+// "/" is the school portal's landing page (public/index.html), so the app's own home, which the
+// app still calls "/", is at /app in the address bar.
+export const APP_HOME = "/app";
+export const toUrl = (path: string) => (path === "/" ? APP_HOME : path.startsWith("/?") || path.startsWith("/#") ? APP_HOME + path.slice(1) : path);
+const fromUrl = (pathname: string) => (pathname === APP_HOME || pathname === `${APP_HOME}/` ? "/" : pathname);
+
 export function navigate(path: string, { replace = false } = {}): void {
+  path = toUrl(path);
   if (replace) history.replaceState(null, "", path);
   else history.pushState(null, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
@@ -9,9 +16,9 @@ export function navigate(path: string, { replace = false } = {}): void {
 }
 
 export function usePath(): string {
-  const [path, setPath] = useState(() => location.pathname);
+  const [path, setPath] = useState(() => fromUrl(location.pathname));
   useEffect(() => {
-    const onChange = () => setPath(location.pathname);
+    const onChange = () => setPath(fromUrl(location.pathname));
     window.addEventListener("popstate", onChange);
     return () => window.removeEventListener("popstate", onChange);
   }, []);
@@ -38,5 +45,5 @@ export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorEl
     e.preventDefault();
     navigate(to);
   };
-  return <a href={to} onClick={go} {...rest} />;
+  return <a href={toUrl(to)} onClick={go} {...rest} />;
 }

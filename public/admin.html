@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Portal — Vins Spark</title>
+<link rel="stylesheet" href="site/style.css">
+<script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+<style>
+  .kanban { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+  .kcol { background: var(--bg); border-radius: 14px; padding: 12px; min-height: 300px; }
+  .kcol h4 { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 10px; }
+  .kcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+  .kcard b { display: block; font-size: 13.5px; }
+  .kcard span { font-size: 12px; color: var(--muted); }
+  .room { border-radius: 16px; padding: 18px; border: 1px solid var(--line); background: var(--card); }
+  .room .emoji { font-size: 30px; }
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+<div class="app">
+
+  <aside class="sidebar">
+    <a href="index.html" class="logo">
+      <div class="logo-mark"><img src="site/brand-mark.webp" alt="Vins Spark"></div>
+      <div class="logo-text"><span class="bv">Vins</span> <span class="bs">Spark</span><small>Admin</small></div>
+    </a>
+    <div class="card" style="padding:12px;margin-bottom:6px;background:var(--bg)">
+      <div class="row"><div class="stat-ico bg-primary" style="width:38px;height:38px"><i data-lucide="school"></i></div><div style="flex:1"><b style="font-size:13.5px">Maple Street Campus</b><div class="small muted">2 campuses</div></div><i data-lucide="chevrons-up-down" class="muted"></i></div>
+    </div>
+    <div class="nav-label">Management</div>
+    <nav class="nav">
+      <a data-go="overview" class="active" data-title="Overview"><i data-lucide="layout-dashboard"></i> Overview</a>
+      <a data-go="students" data-title="Students"><i data-lucide="baby"></i> Students</a>
+      <a data-go="register" data-title="Register Student"><i data-lucide="user-plus"></i> Register student</a>
+      <a data-go="leavesA" data-title="Leave Requests"><i data-lucide="calendar-x"></i> Leave requests <span class="count" id="lvCountA">0</span></a>
+      <a data-go="admissions" data-title="Admissions"><i data-lucide="user-plus"></i> Admissions <span class="count">6</span></a>
+      <a data-go="staff" data-title="Staff"><i data-lucide="users"></i> Staff</a>
+      <a data-go="rooms" data-title="Classes"><i data-lucide="door-open"></i> Classes</a>
+      <a data-go="transportA" data-title="Transport"><i data-lucide="bus"></i> Transport <span class="count" style="background:var(--mint)">Live</span></a>
+      <a data-go="years" data-title="Academic Years"><i data-lucide="calendar-range"></i> Academic years</a>
+      <a data-go="examsA" data-title="Exams"><i data-lucide="file-pen-line"></i> Exams</a>
+      <a data-go="subjectsA" data-title="Subjects & Syllabus"><i data-lucide="book-open-check"></i> Subjects</a>
+    </nav>
+    <div class="nav-label">Finance & comms</div>
+    <nav class="nav">
+      <a data-go="billing" data-title="Billing"><i data-lucide="wallet"></i> Billing</a>
+      <a data-go="announce" data-title="Announcements"><i data-lucide="megaphone"></i> Announcements</a>
+      <a data-go="settings" data-title="Settings"><i data-lucide="settings"></i> Settings</a>
+    </nav>
+    <div class="nav-label">Learning app · Tara</div>
+    <nav class="nav">
+      <a href="teacher.html"><i data-lucide="presentation"></i> Teacher portal</a>
+      <a href="/studio"><i data-lucide="sparkles"></i> AI Studio</a>
+    </nav>
+    <div class="sidebar-foot"><nav class="nav"><a href="login.html"><i data-lucide="log-out"></i> Sign out</a></nav></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn menu-toggle"><i data-lucide="menu"></i></button>
+      <div><h1 data-page-title>Overview</h1></div>
+      <div class="search"><i data-lucide="search"></i><input placeholder="Search students, staff, invoices…"></div>
+      <select class="select-clean year-sel" title="Academic year"><option value="2026–27">AY 2026–27</option><option value="2025–26">AY 2025–26</option><option value="2024–25">AY 2024–25</option></select>
+      <button class="icon-btn"><i data-lucide="bell"></i><span class="dot"></span></button>
+      <div class="user-chip"><div class="avatar av-1">RG</div><div><b>Rachel Green</b><span>Director</span></div></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== OVERVIEW ===== -->
+      <section class="section active" id="overview">
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="baby"></i></div><div><div class="label">Enrolled children</div><div class="value">128</div><div class="trend up">▲ 6 this month</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="user-check"></i></div><div><div class="label">Attendance today</div><div class="value">94%</div><div class="small muted">120 of 128 present</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="dollar-sign"></i></div><div><div class="label">Revenue (Dec)</div><div class="value">$98.4k</div><div class="trend up">▲ 4.2% vs Nov</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-coral"><i data-lucide="receipt"></i></div><div><div class="label">Overdue invoices</div><div class="value">$6,120</div><div class="trend down">9 families</div></div></div>
+        </div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>Monthly revenue</h3><div class="tabs"><button class="active">2026</button><button>2025</button></div></div>
+            <div class="bars">
+              <div class="bar"><i style="height:62%"></i><span>Jan</span></div><div class="bar"><i style="height:64%"></i><span>Feb</span></div><div class="bar"><i style="height:66%"></i><span>Mar</span></div>
+              <div class="bar"><i style="height:68%"></i><span>Apr</span></div><div class="bar"><i style="height:70%"></i><span>May</span></div><div class="bar"><i style="height:60%"></i><span>Jun</span></div>
+              <div class="bar"><i style="height:55%"></i><span>Jul</span></div><div class="bar"><i style="height:74%"></i><span>Aug</span></div><div class="bar"><i style="height:82%"></i><span>Sep</span></div>
+              <div class="bar"><i style="height:86%"></i><span>Oct</span></div><div class="bar"><i style="height:88%"></i><span>Nov</span></div><div class="bar"><i style="height:92%"></i><span>Dec</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">Occupancy</h3>
+            <div class="row" style="gap:20px">
+              <div class="donut" style="background:conic-gradient(var(--primary) 0 91%, var(--line) 91% 100%)"><div><b>91%</b><span class="small muted">128 / 140</span></div></div>
+              <div class="legend"><span><i style="background:var(--primary)"></i>Enrolled · 128</span><span><i style="background:var(--line)"></i>Open seats · 12</span><span><i style="background:var(--sun)"></i>Waitlist · 23</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid g-3 mt-3">
+          <div class="card">
+            <div class="card-head"><h3>Classes today</h3><a data-go="rooms">All</a></div>
+            <div class="list">
+              <div class="list-item"><div class="stat-ico bg-pink" style="width:36px;height:36px">🐣</div><div class="meta"><b>Nursery</b><span>17 / 18 present</span></div><span class="badge bg-mint">94%</span></div>
+              <div class="list-item"><div class="stat-ico bg-sky" style="width:36px;height:36px">🐻</div><div class="meta"><b>LKG</b><span>No teacher in period 3</span></div><span class="badge bg-danger">Substitute</span></div>
+              <div class="list-item"><div class="stat-ico bg-sun" style="width:36px;height:36px">🌻</div><div class="meta"><b>UKG · Sunflowers</b><span>14 / 16 present</span></div><span class="badge bg-mint">88%</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">Needs attention</h3>
+            <div id="lvAttn"></div>
+            <div class="alert bg-danger mb-2"><i data-lucide="user-x"></i><div><b>Substitute needed · LKG</b><span class="small">Period 3 · Ms. Park on leave</span></div></div>
+            <div class="alert bg-sun mb-2"><i data-lucide="file-warning"></i><div><b>4 immunization records expiring</b><span class="small">Within 30 days</span></div></div>
+            <div class="alert bg-sky"><i data-lucide="badge-alert"></i><div><b>2 staff CPR certificates due</b><span class="small">Renew by Jan 15</span></div></div>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">Recent activity</h3>
+            <div class="list">
+              <div class="list-item"><div class="avatar sm av-2">SJ</div><div class="meta"><b>Sarah J. paid $850</b><span>2 min ago</span></div></div>
+              <div class="list-item"><div class="avatar sm av-3">MR</div><div class="meta"><b>Maria R. posted 4 photos</b><span>18 min ago</span></div></div>
+              <div class="list-item"><div class="avatar sm av-4">TW</div><div class="meta"><b>New enquiry: Tom W.</b><span>1h ago · Toddler program</span></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== STUDENTS ===== -->
+      <section class="section" id="students">
+        <div class="page-head"><div><h2>Students</h2></div><div class="row wrap"><button class="btn btn-ghost" data-toast="Import from Excel (demo)"><i data-lucide="upload"></i> Import</button><button class="btn btn-primary" id="stNewBtn"><i data-lucide="user-plus"></i> Register student</button></div></div>
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="users"></i></div><div><div class="label">Students</div><div class="value" id="stK1">0</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="user-plus"></i></div><div><div class="label">Joined 2026–27</div><div class="value" id="stK2">0</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sky"><i data-lucide="bus"></i></div><div><div class="label">Use school bus</div><div class="value" id="stK3">0</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="file-warning"></i></div><div><div class="label">Aadhaar missing</div><div class="value" id="stK4">0</div></div></div>
+        </div>
+        <div class="card">
+          <div class="row wrap mb-2" style="gap:10px">
+            <div class="search" style="display:flex;margin:0;width:300px;max-width:100%"><i data-lucide="search"></i><input id="stSearch" placeholder="Name, admission no., parent, phone…"></div>
+            <select class="select-clean" id="stCls"><option value="">All classes</option></select>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Admission no.</th><th>Student</th><th>Class</th><th>Date of birth</th><th>Parents</th><th>Aadhaar</th><th>Status</th><th></th></tr></thead>
+            <tbody id="stBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===== REGISTER / EDIT STUDENT ===== -->
+      <section class="section" id="register">
+        <div class="page-head"><div><h2 id="rgTitle">Register student</h2></div><div class="row"><button class="btn btn-ghost" data-go="students">Cancel</button><button class="btn btn-primary" id="rgSave"><i data-lucide="check"></i> <span id="rgSaveTxt">Register student</span></button></div></div>
+        <div class="alert bg-danger mb-2" id="rgErr" style="display:none"></div>
+        <div class="grid g-main">
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <div class="card-head"><h3>Student</h3><span class="badge bg-primary plain" id="rgAdmBadge">LS-2026-0000</span></div>
+              <div class="grid g-3" style="gap:12px">
+                <div class="field"><label>First name *</label><input class="input" id="rgFirst" placeholder="First name"></div>
+                <div class="field"><label>Last name *</label><input class="input" id="rgLast" placeholder="Last name / surname"></div>
+                <div class="field"><label>Full name</label><input class="input" id="rgFull" readonly style="background:var(--bg)"></div>
+                <div class="field"><label>Date of birth *</label><input type="date" class="input" id="rgDob"></div>
+                <div class="field"><label>Gender *</label><select class="input" id="rgGender"><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option></select></div>
+                <div class="field"><label>Student Aadhaar no. *</label><input class="input aad" id="rgAad" inputmode="numeric" maxlength="14" placeholder="XXXX XXXX XXXX"></div>
+                <div class="field"><label>Class *</label><select class="input" id="rgCls"></select></div>
+                <div class="field"><label>Section</label><select class="input" id="rgSec"><option>A</option><option>B</option><option>C</option></select></div>
+                <div class="field"><label>Roll no.</label><input class="input" id="rgRoll" inputmode="numeric"></div>
+                <div class="field"><label>Admission no.</label><input class="input" id="rgAdm"></div>
+                <div class="field"><label>Admission date</label><input type="date" class="input" id="rgJoined"></div>
+                <div class="field"><label>Previous school</label><input class="input" id="rgPrev" placeholder="If any"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Father</h3></div>
+              <div class="grid g-3" style="gap:12px">
+                <div class="field"><label>Full name *</label><input class="input" id="rgFName"></div>
+                <div class="field"><label>Aadhaar no.</label><input class="input aad" id="rgFAad" inputmode="numeric" maxlength="14" placeholder="XXXX XXXX XXXX"></div>
+                <div class="field"><label>Mobile *</label><input class="input" id="rgFPhone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+                <div class="field"><label>Email</label><input class="input" id="rgFEmail" type="email"></div>
+                <div class="field"><label>Occupation</label><input class="input" id="rgFOcc"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Mother</h3></div>
+              <div class="grid g-3" style="gap:12px">
+                <div class="field"><label>Full name *</label><input class="input" id="rgMName"></div>
+                <div class="field"><label>Aadhaar no.</label><input class="input aad" id="rgMAad" inputmode="numeric" maxlength="14" placeholder="XXXX XXXX XXXX"></div>
+                <div class="field"><label>Mobile</label><input class="input" id="rgMPhone" inputmode="numeric" maxlength="10" placeholder="10 digits"></div>
+                <div class="field"><label>Email</label><input class="input" id="rgMEmail" type="email"></div>
+                <div class="field"><label>Occupation</label><input class="input" id="rgMOcc"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Address</h3></div>
+              <div class="grid g-2" style="gap:12px">
+                <div class="field"><label>House / flat no., building *</label><input class="input" id="rgA1"></div>
+                <div class="field"><label>Street, area, landmark</label><input class="input" id="rgA2"></div>
+              </div>
+              <div class="grid g-4" style="gap:12px">
+                <div class="field"><label>City *</label><input class="input" id="rgCity"></div>
+                <div class="field"><label>District</label><input class="input" id="rgDist"></div>
+                <div class="field"><label>State *</label><select class="input" id="rgState"></select></div>
+                <div class="field"><label>PIN code *</label><input class="input" id="rgPin" inputmode="numeric" maxlength="6"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card" style="text-align:center">
+              <div class="photo-edit" style="margin:0 auto 10px;display:block;width:88px"><div class="avatar xl av-2" id="rgPhoto">?</div><span class="cam" data-toast="Photo uploaded (demo)"><i data-lucide="camera"></i></span></div>
+              <b id="rgPhotoName" style="display:block">New student</b>
+              <div class="small muted" id="rgPhotoCls">—</div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Transport</h3></div>
+              <select class="input" id="rgBus"><option>Own</option><option>Bus 2</option><option>Bus 4</option><option>Bus 6</option></select>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Documents</h3></div>
+              <div class="list" id="rgDocs"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Parent app</h3></div>
+              <label class="row small"><input type="checkbox" id="rgInvite" checked> Send parent app invite by SMS &amp; email</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===== ADMISSIONS ===== -->
+      <section class="section" id="admissions">
+        <div class="page-head"><div><h2>Admissions pipeline</h2></div><div class="row"><button class="btn btn-ghost"><i data-lucide="link"></i> Enquiry form link</button><button class="btn btn-primary"><i data-lucide="plus"></i> Add lead</button></div></div>
+        <div class="kanban">
+          <div class="kcol"><h4>New enquiry <span class="badge plain bg-primary">6</span></h4>
+            <div class="kcard"><b>Tom Wright</b><span>Toddler · 2 yrs · from website</span><div class="row mt-1"><button class="btn btn-sm btn-soft" data-toast="Tour invite sent">Invite to tour</button></div></div>
+            <div class="kcard"><b>Aisha Bello</b><span>Infant · 7 mo · referral</span></div>
+            <div class="kcard"><b>Kai Nakamura</b><span>Pre-K · 4 yrs · phone</span></div>
+          </div>
+          <div class="kcol"><h4>Tour booked <span class="badge plain bg-sky">4</span></h4>
+            <div class="kcard"><b>Lena Fischer</b><span>📅 Dec 7, 10:00 AM</span></div>
+            <div class="kcard"><b>Omar Haddad</b><span>📅 Dec 9, 3:30 PM</span></div>
+          </div>
+          <div class="kcol"><h4>Applied <span class="badge plain bg-sun">5</span></h4>
+            <div class="kcard"><b>Ruby Clarke</b><span>Docs 3/5 uploaded</span><div class="progress mt-1"><i style="width:60%;background:var(--sun)"></i></div></div>
+            <div class="kcard"><b>Diego Alvarez</b><span>Docs 5/5 · fee paid</span><div class="progress mt-1"><i style="width:100%;background:var(--mint)"></i></div></div>
+          </div>
+          <div class="kcol"><h4>Waitlist <span class="badge plain bg-coral">23</span></h4>
+            <div class="kcard"><b>Freya Lund</b><span>Infant · position #1</span></div>
+            <div class="kcard"><b>Arjun Mehta</b><span>Infant · position #2</span></div>
+          </div>
+          <div class="kcol"><h4>Enrolled <span class="badge plain bg-mint">3</span></h4>
+            <div class="kcard"><b>Rohan Arora</b><span>Starts Jan 5 · Chicks</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== STAFF ===== -->
+      <section class="section" id="staff">
+        <div class="page-head"><div><h2>Staff</h2></div><button class="btn btn-primary"><i data-lucide="user-plus"></i> Invite staff</button></div>
+        <div class="grid g-4 mb-2">
+          <div class="kpi-mini" style="background:var(--mint-50)"><b style="color:var(--mint)">21</b><span>Clocked in</span></div>
+          <div class="kpi-mini" style="background:var(--sun-50)"><b style="color:var(--sun)">2</b><span>On leave</span></div>
+          <div class="kpi-mini" style="background:var(--coral-50)"><b style="color:var(--coral)">2</b><span>Certificates expiring</span></div>
+          <div class="kpi-mini" style="background:var(--primary-50)"><b style="color:var(--primary)">3</b><span>Leave requests</span></div>
+        </div>
+        <div class="grid g-main">
+          <div class="card"><div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>Role</th><th>Room</th><th>Shift</th><th>Certs</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><div class="cell-user"><div class="avatar sm av-3">MR</div><b>Maria Rivera</b></div></td><td>Lead teacher</td><td>Sunflowers</td><td>7:30–4:00</td><td><span class="badge bg-mint plain">Valid</span></td><td><span class="badge bg-mint">In · 7:24</span></td></tr>
+              <tr><td><div class="cell-user"><div class="avatar sm av-5">DC</div><b>David Chen</b></div></td><td>Assistant</td><td>Sunflowers</td><td>9:00–5:30</td><td><span class="badge bg-mint plain">Valid</span></td><td><span class="badge bg-mint">In · 8:58</span></td></tr>
+              <tr><td><div class="cell-user"><div class="avatar sm av-6">JP</div><b>Julia Park</b></div></td><td>Lead teacher</td><td>LKG</td><td>7:30–4:00</td><td><span class="badge bg-coral plain">CPR due</span></td><td><span class="badge bg-mint">In · 7:31</span></td></tr>
+              <tr><td><div class="cell-user"><div class="avatar sm av-4">KO</div><b>Kemi Ade</b></div></td><td>Infant carer</td><td>Nursery</td><td>8:00–4:30</td><td><span class="badge bg-mint plain">Valid</span></td><td><span class="badge bg-sun">On leave</span></td></tr>
+              <tr><td><div class="cell-user"><div class="avatar sm av-6">NS</div><b>Sophie Nolan</b></div></td><td>Nurse</td><td>All</td><td>8:00–2:00</td><td><span class="badge bg-mint plain">Valid</span></td><td><span class="badge bg-mint">In · 7:55</span></td></tr>
+            </tbody>
+          </table></div></div>
+          <div class="card" style="align-self:start">
+            <h3 class="mb-2">Leave requests</h3>
+            <div class="list">
+              <div class="list-item"><div class="avatar sm av-5">DC</div><div class="meta"><b>David Chen</b><span>Dec 21–23 · Vacation</span></div><button class="btn btn-sm btn-mint" data-toast="Leave approved">Approve</button></div>
+              <div class="list-item"><div class="avatar sm av-6">JP</div><div class="meta"><b>Julia Park</b><span>Dec 11 · Doctor</span></div><button class="btn btn-sm btn-mint" data-toast="Leave approved">Approve</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CLASSES ===== -->
+      <section class="section" id="rooms">
+        <div class="page-head"><div><h2>Classes · Nursery to Grade 4</h2></div><button class="btn btn-primary"><i data-lucide="plus"></i> New section</button></div>
+        <div class="grid g-4"><div class="card"><div class="row between"><h3>Nursery · A</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-1" data-avatar="Ms. Kemi Ade" data-style="avataaars">KA</div><b style="font-size:13px">Ms. Kemi Ade</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>18 / 20</b></div><div class="progress mt-1"><i style="width:90%"></i></div></div><div class="card"><div class="row between"><h3>LKG · A</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-2" data-avatar="Ms. Julia Park" data-style="avataaars">JP</div><b style="font-size:13px">Ms. Julia Park</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>22 / 24</b></div><div class="progress mt-1"><i style="width:91%"></i></div></div><div class="card"><div class="row between"><h3>UKG · Sunflowers</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-3" data-avatar="Ms. Maria Rivera" data-style="avataaars">MR</div><b style="font-size:13px">Ms. Maria Rivera</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>16 / 18</b></div><div class="progress mt-1"><i style="width:88%"></i></div></div><div class="card"><div class="row between"><h3>Grade 1 · A</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-4" data-avatar="Mr. Arjun Nair" data-style="avataaars">AN</div><b style="font-size:13px">Mr. Arjun Nair</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>28 / 30</b></div><div class="progress mt-1"><i style="width:93%"></i></div></div><div class="card"><div class="row between"><h3>Grade 2 · A</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-5" data-avatar="Ms. Priya Das" data-style="avataaars">PD</div><b style="font-size:13px">Ms. Priya Das</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>27 / 30</b></div><div class="progress mt-1"><i style="width:90%"></i></div></div><div class="card"><div class="row between"><h3>Grade 3 · B</h3><span class="badge bg-coral">Full</span></div><div class="row mt-2"><div class="avatar sm av-6" data-avatar="Mrs. Anita Rao" data-style="avataaars">AR</div><b style="font-size:13px">Mrs. Anita Rao</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>32 / 32</b></div><div class="progress mt-1"><i style="width:100%;background:var(--coral)"></i></div></div><div class="card"><div class="row between"><h3>Grade 4 · A</h3><span class="badge bg-mint">Open</span></div><div class="row mt-2"><div class="avatar sm av-1" data-avatar="Mr. Thomas" data-style="avataaars">T</div><b style="font-size:13px">Mr. Thomas</b></div><div class="row between mt-2 small"><span class="muted">Students</span><b>30 / 32</b></div><div class="progress mt-1"><i style="width:93%"></i></div></div></div>
+      </section>
+
+      <!-- ===== ACADEMIC YEARS ===== -->
+      <section class="section" id="years">
+        <div class="page-head"><div><h2>Academic years</h2></div><div class="row wrap"><button class="btn btn-ghost" data-modal="promote"><i data-lucide="arrow-up-circle"></i> Promote students</button><button class="btn btn-primary" data-modal="newYear"><i data-lucide="plus"></i> New academic year</button></div></div>
+        <div class="grid g-3 mb-2">
+          <div class="card" style="border-color:var(--mint)"><div class="row between"><h3>2026–27</h3><span class="badge bg-mint">Current</span></div><div class="row between small mt-2"><span class="muted">1 Apr 2026 – 31 Mar 2027</span><b>68%</b></div><div class="progress mt-1"><i style="width:68%;background:var(--mint)"></i></div><div class="grid g-3 mt-2" style="gap:8px"><div class="kpi-mini"><b>173</b><span>Students</span></div><div class="kpi-mini"><b>7</b><span>Classes</span></div><div class="kpi-mini"><b>2</b><span>Terms</span></div></div></div>
+          <div class="card"><div class="row between"><h3>2025–26</h3><span class="badge bg-primary">Closed</span></div><div class="row between small mt-2"><span class="muted">1 Apr 2025 – 31 Mar 2026</span><b>100%</b></div><div class="progress mt-1"><i style="width:100%"></i></div><div class="grid g-3 mt-2" style="gap:8px"><div class="kpi-mini"><b>158</b><span>Students</span></div><div class="kpi-mini"><b>7</b><span>Classes</span></div><div class="kpi-mini"><b>152</b><span>Promoted</span></div></div></div>
+          <div class="card"><div class="row between"><h3>2024–25</h3><span class="badge plain" style="background:var(--bg)">Archived</span></div><div class="row between small mt-2"><span class="muted">1 Apr 2024 – 31 Mar 2025</span><b>100%</b></div><div class="progress mt-1"><i style="width:100%;background:var(--muted)"></i></div><div class="grid g-3 mt-2" style="gap:8px"><div class="kpi-mini"><b>141</b><span>Students</span></div><div class="kpi-mini"><b>6</b><span>Classes</span></div><div class="kpi-mini"><b>138</b><span>Promoted</span></div></div></div>
+        </div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>Terms & exams · 2026–27</h3><button class="btn btn-sm btn-ghost"><i data-lucide="pencil"></i> Edit</button></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Term</th><th>Start</th><th>End</th><th>Exams</th><th>Report cards</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td><b>Term 1</b></td><td>1 Apr 2026</td><td>30 Sep 2026</td><td>14 – 25 Sep</td><td>20 Nov</td><td><span class="badge bg-mint">Published</span></td></tr>
+                <tr><td><b>Term 2</b></td><td>1 Oct 2026</td><td>31 Mar 2027</td><td>4 – 15 Mar</td><td>28 Mar</td><td><span class="badge bg-sun">In progress</span></td></tr>
+                <tr><td><b>Summer break</b></td><td>1 Apr 2027</td><td>31 May 2027</td><td class="muted">—</td><td class="muted">—</td><td><span class="badge plain" style="background:var(--bg)">Upcoming</span></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Holidays</h3><button class="btn btn-sm btn-soft"><i data-lucide="plus"></i> Add</button></div>
+            <div class="list">
+              <div class="list-item"><div class="meta"><b>Winter break</b></div><span class="small muted">23 Dec – 3 Jan</span></div>
+              <div class="list-item"><div class="meta"><b>Republic Day</b></div><span class="small muted">26 Jan</span></div>
+              <div class="list-item"><div class="meta"><b>Holi</b></div><span class="small muted">4 Mar</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-head"><h3>Class progression</h3></div>
+          <div class="class-flow">
+            <div class="cf"><b>Nursery</b><span>18</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>LKG</b><span>22</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>UKG</b><span>16</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>Grade 1</b><span>28</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>Grade 2</b><span>27</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>Grade 3</b><span>32</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf"><b>Grade 4</b><span>30</span></div><i data-lucide="chevron-right"></i>
+            <div class="cf" style="background:var(--mint-50);border-color:var(--mint)"><b>Graduates</b><span>→ Grade 5</span></div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ===== EXAMS (admin) ===== -->
+      <section class="section" id="examsA">
+        <div class="page-head"><div><h2>Exams · datesheet</h2></div><button class="btn btn-ghost" id="resetDemo"><i data-lucide="rotate-ccw"></i> Reload data</button></div>
+        <div class="grid g-2">
+          <div class="card">
+            <div class="card-head"><h3>Add exam</h3></div>
+            <div class="grid g-2" style="gap:12px">
+              <div class="field"><label>Class</label><select class="input" id="xCls"><option value="ukg">UKG · Sunflowers</option><option value="g3" selected>Grade 3-B</option><option value="g4">Grade 4-A</option></select></div>
+              <div class="field"><label>Subject</label><input class="input" id="xSub" value="Computer & AI"></div>
+            </div>
+            <div class="grid g-2" style="gap:12px">
+              <div class="field"><label>Type</label><select class="input" id="xType"><option>Term exam</option><option>Unit test</option><option>Class test</option><option>Activity-based</option></select></div>
+              <div class="field"><label>Max marks</label><input class="input" id="xMarks" value="70"></div>
+            </div>
+            <div class="grid g-2" style="gap:12px">
+              <div class="field"><label>Date</label><input type="date" class="input" id="xDate" value="2027-03-15"></div>
+              <div class="field"><label>Time</label><input class="input" id="xTime" value="9:00 AM"></div>
+            </div>
+            <div class="field"><label>Syllabus</label><input class="input" id="xSyl" value="Term 2 full syllabus"></div>
+            <button class="btn btn-primary btn-block" id="xAdd"><i data-lucide="calendar-plus"></i> Publish exam</button>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Generate term datesheet</h3><span class="badge bg-primary plain">One click</span></div>
+            <div class="grid g-2" style="gap:12px">
+              <div class="field"><label>Class</label><select class="input" id="gCls"><option value="g4">Grade 4-A</option><option value="g3">Grade 3-B</option></select></div>
+              <div class="field"><label>First exam</label><input type="date" class="input" id="gStart" value="2027-03-04"></div>
+            </div>
+            <div class="field"><label>Gap between exams</label><div class="tabs" id="gGap"><button data-g="1">1 day</button><button class="active" data-g="2">2 days</button><button data-g="3">3 days</button></div></div>
+            <div class="field"><label>Subjects</label>
+              <div class="row wrap small" id="gSubs">
+                <label class="row"><input type="checkbox" checked value="English"> English</label><label class="row"><input type="checkbox" checked value="Hindi"> Hindi</label>
+                <label class="row"><input type="checkbox" checked value="Maths"> Maths</label><label class="row"><input type="checkbox" checked value="Science"> Science</label>
+                <label class="row"><input type="checkbox" checked value="Social Studies"> Social Studies</label><label class="row"><input type="checkbox" value="Computer & AI"> Computer & AI</label>
+              </div>
+            </div>
+            <button class="btn btn-soft btn-block" id="gGo"><i data-lucide="wand-2"></i> Generate & publish</button>
+          </div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-head"><h3>All upcoming exams</h3><div class="tabs" id="xFilter"><button class="active" data-c="">All</button><button data-c="ukg">UKG</button><button data-c="g3">Grade 3-B</button><button data-c="g4">Grade 4-A</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Type</th><th>Syllabus</th><th>Set by</th><th></th></tr></thead><tbody id="xBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ===== SUBJECTS (admin) ===== -->
+      <section class="section" id="subjectsA">
+        <div class="page-head"><div><h2>Subjects & syllabus</h2></div><div class="tabs" id="sbFilter"><button class="active" data-c="">All</button><button data-c="ukg">UKG</button><button data-c="g3">Grade 3-B</button><button data-c="g4">Grade 4-A</button></div></div>
+        <div class="grid g-main">
+          <div class="card"><div class="table-wrap"><table><thead><tr><th>Subject</th><th>Class</th><th>Teacher</th><th>Chapters</th><th>Completed</th><th></th></tr></thead><tbody id="sbBody"></tbody></table></div></div>
+          <div class="card" style="align-self:start">
+            <div class="card-head"><h3>Add subject</h3></div>
+            <div class="field"><label>Class</label><select class="input" id="sbCls"><option value="ukg">UKG · Sunflowers</option><option value="g3" selected>Grade 3-B</option><option value="g4">Grade 4-A</option></select></div>
+            <div class="field"><label>Subject</label><input class="input" id="sbName" value="Moral Science"></div>
+            <div class="field"><label>Teacher</label><select class="input" id="sbTeacher"></select></div>
+            <div class="field"><label>Chapters (one per line)</label><textarea class="input" id="sbCh" style="min-height:120px">Being Kind
+Telling the Truth
+Sharing is Caring
+Respect for Elders
+Saying Thank You</textarea></div>
+            <button class="btn btn-primary btn-block" id="sbAdd"><i data-lucide="plus"></i> Add subject</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TRANSPORT (admin) ===== -->
+      <section class="section" id="transportA">
+        <div class="page-head"><div><h2>Transport · live fleet</h2></div><div class="row wrap"><button class="btn btn-ghost" data-toast="Route planner opened"><i data-lucide="route"></i> Routes</button><button class="btn btn-primary" data-toast="Student assigned to Bus 4"><i data-lucide="user-plus"></i> Assign students</button></div></div>
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="bus"></i></div><div><div class="label">On the road</div><div class="value">3 / 5</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="users"></i></div><div><div class="label">Students on board</div><div class="value">93</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="alarm-clock"></i></div><div><div class="label">Delayed</div><div class="value">1</div><div class="small muted">Bus 6 · +4 min</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-coral"><i data-lucide="shield-alert"></i></div><div><div class="label">Speed alerts</div><div class="value">0</div><div class="small muted">Limit 40 km/h</div></div></div>
+        </div>
+        <div class="card mb-2" style="padding:0;overflow:hidden">
+          <div class="map-top"><span class="live-dot"></span><b>Live GPS</b><span class="map-chip first" style="background:var(--primary-50);color:var(--primary)">● Bus 4</span><span class="map-chip" style="background:var(--mint-50);color:#138a77">● Bus 2</span><span class="map-chip" style="background:var(--coral-50);color:#d24b3c">● Bus 6</span></div>
+          <div id="fleetMap"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Buses</h3></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Bus</th><th>Driver</th><th>Students</th><th>Status</th><th>Next stop</th><th>Speed</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b>Bus 4</b><div class="small muted">KA-01-AB-2045</div></td><td><div class="cell-user"><div class="avatar sm av-2" data-avatar="Rajesh Kumar Driver" data-style="avataaars">RK</div>Rajesh Kumar</div></td><td>34</td><td id="fl-r4-st"><span class="badge bg-mint">On time</span></td><td id="fl-r4-nx">—</td><td id="fl-r4-sp">—</td><td><button class="icon-btn" data-toast="Calling Rajesh Kumar…"><i data-lucide="phone"></i></button></td></tr>
+              <tr><td><b>Bus 2</b><div class="small muted">KA-01-CD-7781</div></td><td><div class="cell-user"><div class="avatar sm av-3" data-avatar="Suresh Nair Driver" data-style="avataaars">SN</div>Suresh Nair</div></td><td>28</td><td id="fl-r2-st"><span class="badge bg-mint">On time</span></td><td id="fl-r2-nx">—</td><td id="fl-r2-sp">—</td><td><button class="icon-btn" data-toast="Calling Suresh Nair…"><i data-lucide="phone"></i></button></td></tr>
+              <tr><td><b>Bus 6</b><div class="small muted">KA-01-EF-3320</div></td><td><div class="cell-user"><div class="avatar sm av-1" data-avatar="Imran Khan Driver" data-style="avataaars">IK</div>Imran Khan</div></td><td>31</td><td id="fl-r6-st"><span class="badge bg-sun">+4 min</span></td><td id="fl-r6-nx">—</td><td id="fl-r6-sp">—</td><td><button class="icon-btn" data-toast="Calling Imran Khan…"><i data-lucide="phone"></i></button></td></tr>
+              <tr><td><b>Bus 1</b><div class="small muted">KA-01-GH-1102</div></td><td><div class="cell-user"><div class="avatar sm av-4" data-avatar="Joseph Mathew Driver" data-style="avataaars">JM</div>Joseph Mathew</div></td><td>0</td><td><span class="badge plain" style="background:var(--bg)">At school</span></td><td class="muted">—</td><td class="muted">0 km/h</td><td><button class="icon-btn" data-toast="Calling Joseph Mathew…"><i data-lucide="phone"></i></button></td></tr>
+              <tr><td><b>Bus 3</b><div class="small muted">KA-01-JK-5590</div></td><td class="muted">—</td><td>0</td><td><span class="badge bg-coral">Maintenance</span></td><td class="muted">—</td><td class="muted">—</td><td></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===== LEAVE REQUESTS (admin) ===== -->
+      <section class="section" id="leavesA">
+        <div class="page-head"><div><h2>Leave requests</h2></div><div class="row wrap">
+          <select class="select-clean" id="lvClsA"><option value="">All classes</option><option value="ukg">UKG · Sunflowers</option><option value="g3">Grade 3-B</option><option value="g4">Grade 4-A</option></select>
+          <div class="tabs" id="lvTabsA"><button class="active" data-f="pending">Pending</button><button data-f="approved">Approved</button><button data-f="rejected">Rejected</button><button data-f="">All</button></div>
+        </div></div>
+        <div class="grid g-3 mb-2">
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="hourglass"></i></div><div><div class="label">Pending</div><div class="value" id="lvKPend">0</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="calendar-check"></i></div><div><div class="label">Approved</div><div class="value" id="lvKAppr">0</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="users"></i></div><div><div class="label">On leave next 7 days</div><div class="value" id="lvKWeek">0</div></div></div>
+        </div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th>Student</th><th>Dates</th><th>Reason</th><th>Parent</th><th>Status</th><th>Action</th></tr></thead><tbody id="lvBodyA"></tbody></table></div></div>
+      </section>
+
+      <!-- ===== BILLING ===== -->
+      <section class="section" id="billing">
+        <div class="page-head"><div><h2>Billing</h2></div><div class="row"><button class="btn btn-ghost"><i data-lucide="send"></i> Send reminders</button><button class="btn btn-primary" data-toast="128 invoices generated"><i data-lucide="file-plus"></i> Generate invoices</button></div></div>
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="file-text"></i></div><div><div class="label">Invoiced</div><div class="value">$108.8k</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="check-circle"></i></div><div><div class="label">Collected</div><div class="value">$98.4k</div><div class="trend up">90.4%</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="clock"></i></div><div><div class="label">Pending</div><div class="value">$4.3k</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-coral"><i data-lucide="alert-circle"></i></div><div><div class="label">Overdue</div><div class="value">$6.1k</div></div></div>
+        </div>
+        <div class="card"><div class="card-head"><h3>Transactions</h3><div class="tabs"><button class="active">All</button><button>Overdue</button><button>Autopay</button></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Family</th><th>Invoice</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Johnson</b></td><td>#INV-1206</td><td><b>$850.00</b></td><td>Visa •••• 4242</td><td>Dec 4</td><td><span class="badge bg-mint">Paid</span></td></tr>
+              <tr><td><b>O'Brien</b></td><td>#INV-1207</td><td><b>$850.00</b></td><td>ACH · autopay</td><td>Dec 1</td><td><span class="badge bg-mint">Paid</span></td></tr>
+              <tr><td><b>Bell</b></td><td>#INV-1121</td><td><b>$620.00</b></td><td>—</td><td>Nov 16</td><td><span class="badge bg-danger">Overdue 18d</span></td></tr>
+              <tr><td><b>Kumar</b></td><td>#INV-1209</td><td><b>$540.00</b></td><td>Mastercard •••• 1188</td><td>Dec 2</td><td><span class="badge bg-mint">Paid</span></td></tr>
+              <tr><td><b>Torres</b></td><td>#INV-1210</td><td><b>$850.00</b></td><td>—</td><td>Dec 1</td><td><span class="badge bg-sun">Pending</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===== ANNOUNCEMENTS ===== -->
+      <section class="section" id="announce">
+        <div class="page-head"><div><h2>Announcements</h2></div></div>
+        <div class="card mb-2" style="border-color:var(--coral)">
+          <div class="card-head"><h3>Main notice · holiday or urgent</h3><span class="badge bg-coral plain">Banner on parent home</span></div>
+          <div class="grid g-4" style="gap:12px">
+            <div class="field"><label>Type</label><select class="input" id="aType"><option value="holiday">Holiday</option><option value="closure">School closed</option><option value="urgent">Urgent</option><option value="event">Event</option><option value="reminder">Reminder</option></select></div>
+            <div class="field span-2"><label>Notice</label><input class="input" id="aTitle" value="Tomorrow (Sat, 5 Dec) is a holiday"></div>
+            <div class="field"><label>Send to</label><select class="input" id="aAud"><option value="all">All parents</option><option value="ukg">UKG · Sunflowers</option><option value="g3">Grade 3-B</option><option value="g4">Grade 4-A</option></select></div>
+          </div>
+          <div class="row between wrap">
+            <div class="row wrap small"><label class="row"><input type="checkbox" id="aBanner" checked> Main banner</label><label class="row"><input type="checkbox" checked> Push notification</label><label class="row"><input type="checkbox"> SMS</label></div>
+            <button class="btn btn-coral" id="aSend"><i data-lucide="megaphone"></i> Send now</button>
+          </div>
+          <div class="divider"></div>
+          <div class="list" id="aList"></div>
+        </div>
+
+        <div class="grid g-main">
+          <div class="card">
+            <h3 class="mb-2">New announcement</h3>
+            <div class="field"><label>Audience</label><div class="row wrap chip-group"><span class="chip active">All parents</span><span class="chip">Sunflowers</span><span class="chip">Bears</span><span class="chip">Chicks</span><span class="chip">Staff only</span></div></div>
+            <div class="field"><label>Title</label><input class="input" value="Winter concert: Friday, Dec 18 🎄"></div>
+            <div class="field"><label>Message</label><textarea class="input" style="min-height:130px">Dear families, our children have been practicing for weeks! Join us in the main hall at 10:00 AM. Please RSVP by Dec 10.</textarea></div>
+            <div class="grid g-2" style="gap:12px">
+              <label class="row small"><input type="checkbox" checked> Add RSVP button</label>
+              <label class="row small"><input type="checkbox" checked> Push notification + email</label>
+            </div>
+            <div class="row mt-2" style="justify-content:flex-end"><button class="btn btn-ghost">Schedule</button><button class="btn btn-primary" data-toast="Sent to 214 parents"><i data-lucide="send"></i> Send now</button></div>
+          </div>
+          <div class="card" style="align-self:start">
+            <h3 class="mb-2">Sent</h3>
+            <div class="list">
+              <div class="list-item"><div class="meta"><b>Pack a warm layer</b><span>Dec 3 · All parents</span></div><span class="badge bg-mint plain">92% read</span></div>
+              <div class="list-item"><div class="meta"><b>Zoo trip permission</b><span>Dec 2 · Sunflowers</span></div><span class="badge bg-sun plain">71% signed</span></div>
+              <div class="list-item"><div class="meta"><b>Holiday closures</b><span>Nov 28 · All</span></div><span class="badge bg-mint plain">98% read</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section class="section" id="settings">
+        <div class="page-head"><div><h2>Settings</h2></div></div>
+        <div class="grid g-2">
+          <div class="card">
+            <h3 class="mb-2">School profile</h3>
+            <div class="field"><label>School name</label><input class="input" value="Vins Spark Maple Street"></div>
+            <div class="grid g-2" style="gap:12px"><div class="field"><label>Opening time</label><input type="time" class="input" value="07:30"></div><div class="field"><label>Closing time</label><input type="time" class="input" value="18:00"></div></div>
+            <div class="field"><label>Address</label><input class="input" value="42 Maple Street, Springfield"></div>
+            <button class="btn btn-primary" data-toast="Settings saved">Save changes</button>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">Policies & security</h3>
+            <div class="list">
+              <div class="list-item"><div class="meta"><b>Require 2FA for staff</b><span>Recommended</span></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              <div class="list-item"><div class="meta"><b>Parent check-in by QR</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              <div class="list-item"><div class="meta"><b>Blur kids without photo consent</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              <div class="list-item"><div class="meta"><b>Teacher quiet hours (after 6 PM)</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              <div class="list-item"><div class="meta"><b>Late fee after 10 days</b><span>$25 flat</span></div><label class="switch"><input type="checkbox"><span></span></label></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<div class="modal-backdrop" id="newYear">
+  <div class="modal">
+    <div class="modal-head"><h3>New academic year</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="field"><label>Name</label><input class="input" value="2027–28"></div>
+      <div class="grid g-2" style="gap:12px"><div class="field"><label>Start</label><input type="date" class="input" value="2027-04-01"></div><div class="field"><label>End</label><input type="date" class="input" value="2028-03-31"></div></div>
+      <div class="field"><label>Copy from 2026–27</label>
+        <div class="list">
+          <label class="list-item"><input type="checkbox" checked><div class="meta"><b>Classes & sections</b></div></label>
+          <label class="list-item"><input type="checkbox" checked><div class="meta"><b>Fee structure</b></div></label>
+          <label class="list-item"><input type="checkbox" checked><div class="meta"><b>Timetables</b></div></label>
+          <label class="list-item"><input type="checkbox"><div class="meta"><b>Teacher assignments</b></div></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-close data-toast="Academic year 2027–28 created">Create</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="promote">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-head"><h3>Promote students · 2026–27 → 2027–28</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="table-wrap"><table>
+        <thead><tr><th>From</th><th>To</th><th>Students</th><th>Hold back</th></tr></thead>
+        <tbody>
+          <tr><td><b>Nursery</b></td><td>LKG</td><td>18</td><td><input class="mark-input" value="0"></td></tr>
+          <tr><td><b>LKG</b></td><td>UKG</td><td>22</td><td><input class="mark-input" value="0"></td></tr>
+          <tr><td><b>UKG</b></td><td>Grade 1</td><td>16</td><td><input class="mark-input" value="0"></td></tr>
+          <tr><td><b>Grade 1</b></td><td>Grade 2</td><td>28</td><td><input class="mark-input" value="1"></td></tr>
+          <tr><td><b>Grade 2</b></td><td>Grade 3</td><td>27</td><td><input class="mark-input" value="0"></td></tr>
+          <tr><td><b>Grade 3</b></td><td>Grade 4</td><td>32</td><td><input class="mark-input" value="0"></td></tr>
+          <tr><td><b>Grade 4</b></td><td><span class="badge bg-mint">Graduate</span></td><td>30</td><td><input class="mark-input" value="0"></td></tr>
+        </tbody>
+      </table></div>
+      <label class="row small mt-2"><input type="checkbox" checked> Carry over report cards, AI practice history and parent links</label>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-close data-toast="172 students promoted · 1 held back">Promote 172 students</button></div>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="stView">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-head"><h3>Student details</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body" id="stViewBody"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" id="stViewEdit"><i data-lucide="pencil"></i> Edit</button></div>
+  </div>
+</div>
+
+<script src="site/app.js"></script>
+<script src="site/transport.js"></script>
+
+<script>
+(function () {
+  const v = id => document.getElementById(id).value.trim();
+  let filter = '';
+  const TYPEN = { holiday: 'Holiday', closure: 'School closed', urgent: 'Urgent', event: 'Event', reminder: 'Reminder' };
+  function render() {
+    document.getElementById('xBody').innerHTML = School.exams().filter(e => School.days(e.date) >= 0 && (!filter || e.cls === filter))
+      .map(e => School.examRow(e, true)).join('') || '<tr><td colspan="7" class="empty">No upcoming exams</td></tr>';
+    document.getElementById('aList').innerHTML = School.alerts().map(a =>
+      '<div class="list-item"><span class="badge plain ' + (a.type === 'holiday' ? 'bg-coral' : a.type === 'event' ? 'bg-primary' : a.type === 'reminder' ? 'bg-sun' : 'bg-danger') + '">' + TYPEN[a.type] + '</span>' +
+      '<div class="meta"><b>' + escHTML(a.title) + '</b><span>' + escHTML(School.CLS[a.aud]) + ' · ' + escHTML(a.by) + ' · ' + escHTML(a.posted) + (a.banner ? ' · main banner' : '') + '</span></div>' +
+      '<button class="icon-btn" data-del-alert="' + escHTML(a.id) + '"><i data-lucide="trash-2"></i></button></div>').join('') || '<div class="empty small">No active notices</div>';
+    drawIcons();
+  }
+  window.onSchoolChange = render;
+  document.getElementById('aSend').onclick = () => {
+    if (!v('aTitle')) return toast('Write the notice first');
+    School.addAlert({ type: v('aType'), title: v('aTitle'), aud: v('aAud'), by: 'Admin', banner: document.getElementById('aBanner').checked });
+    toast('Notice sent to ' + School.CLS[v('aAud')].toLowerCase());
+  };
+  document.getElementById('xAdd').onclick = () => {
+    if (!v('xSub') || !v('xDate')) return toast('Add subject and date');
+    School.addExam({ cls: v('xCls'), subject: v('xSub'), type: v('xType'), date: v('xDate'), time: v('xTime'), syllabus: v('xSyl'), marks: v('xMarks'), by: 'Exam cell', role: 'admin' });
+    toast('Exam published to ' + School.CLS[v('xCls')]);
+  };
+  document.getElementById('gGo').onclick = () => {
+    const subs = [...document.querySelectorAll('#gSubs input:checked')].map(i => i.value);
+    const gap = +document.querySelector('#gGap .active').dataset.g;
+    const d = new Date(v('gStart') + 'T00:00:00');
+    subs.forEach(s => {
+      if (d.getDay() === 0) d.setDate(d.getDate() + 1);                 // skip Sundays
+      const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      School.addExam({ cls: v('gCls'), subject: s, type: 'Term exam', date: iso, time: '9:00 AM', syllabus: 'Term 2 full syllabus', marks: 70, by: 'Exam cell', role: 'admin' });
+      d.setDate(d.getDate() + gap);
+    });
+    toast(subs.length + ' exams published to ' + School.CLS[v('gCls')]);
+  };
+  document.getElementById('xFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.c; render(); } });
+  document.getElementById('resetDemo').onclick = () => { School.reset(); toast('Reloaded from the database'); };
+  render();
+})();
+</script>
+
+<script>
+/* ===== Subjects & syllabus (admin) ===== */
+(function () {
+  const T = ['Ms. Rivera', 'Mrs. Rao', 'Mr. Verma', 'Mr. Thomas', 'Ms. Lee', 'Ms. Gomez'], $ = id => document.getElementById(id), E = escHTML;
+  let f = '';
+  $('sbTeacher').innerHTML = T.map(t => '<option>' + t + '</option>').join('');
+  function render() {
+    $('sbBody').innerHTML = School.subjects().filter(s => !f || s.cls === f).map(s => {
+      const p = School.prog(s), st = School.SUBJ_STYLE(s.name);
+      return '<tr><td><div class="cell-user"><div class="stat-ico ' + st[1] + '" style="width:32px;height:32px">' + st[0] + '</div><b>' + E(s.name) + '</b></div></td>' +
+        '<td>' + E(School.CLS[s.cls]) + '</td>' +
+        '<td><select class="select-clean" data-set-teacher="' + E(s.id) + '">' + T.concat(T.includes(s.teacher) ? [] : [s.teacher]).map(t => '<option' + (t === s.teacher ? ' selected' : '') + '>' + E(t) + '</option>').join('') + '</select></td>' +
+        '<td>' + p.total + '</td><td><div class="row"><div class="progress" style="width:90px"><i style="width:' + p.pct + '%;background:var(--mint)"></i></div><b class="small">' + p.pct + '%</b></div></td>' +
+        '<td style="text-align:right"><button class="icon-btn" data-del-subj="' + E(s.id) + '"><i data-lucide="trash-2"></i></button></td></tr>';
+    }).join('') || '<tr><td colspan="6" class="empty">No subjects</td></tr>';
+    drawIcons();
+  }
+  $('sbFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { f = b.dataset.c; render(); } });
+  document.addEventListener('change', e => { const x = e.target.closest('[data-set-teacher]'); if (x) { School.setTeacher(x.dataset.setTeacher, x.value); toast('Teacher assigned'); } });
+  document.addEventListener('click', e => { const d = e.target.closest('[data-del-subj]'); if (d) { School.removeSubject(d.dataset.delSubj); toast('Subject removed'); } });
+  $('sbAdd').onclick = () => {
+    const ch = $('sbCh').value.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!$('sbName').value.trim() || !ch.length) return toast('Add a subject name and chapters');
+    School.addSubject({ cls: $('sbCls').value, name: $('sbName').value.trim(), teacher: $('sbTeacher').value, chapters: ch.map(t => ({ t, st: 'todo' })), updatedBy: 'Admin' });
+    toast('Subject added for ' + School.CLS[$('sbCls').value]);
+  };
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+<script>
+/* ===== Transport · live fleet (admin) ===== */
+(function () {
+  let map = null;
+  const late = { r6: 4 };
+  function onTick(id, info) {
+    const st = document.getElementById('fl-' + id + '-st'), nx = document.getElementById('fl-' + id + '-nx'), sp = document.getElementById('fl-' + id + '-sp');
+    if (!st) return;
+    if (info.done) { st.innerHTML = '<span class="badge bg-primary">Trip done</span>'; nx.textContent = '—'; sp.textContent = '0 km/h'; return; }
+    st.innerHTML = late[id] ? '<span class="badge bg-sun">+' + late[id] + ' min</span>' : '<span class="badge bg-mint">On time</span>';
+    nx.innerHTML = info.next ? '<b>' + escHTML(info.next.n) + '</b><div class="small muted">' + info.minsTo(info.next.p) + ' min</div>' : '—';
+    sp.textContent = info.speed + ' km/h';
+  }
+  function init() {
+    if (map) return;
+    map = BusMap.mount(document.getElementById('fleetMap'), {
+      routes: [Object.assign({}, BUS_ROUTES.r4, { start: 0.3, dur: 150 }), Object.assign({}, BUS_ROUTES.r2, { start: 0.15, dur: 120 }), Object.assign({}, BUS_ROUTES.r6, { start: 0.4, dur: 160 })],
+      height: 440, onTick
+    });
+  }
+  const sec = document.getElementById('transportA');
+  new MutationObserver(() => { if (sec.classList.contains('active')) init(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('load', () => { if (sec.classList.contains('active')) init(); });
+})();
+</script>
+<script>
+/* ===== Leave requests (admin) ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  let f = 'pending';
+  function render() {
+    const all = School.leaves(), cls = $('lvClsA').value, pend = all.filter(l => l.status === 'pending');
+    $('lvBodyA').innerHTML = all.filter(l => (!f || l.status === f) && (!cls || l.cls === cls)).map(l => School.leaveRow(l, 'Admin')).join('') || '<tr><td colspan="6" class="empty">No requests</td></tr>';
+    $('lvKPend').textContent = pend.length;
+    $('lvKAppr').textContent = all.filter(l => l.status === 'approved').length;
+    $('lvKWeek').textContent = all.filter(l => l.status === 'approved' && School.days(l.to) >= 0 && School.days(l.from) <= 7).length;
+    const c = $('lvCountA'); c.textContent = pend.length; c.style.display = pend.length ? '' : 'none';
+    $('lvAttn').innerHTML = pend.length ? '<div class="alert bg-sun mb-2" data-go="leavesA" style="cursor:pointer"><i data-lucide="calendar-x"></i><div><b>' + pend.length + ' leave request' + (pend.length > 1 ? 's' : '') + ' pending</b><span class="small">From parents</span></div></div>' : '';
+    drawIcons(); if (window.applyAvatars) applyAvatars();
+  }
+  $('lvTabsA').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { f = b.dataset.f; render(); } });
+  $('lvClsA').addEventListener('change', render);
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+
+<script>
+/* ===== Students: register, edit, list (admin) ===== */
+(function () {
+  const $ = id => document.getElementById(id), E = escHTML;
+  const CLASSES = ['nursery', 'lkg', 'ukg', 'g1', 'g2', 'g3', 'g4'];
+  const STATES = ['Karnataka', 'Andhra Pradesh', 'Delhi', 'Goa', 'Gujarat', 'Kerala', 'Maharashtra', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'];
+  const DOCS = ['Birth certificate', 'Student Aadhaar', 'Parent Aadhaar', 'Transfer certificate', 'Passport photo'];
+  let editing = null, docs = {};
+
+  $('rgCls').innerHTML = CLASSES.map(c => '<option value="' + c + '">' + E(School.CLS_NAME(c)) + '</option>').join('');
+  $('stCls').innerHTML += CLASSES.map(c => '<option value="' + c + '">' + E(School.CLS_NAME(c)) + '</option>').join('');
+  $('rgState').innerHTML = STATES.map(s => '<option>' + s + '</option>').join('');
+
+  // ---------- list ----------
+  function render() {
+    const q = $('stSearch').value.trim().toLowerCase(), c = $('stCls').value, all = School.students();
+    const list = all.filter(s => (!c || s.cls === c) && (!q || [School.fullName(s), s.adm, s.father.name, s.mother.name, s.father.phone, s.mother.phone].join(' ').toLowerCase().includes(q)));
+    $('stBody').innerHTML = list.map(s => '<tr>' +
+      '<td><b>' + E(s.adm) + '</b></td>' +
+      '<td><div class="cell-user"><div class="avatar sm av-' + (s.first.length % 6 + 1) + '" data-avatar="' + E(s.seed || School.fullName(s)) + '">' + E(s.first[0] + s.last[0]) + '</div><div><b>' + E(School.fullName(s)) + '</b><span>' + E(s.gender) + ' · ' + School.age(s.dob) + ' yrs</span></div></div></td>' +
+      '<td>' + E(School.CLS_NAME(s.cls)) + '<div class="small muted">Sec ' + E(s.section) + ' · Roll ' + E(s.roll) + '</div></td>' +
+      '<td>' + E(School.fmtDate(s.dob)) + '</td>' +
+      '<td class="small"><b style="font-size:13px">' + E(s.father.name) + '</b><div class="muted">' + E(s.mother.name) + ' · ' + E(s.father.phone) + '</div></td>' +
+      '<td><span class="small" style="font-family:monospace">' + E(School.maskAad(s.aadhaar)) + '</span></td>' +
+      '<td><span class="badge ' + (s.status === 'New' ? 'bg-sky' : 'bg-mint') + '">' + E(s.status) + '</span></td>' +
+      '<td><div class="row" style="gap:6px;justify-content:flex-end"><button class="icon-btn" title="View" data-st-view="' + E(s.id) + '"><i data-lucide="eye"></i></button><button class="icon-btn" title="Edit" data-st-edit="' + E(s.id) + '"><i data-lucide="pencil"></i></button></div></td></tr>'
+    ).join('') || '<tr><td colspan="8" class="empty">No students found</td></tr>';
+    $('stK1').textContent = all.length;
+    $('stK2').textContent = all.filter(s => (s.joined || '') >= '2026-04-01').length;
+    $('stK3').textContent = all.filter(s => s.transport && s.transport !== 'Own').length;
+    $('stK4').textContent = all.filter(s => !s.aadhaar).length;
+    drawIcons(); if (window.applyAvatars) applyAvatars();
+  }
+  $('stSearch').addEventListener('input', render);
+  $('stCls').addEventListener('change', render);
+
+  // ---------- view ----------
+  const row = (k, v) => '<div class="list-item"><div class="meta"><span>' + E(k) + '</span><b>' + (v ? E(v) : '<span class="muted">—</span>') + '</b></div></div>';
+  function view(id) {
+    const s = School.getStudent(id); if (!s) return;
+    $('stViewBody').innerHTML =
+      '<div class="row mb-2" style="gap:16px"><div class="avatar lg av-' + (s.first.length % 6 + 1) + '" data-avatar="' + E(s.seed || School.fullName(s)) + '">' + E(s.first[0] + s.last[0]) + '</div><div><h3>' + E(School.fullName(s)) + '</h3><span class="muted small">' + E(s.adm) + ' · ' + E(School.CLS_NAME(s.cls)) + ' · Sec ' + E(s.section) + ' · Roll ' + E(s.roll) + '</span></div></div>' +
+      '<div class="grid g-2" style="gap:16px">' +
+      '<div><h4 class="mb-1">Student</h4><div class="list">' + row('First name', s.first) + row('Last name', s.last) + row('Date of birth', School.fmtDate(s.dob) + ' · ' + School.age(s.dob) + ' yrs') + row('Gender', s.gender) + row('Aadhaar', School.maskAad(s.aadhaar)) + row('Admission date', School.fmtDate(s.joined)) + row('Previous school', s.prevSchool) + row('Transport', s.transport) + '</div></div>' +
+      '<div><h4 class="mb-1">Parents</h4><div class="list">' + row('Father', s.father.name) + row("Father's Aadhaar", School.maskAad(s.father.aadhaar)) + row('Father mobile', s.father.phone) + row('Mother', s.mother.name) + row("Mother's Aadhaar", School.maskAad(s.mother.aadhaar)) + row('Mother mobile', s.mother.phone) + '</div>' +
+      '<h4 class="mb-1 mt-2">Address</h4><div class="list">' + row('Address', School.addrText(s.address)) + '</div></div></div>';
+    $('stViewEdit').onclick = () => { $('stView').classList.remove('open'); edit(id); };
+    $('stView').classList.add('open'); drawIcons(); if (window.applyAvatars) applyAvatars();
+  }
+
+  // ---------- form ----------
+  const F = ['rgFirst', 'rgLast', 'rgDob', 'rgGender', 'rgAad', 'rgCls', 'rgSec', 'rgRoll', 'rgAdm', 'rgJoined', 'rgPrev', 'rgFName', 'rgFAad', 'rgFPhone', 'rgFEmail', 'rgFOcc',
+             'rgMName', 'rgMAad', 'rgMPhone', 'rgMEmail', 'rgMOcc', 'rgA1', 'rgA2', 'rgCity', 'rgDist', 'rgState', 'rgPin', 'rgBus'];
+  function renderDocs() {
+    $('rgDocs').innerHTML = DOCS.map((d, i) => '<div class="list-item"><div class="stat-ico ' + (docs[d] ? 'bg-mint' : 'bg-primary') + '" style="width:34px;height:34px"><i data-lucide="' + (docs[d] ? 'file-check' : 'file-up') + '"></i></div>' +
+      '<div class="meta"><b>' + E(d) + '</b><span>' + (docs[d] ? E(docs[d]) : 'Not uploaded') + '</span></div>' +
+      '<label class="btn btn-sm btn-ghost" style="cursor:pointer">' + (docs[d] ? 'Replace' : 'Upload') + '<input type="file" data-doc="' + E(d) + '" style="display:none" accept=".pdf,.jpg,.jpeg,.png"></label></div>').join('');
+    drawIcons();
+  }
+  $('rgDocs').addEventListener('change', e => { const f = e.target.closest('[data-doc]'); if (f && f.files[0]) { docs[f.dataset.doc] = f.files[0].name; renderDocs(); } });
+  function syncHeader() {
+    const full = ($('rgFirst').value.trim() + ' ' + $('rgLast').value.trim()).trim();
+    $('rgFull').value = full;
+    $('rgPhotoName').textContent = full || 'New student';
+    $('rgPhoto').textContent = full ? full.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
+    $('rgPhotoCls').textContent = School.CLS_NAME($('rgCls').value) + ' · Sec ' + $('rgSec').value;
+    $('rgAdmBadge').textContent = $('rgAdm').value || '—';
+  }
+  ['rgFirst', 'rgLast', 'rgCls', 'rgSec', 'rgAdm'].forEach(id => $(id).addEventListener('input', syncHeader));
+  $('rgCls').addEventListener('change', () => { if (!editing) $('rgRoll').value = School.nextRoll($('rgCls').value, $('rgSec').value); syncHeader(); });
+  $('rgSec').addEventListener('change', () => { if (!editing) $('rgRoll').value = School.nextRoll($('rgCls').value, $('rgSec').value); syncHeader(); });
+  document.querySelectorAll('#register .aad').forEach(inp => inp.addEventListener('input', () => {
+    const d = inp.value.replace(/\D/g, '').slice(0, 12); inp.value = d.replace(/(\d{4})(?=\d)/g, '$1 ');
+  }));
+  ['rgFPhone', 'rgMPhone', 'rgPin', 'rgRoll'].forEach(id => $(id).addEventListener('input', () => { $(id).value = $(id).value.replace(/\D/g, ''); }));
+
+  function fill(s) {
+    F.forEach(id => { $(id).value = ''; $(id).classList.remove('invalid'); });
+    $('rgErr').style.display = 'none';
+    if (s) {
+      Object.assign(window, {});
+      const v = { rgFirst: s.first, rgLast: s.last, rgDob: s.dob, rgGender: s.gender, rgAad: School.fmtAad(s.aadhaar), rgCls: s.cls, rgSec: s.section, rgRoll: s.roll, rgAdm: s.adm, rgJoined: s.joined, rgPrev: s.prevSchool,
+        rgFName: s.father.name, rgFAad: School.fmtAad(s.father.aadhaar), rgFPhone: s.father.phone, rgFEmail: s.father.email, rgFOcc: s.father.occupation,
+        rgMName: s.mother.name, rgMAad: School.fmtAad(s.mother.aadhaar), rgMPhone: s.mother.phone, rgMEmail: s.mother.email, rgMOcc: s.mother.occupation,
+        rgA1: s.address.line1, rgA2: s.address.line2, rgCity: s.address.city, rgDist: s.address.district, rgState: s.address.state, rgPin: s.address.pin, rgBus: s.transport || 'Own' };
+      Object.keys(v).forEach(k => { $(k).value = v[k] || ''; });
+      docs = Object.assign({}, s.docs || {});
+    } else {
+      $('rgCls').value = 'nursery'; $('rgSec').value = 'A'; $('rgState').value = 'Karnataka'; $('rgBus').value = 'Own';
+      $('rgAdm').value = School.nextAdm(); $('rgJoined').value = School.TODAY_ISO; $('rgRoll').value = School.nextRoll('nursery', 'A');
+      docs = {};
+    }
+    $('rgTitle').textContent = s ? 'Edit student · ' + School.fullName(s) : 'Register student';
+    $('rgSaveTxt').textContent = s ? 'Save changes' : 'Register student';
+    $('rgInvite').checked = !s;
+    renderDocs(); syncHeader();
+  }
+  function edit(id) { editing = id; fill(School.getStudent(id)); goSection('register'); }
+  function startNew() { editing = null; fill(null); goSection('register'); }
+  $('stNewBtn').onclick = startNew;
+  document.addEventListener('click', e => {
+    const v = e.target.closest('[data-st-view]'); if (v) return view(v.dataset.stView);
+    const ed = e.target.closest('[data-st-edit]'); if (ed) return edit(ed.dataset.stEdit);
+    if (e.target.closest('.nav a[data-go="register"]')) { editing = null; fill(null); }
+  });
+
+  function validate() {
+    const errs = [], bad = id => { $(id).classList.add('invalid'); };
+    F.forEach(id => $(id).classList.remove('invalid'));
+    const val = id => $(id).value.trim(), digits = id => val(id).replace(/\D/g, '');
+    [['rgFirst', 'First name'], ['rgLast', 'Last name'], ['rgDob', 'Date of birth'], ['rgGender', 'Gender'], ['rgFName', "Father's name"], ['rgMName', "Mother's name"],
+     ['rgFPhone', "Father's mobile"], ['rgA1', 'House / flat'], ['rgCity', 'City'], ['rgPin', 'PIN code'], ['rgAad', 'Student Aadhaar']].forEach(([id, n]) => { if (!val(id)) { errs.push(n + ' is required'); bad(id); } });
+    [['rgAad', 'Student'], ['rgFAad', "Father's"], ['rgMAad', "Mother's"]].forEach(([id, n]) => { if (val(id) && digits(id).length !== 12) { errs.push(n + ' Aadhaar must be 12 digits'); bad(id); } });
+    [['rgFPhone', "Father's"], ['rgMPhone', "Mother's"]].forEach(([id, n]) => { if (val(id) && digits(id).length !== 10) { errs.push(n + ' mobile must be 10 digits'); bad(id); } });
+    if (val('rgPin') && digits('rgPin').length !== 6) { errs.push('PIN code must be 6 digits'); bad('rgPin'); }
+    if (val('rgDob') && val('rgDob') > School.TODAY_ISO) { errs.push('Date of birth cannot be in the future'); bad('rgDob'); }
+    const dup = School.students().find(x => x.adm === val('rgAdm') && x.id !== editing);
+    if (dup) { errs.push('Admission no. already used by ' + School.fullName(dup)); bad('rgAdm'); }
+    if (digits('rgAad').length === 12) { const d2 = School.students().find(x => x.aadhaar === digits('rgAad') && x.id !== editing); if (d2) { errs.push('This Aadhaar is already registered for ' + School.fullName(d2)); bad('rgAad'); } }
+    return errs;
+  }
+  $('rgSave').onclick = () => {
+    const errs = validate();
+    if (errs.length) { $('rgErr').innerHTML = '<i data-lucide="alert-triangle"></i><div><b>Please fix ' + errs.length + ' field' + (errs.length > 1 ? 's' : '') + '</b><span class="small">' + errs.map(E).join(' · ') + '</span></div>'; $('rgErr').style.display = 'flex'; drawIcons(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const v = id => $(id).value.trim(), d = id => v(id).replace(/\D/g, '');
+    const prev = editing ? School.getStudent(editing) : {};
+    const st = Object.assign({}, prev, {
+      id: editing || undefined, first: v('rgFirst'), last: v('rgLast'), dob: v('rgDob'), gender: v('rgGender'), aadhaar: d('rgAad'), cls: v('rgCls'), section: v('rgSec'),
+      roll: v('rgRoll') || String(School.nextRoll(v('rgCls'), v('rgSec'))), adm: v('rgAdm') || School.nextAdm(), joined: v('rgJoined'), prevSchool: v('rgPrev'), transport: v('rgBus'),
+      father: { name: v('rgFName'), aadhaar: d('rgFAad'), phone: d('rgFPhone'), email: v('rgFEmail'), occupation: v('rgFOcc') },
+      mother: { name: v('rgMName'), aadhaar: d('rgMAad'), phone: d('rgMPhone'), email: v('rgMEmail'), occupation: v('rgMOcc') },
+      address: { line1: v('rgA1'), line2: v('rgA2'), city: v('rgCity'), district: v('rgDist'), state: v('rgState'), pin: d('rgPin') },
+      docs: Object.assign({}, docs), status: editing ? (prev.status || 'Active') : 'New'
+    });
+    const isNew = !editing;
+    School.saveStudent(st);
+    // The server makes the student's account; tell the admin the username parents sign in with.
+    if (isNew) School.afterSync(() => { const s2 = School.getStudent(st.id); if (s2 && s2.login) toast('Account ready · parents sign in with username ' + s2.login + ' and their mobile'); });
+    toast(editing ? 'Saved · ' + School.fullName(st) : School.fullName(st) + ' registered · ' + st.adm + ($('rgInvite').checked ? ' · parent invite sent' : ''));
+    editing = null; goSection('students');
+  };
+
+  const prevFn = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prevFn) prevFn(); render(); };
+  render();
+  fill(null);   // form ready even when the page is opened directly
+})();
+</script>
+
+</body>
+</html>

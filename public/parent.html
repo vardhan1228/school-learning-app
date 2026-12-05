@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parent Portal — Vins Spark</title>
+<link rel="stylesheet" href="site/style.css">
+<script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+<div class="overlay"></div>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <a href="index.html" class="logo">
+      <div class="logo-mark"><img src="site/brand-mark.webp" alt="Vins Spark"></div>
+      <div class="logo-text"><span class="bv">Vins</span> <span class="bs">Spark</span><small>Parent</small></div>
+    </a>
+    <div class="kid-switch" id="kidSwitch">
+      <button class="active" data-kid="emma"><div class="avatar sm av-6" data-avatar="Emma Johnson">EJ</div><div><b>Emma Johnson</b><span>UKG · Sunflowers</span></div></button>
+      <button data-kid="ryan"><div class="avatar sm av-5" data-avatar="Ryan Johnson Kid">RJ</div><div><b>Ryan Johnson</b><span>Grade 3 · Section B</span></div></button>
+    </div>
+    <div class="nav-label">Menu</div>
+    <nav class="nav">
+      <a data-go="home" class="active" data-title="Home"><i data-lucide="home"></i> Home</a>
+      <a data-go="report" data-title="Class Diary"><i data-lucide="clipboard-list"></i> Class diary</a>
+      <a data-go="gallery" data-title="Photos & Videos"><i data-lucide="image"></i> Photos <span class="count">4</span></a>
+      <a data-go="attendance" data-title="Attendance"><i data-lucide="calendar-check"></i> Attendance</a>
+      <a data-modal="absence" class="nav-leave"><i data-lucide="calendar-x"></i> Leave request <span class="count" style="background:var(--sun)" id="lvNavCount">+</span></a>
+      <a data-go="learning" data-title="Learning Progress"><i data-lucide="graduation-cap"></i> Learning</a>
+      <a data-go="subjects" data-title="Subjects & Syllabus"><i data-lucide="book-open-check"></i> Subjects</a>
+      <a data-go="timetable" data-title="Timetable"><i data-lucide="table-2"></i> Timetable</a>
+      <a data-go="homework" data-title="Homework"><i data-lucide="notebook-pen"></i> Homework <span class="count">3</span></a>
+      <a data-go="exams" data-title="Upcoming Exams"><i data-lucide="file-pen-line"></i> Exams <span class="count" id="examCount">0</span></a>
+      <a data-go="notes" data-title="Teacher Notes"><i data-lucide="pen-line"></i> Teacher notes <span class="count" id="noteCount">0</span></a>
+      <a data-go="reportcard" data-title="Report Cards"><i data-lucide="award"></i> Report cards</a>
+      <a data-go="transport" data-title="Transport"><i data-lucide="bus"></i> Transport <span class="count" style="background:var(--mint)">Live</span></a>
+      <a data-go="calendar" data-title="Calendar & Events"><i data-lucide="calendar-days"></i> Calendar</a>
+      <a data-go="fees" data-title="Fees & Payments"><i data-lucide="wallet"></i> Fees</a>
+      <a data-go="profile" data-title="Child Profile"><i data-lucide="baby"></i> Child profile</a>
+    </nav>
+    <div class="nav-label">Learning app · Tara</div>
+    <nav class="nav">
+      <a href="/kids"><i data-lucide="book-open"></i> Learn with Tara</a>
+      <a href="/lessons"><i data-lucide="play-circle"></i> Today's lessons</a>
+      <a href="/studio"><i data-lucide="sparkles"></i> AI Studio</a>
+      <a href="/maths"><i data-lucide="gamepad-2"></i> Maths & typing games</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="upgrade-card">
+        <b>Need help?</b>
+        <p>Front desk is open 7:30 AM to 6:00 PM.</p>
+        <button class="btn btn-sm" style="background:#fff;color:var(--primary)"><i data-lucide="phone"></i> Call school</button>
+      </div>
+      <nav class="nav"><a href="login.html"><i data-lucide="log-out"></i> Sign out</a></nav>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="topbar">
+      <button class="icon-btn menu-toggle"><i data-lucide="menu"></i></button>
+      <div><h1 data-page-title>Home</h1></div>
+      <div class="search"><i data-lucide="search"></i><input placeholder="Search…"></div>
+      <select class="select-clean year-sel" title="Academic year"><option value="2026–27">AY 2026–27</option><option value="2025–26">AY 2025–26</option><option value="2024–25">AY 2024–25</option></select>
+      <button class="icon-btn" id="bellBtn"><i data-lucide="bell"></i><span class="dot" id="bellDot"></span></button>
+      <div class="notif" id="notif"></div>
+      <div class="user-chip"><div class="avatar av-2" data-avatar="Sarah Johnson" data-style="avataaars">SJ</div><div><b>Sarah Johnson</b><span>Mother</span></div></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===== HOME ===== -->
+      <section class="section active" id="home">
+        <div id="absenceZone"></div>
+        <div id="alertZone"></div>
+        <div hidden id="homeNotes"></div><div hidden id="homeExams"></div>
+        <div class="page-head">
+          <div><h2>Student performance</h2></div>
+          <div class="tabs"><button class="active" data-show="pf-emma" data-group="pf" data-kid-btn="emma">Emma · UKG</button><button data-show="pf-ryan" data-group="pf" data-kid-btn="ryan">Ryan · Grade 3-B</button></div>
+        </div>
+        <div id="pf-emma" data-panel="pf"></div>
+        <div id="pf-ryan" data-panel="pf" style="display:none"></div>
+      </section>
+
+      <!-- ===== DAILY REPORT ===== -->
+      <section class="section" id="report">
+        <div class="page-head">
+          <div><h2>Class diary</h2></div>
+          <div class="row"><button class="icon-btn"><i data-lucide="chevron-left"></i></button><b>Today, Dec 4</b><button class="icon-btn"><i data-lucide="chevron-right"></i></button><button class="btn btn-ghost"><i data-lucide="download"></i> PDF</button></div>
+        </div>
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="clock"></i></div><div><div class="label">Time at school</div><div class="value">6h 12m</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="book-open"></i></div><div><div class="label">Lessons</div><div class="value">5</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sky"><i data-lucide="notebook-pen"></i></div><div><div class="label">Classwork</div><div class="value">3 / 3</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-pink"><i data-lucide="hand"></i></div><div><div class="label">Participation</div><div class="value">Active</div></div></div>
+        </div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>Full timeline</h3><div class="tabs"><button class="active">All</button><button>Lessons</button><button>Activities</button></div></div>
+            <div class="timeline">
+              <div class="tl-item"><div class="tl-ico bg-mint"><i data-lucide="log-in"></i></div><div class="tl-body"><span class="time">8:42 AM</span><b>Arrived at school</b></div></div>
+              <div class="tl-item"><div class="tl-ico bg-primary"><i data-lucide="music"></i></div><div class="tl-body"><span class="time">9:00 AM</span><b>Circle time: songs & weather</b><p>Emma was today's weather helper ☀️</p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-primary"><i data-lucide="book-open"></i></div><div class="tl-body"><span class="time">9:30 AM</span><b>English: phonics · letter S</b><p>Classwork: <b style="display:inline">Excellent</b></p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-pink"><i data-lucide="palette"></i></div><div class="tl-body"><span class="time">10:15 AM</span><b>Art: finger painting</b><p>Fine motor skills · Creative expression</p><div class="tl-photo"><div class="ph ph-1"></div><div class="ph ph-4"></div><div class="ph ph-6"></div></div></div></div>
+              <div class="tl-item"><div class="tl-ico bg-mint"><i data-lucide="trees"></i></div><div class="tl-body"><span class="time">11:00 AM</span><b>Outdoor play</b><p>Played on the slides and the sandbox with Liam and Ava.</p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-sky"><i data-lucide="calculator"></i></div><div class="tl-body"><span class="time">11:45 AM</span><b>Maths: numbers 1–20</b><p>Classwork: <b style="display:inline">Good</b></p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-sun"><i data-lucide="leaf"></i></div><div class="tl-body"><span class="time">12:10 PM</span><b>EVS: animals in winter</b><p>Named 4 winter animals</p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-primary"><i data-lucide="library"></i></div><div class="tl-body"><span class="time">12:50 PM</span><b>Library: story time</b><p>"The Snowy Day"</p></div></div>
+              <div class="tl-item"><div class="tl-ico bg-coral"><i data-lucide="sparkles"></i></div><div class="tl-body"><span class="time">1:30 PM</span><b>AI Lab: Talk with Sprout</b><p>Practised saying "please" and "thank you" ⭐</p></div></div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <h3 class="mb-2">Teacher's note</h3>
+              <div class="row" style="align-items:flex-start"><div class="avatar av-3" data-avatar="Maria Rivera" data-style="avataaars">MR</div><div class="tl-body"><b>Ms. Maria Rivera</b><p>Emma was so kind today. She helped a new friend find the crayons and showed him the reading corner. She's also counting to 20 on her own now! 💛</p></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Homework given</h3><a data-go="homework">All</a></div>
+              <div class="list">
+                <div class="list-item"><div class="stat-ico bg-primary" style="width:36px;height:36px"><i data-lucide="pen-line"></i></div><div class="meta"><b>Trace letters A–E</b><span>Due Mon</span></div></div>
+                <div class="list-item"><div class="stat-ico bg-coral" style="width:36px;height:36px"><i data-lucide="camera"></i></div><div class="meta"><b>Colour hunt: 5 red things</b><span>Due today</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== GALLERY ===== -->
+      <section class="section" id="gallery">
+        <div class="page-head">
+          <div><h2>Photos & videos</h2></div>
+          <div class="row chip-group wrap"><span class="chip active">All</span><span class="chip">Emma only</span><span class="chip">Videos</span><span class="chip">Favorites</span></div>
+        </div>
+        <h3 class="mb-2">Today</h3>
+        <div class="gallery mb-2">
+          <div class="ph ph-1"><div class="ph-emoji">🎨</div><div class="cap">Finger painting</div></div>
+          <div class="ph ph-3"><div class="ph-emoji">🌳</div><div class="cap">Outdoor play</div></div>
+          <div class="ph ph-2"><div class="ph-emoji">📚</div><div class="cap">Story time</div></div>
+          <div class="ph ph-6"><div class="ph-emoji">🎵</div><div class="cap">Circle time · ▶ 0:42</div></div>
+        </div>
+        <h3 class="mb-2 mt-3">This week</h3>
+        <div class="gallery">
+          <div class="ph ph-4"><div class="ph-emoji">🧱</div><div class="cap">Block tower</div></div>
+          <div class="ph ph-7"><div class="ph-emoji">🌱</div><div class="cap">Planting seeds</div></div>
+          <div class="ph ph-8"><div class="ph-emoji">🦋</div><div class="cap">Butterfly craft</div></div>
+          <div class="ph ph-5"><div class="ph-emoji">🧪</div><div class="cap">Science experiment</div></div>
+          <div class="ph ph-2"><div class="ph-emoji">🎭</div><div class="cap">Puppet show</div></div>
+          <div class="ph ph-3"><div class="ph-emoji">⚽</div><div class="cap">Ball games</div></div>
+          <div class="ph ph-1"><div class="ph-emoji">🧩</div><div class="cap">Puzzles</div></div>
+          <div class="ph ph-6"><div class="ph-emoji">🎂</div><div class="cap">Ava's birthday</div></div>
+        </div>
+      </section>
+
+      <!-- ===== ATTENDANCE ===== -->
+      <section class="section" id="attendance">
+        <div class="page-head">
+          <div><h2>Attendance</h2></div>
+          <div class="row"><button class="btn btn-coral" data-modal="absence"><i data-lucide="calendar-x"></i> Request leave</button></div>
+        </div>
+        <div class="grid g-4 mb-2">
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="check-circle"></i></div><div><div class="label">Present</div><div class="value">62</div><div class="trend up">96% this term</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-coral"><i data-lucide="x-circle"></i></div><div><div class="label">Absent</div><div class="value">3</div><div class="small muted">2 sick, 1 vacation</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="alarm-clock"></i></div><div><div class="label">Late arrivals</div><div class="value">2</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-sky"><i data-lucide="timer"></i></div><div><div class="label">Avg. day</div><div class="value">7h 05m</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Leave requests</h3><button class="btn btn-sm btn-soft" data-modal="absence"><i data-lucide="plus"></i> New</button></div>
+          <div class="list" id="lvList"></div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-head"><h3>Check-in / check-out history</h3><div class="tabs"><button class="active">This week</button><button>This month</button></div></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Fri, Dec 4</b></td><td>8:42 AM</td><td class="muted">—</td><td><span class="badge bg-mint">At school</span></td></tr>
+              <tr><td><b>Thu, Dec 3</b></td><td>8:35 AM</td><td>5:10 PM</td><td><span class="badge bg-primary">Present</span></td></tr>
+              <tr><td><b>Wed, Dec 2</b></td><td>9:20 AM</td><td>4:45 PM</td><td><span class="badge bg-sun">Late</span></td></tr>
+              <tr><td><b>Tue, Dec 1</b></td><td class="muted">—</td><td class="muted">—</td><td><span class="badge bg-coral">Absent · Sick</span></td></tr>
+              <tr><td><b>Mon, Nov 30</b></td><td>8:40 AM</td><td>5:00 PM</td><td><span class="badge bg-primary">Present</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===== LEARNING ===== -->
+      <section class="section" id="learning">
+        <div class="page-head"><div><h2>Learning progress</h2></div><button class="btn btn-ghost"><i data-lucide="file-text"></i> Download progress report</button></div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>Learning areas</h3><span class="small muted">Term 2</span></div>
+            <div id="chDomains"></div>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">Recent milestones 🏆</h3>
+            <div class="list">
+              <div class="list-item"><div class="stat-ico bg-sun" style="width:38px;height:38px">🔢</div><div class="meta"><b>Counts to 20 on her own</b><span>Dec 4 · Ms. Rivera</span></div></div>
+              <div class="list-item"><div class="stat-ico bg-pink" style="width:38px;height:38px">✍️</div><div class="meta"><b>Writes her first name</b><span>Nov 26 · Ms. Rivera</span></div></div>
+              <div class="list-item"><div class="stat-ico bg-mint" style="width:38px;height:38px">✂️</div><div class="meta"><b>Cuts along a straight line</b><span>Nov 18 · Mr. Chen</span></div></div>
+              <div class="list-item"><div class="stat-ico bg-sky" style="width:38px;height:38px">🤝</div><div class="meta"><b>Takes turns in group games</b><span>Nov 10 · Ms. Rivera</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-head"><h3>Overall progress · 2026–27</h3><span class="badge bg-mint plain">▲ 23 points since June</span></div>
+          <div id="chTrend"></div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-head"><h3>Portfolio: observations</h3><a>View all</a></div>
+          <div class="grid g-3">
+            <div class="kpi-mini"><div class="ph ph-7 mb-2" style="height:120px"><div class="ph-emoji">🌱</div></div><b style="font-size:14px">Plant life cycle</b><p class="small muted">Emma predicted the seed would "wake up" with water and sun. She is developing scientific thinking.</p></div>
+            <div class="kpi-mini"><div class="ph ph-4 mb-2" style="height:120px"><div class="ph-emoji">🧱</div></div><b style="font-size:14px">Building a bridge</b><p class="small muted">Worked with 2 friends to plan and test a block bridge. Problem solving and teamwork.</p></div>
+            <div class="kpi-mini"><div class="ph ph-2 mb-2" style="height:120px"><div class="ph-emoji">📖</div></div><b style="font-size:14px">Retelling a story</b><p class="small muted">Retold "The Very Hungry Caterpillar" in order with picture cards.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TRANSPORT ===== -->
+      <section class="section" id="transport">
+        <div class="page-head"><div><h2>Transport</h2></div><div class="tabs"><button>Morning pickup</button><button class="active">Afternoon drop</button></div></div>
+        <div class="grid g-main">
+          <div class="grid" style="align-content:start">
+            <div class="card" style="padding:0;overflow:hidden">
+              <div class="map-top"><span class="live-dot"></span><b>Live GPS</b><span class="muted small">Bus 4 · KA-01-AB-2045</span><span class="map-chip first" id="tpSpeed">0 km/h</span><span class="map-chip" id="tpUpd">Updated now</span></div>
+              <div id="busMap"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Trip updates</h3><button class="btn btn-sm btn-ghost" id="tpReplay"><i data-lucide="rotate-ccw"></i> Replay trip</button></div>
+              <div class="list" id="tpLog"></div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="eta-card" id="tpEta"></div>
+            <div class="card">
+              <div class="card-head"><h3>On board</h3><span class="badge bg-mint plain">RFID verified</span></div>
+              <div class="list">
+                <div class="list-item"><div class="avatar av-5" data-avatar="Ryan Johnson Kid">RJ</div><div class="meta"><b>Ryan Johnson</b><span>Boarded 2:12 PM</span></div><i data-lucide="check-circle-2" style="color:var(--mint)"></i></div>
+                <div class="list-item"><div class="avatar av-6" data-avatar="Emma Johnson">EJ</div><div class="meta"><b>Emma Johnson</b><span>Boarded 2:12 PM</span></div><i data-lucide="check-circle-2" style="color:var(--mint)"></i></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Bus staff</h3></div>
+              <div class="list">
+                <div class="list-item"><div class="avatar av-2" data-avatar="Rajesh Kumar Driver" data-style="avataaars">RK</div><div class="meta"><b>Rajesh Kumar</b><span>Driver</span></div><button class="icon-btn" data-toast="Calling Rajesh Kumar…"><i data-lucide="phone"></i></button></div>
+                <div class="list-item"><div class="avatar av-4" data-avatar="Meena Iyer" data-style="avataaars">MI</div><div class="meta"><b>Meena Iyer</b><span>Attendant</span></div><button class="icon-btn" data-toast="Calling Meena Iyer…"><i data-lucide="phone"></i></button></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Stops</h3></div>
+              <div class="stops" id="tpStops"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Alerts</h3></div>
+              <div class="list">
+                <div class="list-item"><div class="meta"><b>Bus 5 min away</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="list-item"><div class="meta"><b>Boarding & drop</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="list-item"><div class="meta"><b>Delays & route changes</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CALENDAR ===== -->
+      <section class="section" id="calendar">
+        <div class="page-head"><div><h2>December 2026</h2></div><div class="row"><button class="icon-btn"><i data-lucide="chevron-left"></i></button><button class="btn btn-ghost">Today</button><button class="icon-btn"><i data-lucide="chevron-right"></i></button></div></div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="cal">
+              <div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div><div class="dow">Sun</div>
+              <div class="day other">30</div><div class="day">1</div><div class="day">2</div><div class="day">3</div><div class="day today">4<span class="ev bg-primary">Show & tell</span></div><div class="day">5</div><div class="day">6</div>
+              <div class="day">7</div><div class="day">8<span class="ev bg-sun">PT meeting</span></div><div class="day">9</div><div class="day">10<span class="ev bg-coral">RSVP due</span></div><div class="day">11</div><div class="day">12</div><div class="day">13</div>
+              <div class="day">14</div><div class="day">15<span class="ev bg-mint">Zoo trip</span></div><div class="day">16</div><div class="day">17<span class="ev bg-pink">Science fair</span></div><div class="day">18<span class="ev bg-primary">Concert</span></div><div class="day">19</div><div class="day">20</div>
+              <div class="day">21</div><div class="day">22</div><div class="day">23<span class="ev bg-danger">Closed</span></div><div class="day">24<span class="ev bg-danger">Holiday</span></div><div class="day">25<span class="ev bg-danger">Holiday</span></div><div class="day">26</div><div class="day">27</div>
+              <div class="day">28<span class="ev bg-danger">Winter break</span></div><div class="day">29</div><div class="day">30</div><div class="day">31</div><div class="day other">1</div><div class="day other">2</div><div class="day other">3</div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <h3 class="mb-2">RSVP needed</h3>
+              <div class="kpi-mini mb-2" style="background:var(--primary-50)"><b>🎄 Winter concert</b><span>Fri, Dec 18 · 10:00 AM · Main hall</span>
+                <div class="row mt-1"><button class="btn btn-sm btn-primary" data-toast="RSVP: 2 adults attending">Attending</button><button class="btn btn-sm btn-ghost">Can't make it</button></div></div>
+              <div class="kpi-mini" style="background:var(--mint-50)"><b>🦁 Zoo field trip</b><span>Tue, Dec 15 · Permission slip + $15</span>
+                <div class="row mt-1"><button class="btn btn-sm btn-mint" data-toast="Permission slip signed">Sign & pay</button></div></div>
+            </div>
+            <div class="card">
+              <h3 class="mb-2">Book a meeting</h3>
+              <p class="small muted mb-2">Parent-teacher conferences · Dec 8</p>
+              <div class="row wrap chip-group"><span class="chip">3:30</span><span class="chip">4:00</span><span class="chip active">4:30</span><span class="chip">5:00</span></div>
+              <button class="btn btn-primary btn-block mt-2" data-toast="Meeting booked for Dec 8, 4:30 PM">Confirm slot</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== FEES ===== -->
+      <section class="section" id="fees">
+        <div class="page-head"><div><h2>Fees & payments</h2></div><button class="btn btn-primary" data-modal="pay"><i data-lucide="credit-card"></i> Pay $850.00</button></div>
+        <div class="grid g-3 mb-2">
+          <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="receipt"></i></div><div><div class="label">Outstanding</div><div class="value">$850.00</div><div class="small muted">Due Dec 10</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="badge-check"></i></div><div><div class="label">Paid this year</div><div class="value">$9,350</div></div></div>
+          <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="repeat"></i></div><div style="flex:1"><div class="label">Autopay</div><div class="row between"><b>Visa •••• 4242</b><label class="switch"><input type="checkbox" checked><span></span></label></div></div></div>
+        </div>
+        <div class="grid g-main">
+          <div class="card">
+            <div class="card-head"><h3>Invoices</h3><div class="tabs"><button class="active">All</button><button>Unpaid</button><button>Paid</button></div></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Invoice</th><th>Description</th><th>Date</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><b>#INV-1206</b></td><td>December tuition</td><td>Dec 1</td><td><b>$850.00</b></td><td><span class="badge bg-sun">Due</span></td><td><button class="btn btn-sm btn-primary" data-modal="pay">Pay</button></td></tr>
+                <tr><td><b>#INV-1188</b></td><td>Zoo trip fee</td><td>Nov 28</td><td><b>$15.00</b></td><td><span class="badge bg-mint">Paid</span></td><td><button class="icon-btn"><i data-lucide="download"></i></button></td></tr>
+                <tr><td><b>#INV-1102</b></td><td>November tuition</td><td>Nov 1</td><td><b>$850.00</b></td><td><span class="badge bg-mint">Paid</span></td><td><button class="icon-btn"><i data-lucide="download"></i></button></td></tr>
+                <tr><td><b>#INV-1041</b></td><td>Art supplies (term 2)</td><td>Oct 15</td><td><b>$40.00</b></td><td><span class="badge bg-mint">Paid</span></td><td><button class="icon-btn"><i data-lucide="download"></i></button></td></tr>
+                <tr><td><b>#INV-0998</b></td><td>October tuition</td><td>Oct 1</td><td><b>$850.00</b></td><td><span class="badge bg-mint">Paid</span></td><td><button class="icon-btn"><i data-lucide="download"></i></button></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h3 class="mb-2">December breakdown</h3>
+            <div class="list">
+              <div class="list-item"><div class="meta"><b>Tuition fee</b><span>Term 2</span></div><b>$800.00</b></div>
+              <div class="list-item"><div class="meta"><b>Activity & lab fee</b></div><b>$90.00</b></div>
+              <div class="list-item"><div class="meta"><b>Sibling discount</b><span>5%</span></div><b style="color:var(--mint)">−$40.00</b></div>
+            </div>
+            <div class="divider"></div>
+            <div class="row between"><b>Total</b><b style="font-size:20px">$850.00</b></div>
+            <div class="alert bg-primary mt-2"><i data-lucide="info"></i><span class="small">This invoice qualifies for a childcare tax receipt. Download it from Documents.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PROFILE ===== -->
+      <section class="section" id="profile">
+        <div class="grid g-main">
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <div class="row wrap" style="gap:20px">
+                <div class="photo-edit"><div class="avatar xl av-6" data-avatar="Emma Johnson">EJ</div><span class="cam" data-toast="Profile photo updated"><i data-lucide="camera"></i></span></div>
+                <div style="flex:1">
+                  <h2>Emma Grace Johnson</h2>
+                  <p class="muted">Born 14 Mar 2021 · 5 years 8 months · UKG, Sunflowers · Roll no. 07</p>
+                  <div class="row wrap mt-1"><span class="badge bg-mint">Enrolled</span><span class="badge bg-primary plain">Full-day</span></div>
+                </div>
+                <button class="btn btn-ghost"><i data-lucide="pencil"></i> Edit</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Student details</h3><div class="tabs"><button data-show="sd-emma" data-group="sd" data-kid-btn="emma" class="active">Emma</button><button data-show="sd-ryan" data-group="sd" data-kid-btn="ryan">Ryan</button></div></div>
+              <div id="sd-emma" data-panel="sd"></div>
+              <div id="sd-ryan" data-panel="sd" style="display:none"></div>
+              <button class="btn btn-ghost btn-sm mt-2" data-toast="Correction request sent to the school office"><i data-lucide="file-pen-line"></i> Request correction</button>
+            </div>
+            <div class="card">
+              <h3 class="mb-2">Documents</h3>
+              <div class="list">
+                <div class="list-item"><div class="stat-ico bg-primary" style="width:36px;height:36px"><i data-lucide="file-text"></i></div><div class="meta"><b>Enrollment agreement 2026–27</b><span>Signed Aug 12</span></div><button class="icon-btn"><i data-lucide="download"></i></button></div>
+                <div class="list-item"><div class="stat-ico bg-mint" style="width:36px;height:36px"><i data-lucide="syringe"></i></div><div class="meta"><b>Immunization record</b><span>Uploaded Aug 10</span></div><button class="icon-btn"><i data-lucide="download"></i></button></div>
+                <div class="list-item"><div class="stat-ico bg-coral" style="width:36px;height:36px"><i data-lucide="file-badge"></i></div><div class="meta"><b>Birth certificate</b><span>Verified Aug 12</span></div><button class="icon-btn"><i data-lucide="download"></i></button></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <h3 class="mb-2">Emergency contacts</h3>
+              <div class="list">
+                <div class="list-item"><div class="stat-ico bg-danger" style="width:36px;height:36px"><i data-lucide="phone"></i></div><div class="meta"><b>Linda Thompson</b><span>(555) 342-1199</span></div></div>
+                <div class="list-item"><div class="stat-ico bg-danger" style="width:36px;height:36px"><i data-lucide="phone"></i></div><div class="meta"><b>James Lee (neighbor)</b><span>(555) 908-7712</span></div></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3 class="mb-2">Notifications</h3>
+              <div class="list">
+                <div class="list-item"><div class="meta"><b>Attendance</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="list-item"><div class="meta"><b>New photos</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="list-item"><div class="meta"><b>Homework & exams</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+                <div class="list-item"><div class="meta"><b>Billing reminders</b></div><label class="switch"><input type="checkbox" checked><span></span></label></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TIMETABLE ===== -->
+      <section class="section" id="timetable">
+        <div class="page-head">
+          <div><h2>Timetable</h2></div>
+          <div class="tabs"><button class="active" data-show="tt-ryan" data-group="tt" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="tt-emma" data-group="tt" data-kid-btn="emma">Emma · UKG</button></div>
+        </div>
+        <div id="tt-ryan" data-panel="tt">
+          <div class="grid g-3 mb-2">
+            <div class="card stat"><div class="stat-ico bg-primary"><i data-lucide="clock"></i></div><div><div class="label">Now</div><div class="value" style="font-size:18px">Science</div><div class="small muted">Period 5 · Mr. Thomas</div></div></div>
+            <div class="card stat"><div class="stat-ico bg-mint"><i data-lucide="arrow-right-circle"></i></div><div><div class="label">Next</div><div class="value" style="font-size:18px">Lunch</div><div class="small muted">12:10 PM</div></div></div>
+            <div class="card stat"><div class="stat-ico bg-sun"><i data-lucide="school"></i></div><div><div class="label">School hours</div><div class="value" style="font-size:18px">8:30 – 2:10</div></div></div>
+          </div>
+          <div class="card table-wrap"><div id="ttRyan"></div></div>
+        </div>
+        <div id="tt-emma" data-panel="tt" style="display:none">
+          <div class="card table-wrap"><div id="ttEmma"></div></div>
+        </div>
+      </section>
+
+      <!-- ===== SUBJECTS ===== -->
+      <section class="section" id="subjects">
+        <div class="page-head">
+          <div><h2>Subjects & syllabus</h2></div>
+          <div class="tabs"><button class="active" data-show="sb-ryan" data-group="sb" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="sb-emma" data-group="sb" data-kid-btn="emma">Emma · UKG</button></div>
+        </div>
+        <div id="sb-ryan" data-panel="sb"></div>
+        <div id="sb-emma" data-panel="sb" style="display:none"></div>
+      </section>
+
+      <!-- ===== HOMEWORK ===== -->
+      <section class="section" id="homework">
+        <div class="page-head">
+          <div><h2>Homework & assignments</h2></div>
+          <div class="tabs"><button class="active" data-show="hw-ryan" data-group="hw" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="hw-emma" data-group="hw" data-kid-btn="emma">Emma · UKG</button></div>
+        </div>
+        <div id="hw-ryan" data-panel="hw">
+          <div class="grid g-main">
+            <div class="card">
+              <div class="card-head"><h3>This week</h3><div class="tabs"><button class="active">Pending (3)</button><button>Submitted</button><button>Graded</button></div></div>
+              <div class="list">
+                <div class="list-item"><div class="stat-ico bg-sky" style="width:42px;height:42px"><i data-lucide="calculator"></i></div><div class="meta"><b>Maths · Multiplication tables 6 & 7</b><span>Worksheet pg. 42–43 · Mrs. Rao · <b style="display:inline;color:var(--coral)">Due tomorrow</b></span></div><button class="btn btn-sm btn-soft" data-toast="Marked as done · parent signed">Sign</button></div>
+                <div class="list-item"><div class="stat-ico bg-primary" style="width:42px;height:42px"><i data-lucide="book-open"></i></div><div class="meta"><b>English · Write 5 sentences about winter</b><span>Notebook · Ms. Rivera · Due Mon, Dec 7</span></div><span class="badge bg-sun">Pending</span></div>
+                <div class="list-item"><div class="stat-ico bg-mint" style="width:42px;height:42px"><i data-lucide="flask-conical"></i></div><div class="meta"><b>Science · Project: parts of a plant</b><span>Chart paper + real leaves · Due Fri, Dec 11 · 📎 instructions.pdf</span></div><span class="badge bg-sun">Pending</span></div>
+                <div class="list-item"><div class="stat-ico bg-pink" style="width:42px;height:42px"><i data-lucide="languages"></i></div><div class="meta"><b>Hindi · Read lesson 6 aloud</b><span>Submitted Dec 3 · voice note uploaded</span></div><span class="badge bg-primary">Submitted</span></div>
+                <div class="list-item"><div class="stat-ico bg-sun" style="width:42px;height:42px"><i data-lucide="globe"></i></div><div class="meta"><b>Social Studies · Map of my city</b><span>Graded Dec 2 · "Very neat work!"</span></div><span class="badge bg-mint">9 / 10</span></div>
+              </div>
+            </div>
+            <div class="grid" style="align-content:start">
+              <div class="card">
+                <h3 class="mb-2">Homework completion</h3>
+                <div class="row" style="gap:20px"><div class="donut" style="background:conic-gradient(var(--mint) 0 92%, var(--sun) 92% 98%, var(--line) 98% 100%)"><div><b>92%</b><span class="small muted">on time</span></div></div>
+                <div class="legend"><span><i style="background:var(--mint)"></i>On time · 46</span><span><i style="background:var(--sun)"></i>Late · 3</span><span><i style="background:var(--line)"></i>Missed · 1</span></div></div>
+              </div>
+              <div class="card">
+                <h3 class="mb-2">Upcoming tests</h3>
+                <div class="list">
+                  <div class="list-item"><div class="kpi-mini" style="text-align:center;min-width:52px;background:var(--sky-50)"><b style="color:var(--sky)">08</b><span>DEC</span></div><div class="meta"><b>Maths unit test</b><span>Ch. 5 Multiplication</span></div></div>
+                  <div class="list-item"><div class="kpi-mini" style="text-align:center;min-width:52px;background:var(--primary-50)"><b style="color:var(--primary)">14</b><span>DEC</span></div><div class="meta"><b>English spelling bee</b><span>List 4 (20 words)</span></div></div>
+                  <div class="list-item"><div class="kpi-mini" style="text-align:center;min-width:52px;background:var(--coral-50)"><b style="color:var(--coral)">04</b><span>MAR</span></div><div class="meta"><b>Term 2 exams begin</b><span>Datesheet released</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="hw-emma" data-panel="hw" style="display:none">
+          <div class="grid g-3">
+            <div class="card"><div class="ph ph-6 mb-2" style="height:130px"><div class="ph-emoji">🔴</div></div><b>Color hunt</b><p class="small muted">Find 5 red things at home and say their names. Send a photo!</p><button class="btn btn-sm btn-soft mt-1" data-toast="Photo sent to Ms. Rivera">📷 Upload photo</button></div>
+            <div class="card"><div class="ph ph-2 mb-2" style="height:130px"><div class="ph-emoji">✍️</div></div><b>Trace letters A–E</b><p class="small muted">Worksheet in the bag. Use a crayon.</p><span class="badge bg-mint mt-1">Done ✓</span></div>
+            <div class="card"><div class="ph ph-7 mb-2" style="height:130px"><div class="ph-emoji">📚</div></div><b>Story time</b><p class="small muted">Read "The Snowy Day" together for 10 minutes.</p><button class="btn btn-sm btn-soft mt-1" data-toast="Marked as read">Mark as read</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== EXAMS ===== -->
+      <section class="section" id="exams">
+        <div class="page-head no-print">
+          <div><h2>Upcoming exams</h2></div>
+          <div class="row wrap">
+            <div class="tabs"><button class="active" data-show="ex-ryan" data-group="ex" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="ex-emma" data-group="ex" data-kid-btn="emma">Emma · UKG</button></div>
+            <button class="btn btn-ghost" onclick="printSection('exams')"><i data-lucide="download"></i> Datesheet</button>
+          </div>
+        </div>
+        <div id="ex-ryan" data-panel="ex"></div>
+        <div id="ex-emma" data-panel="ex" style="display:none"></div>
+      </section>
+
+      <!-- ===== TEACHER NOTES ===== -->
+      <section class="section" id="notes">
+        <div class="page-head">
+          <div><h2>Teacher notes</h2></div>
+          <div class="tabs"><button class="active" data-show="nt-ryan" data-group="nt" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="nt-emma" data-group="nt" data-kid-btn="emma">Emma · UKG</button></div>
+        </div>
+        <div class="row wrap chip-group mb-2" id="ntFilter">
+          <span class="chip active" data-c="">All</span><span class="chip" data-c="handwriting">✍️ Handwriting</span><span class="chip" data-c="assignment">📒 Assignment</span>
+          <span class="chip" data-c="behaviour">😊 Behaviour</span><span class="chip" data-c="achievement">🏆 Achievement</span>
+        </div>
+        <div id="nt-ryan" data-panel="nt" class="grid"></div>
+        <div id="nt-emma" data-panel="nt" class="grid" style="display:none"></div>
+      </section>
+
+      <!-- ===== REPORT CARD ===== -->
+      <section class="section" id="reportcard">
+        <div class="page-head no-print">
+          <div><h2>Report cards</h2></div>
+          <div class="row wrap">
+            <div class="tabs"><button class="active" data-show="rc-ryan" data-group="rc" data-kid-btn="ryan">Ryan · Grade 3-B</button><button data-show="rc-emma" data-group="rc" data-kid-btn="emma">Emma · UKG</button></div>
+            <select class="input" style="width:auto"><option>Term 1</option><option>Term 2 (Mar)</option><option>2025–26 Final</option></select>
+            <button class="btn btn-primary" onclick="printSection('reportcard')"><i data-lucide="download"></i> Download PDF</button>
+          </div>
+        </div>
+
+        <div id="rc-ryan" data-panel="rc" class="card rc">
+          <div class="rc-head">
+            <div class="avatar xl av-5" data-avatar="Ryan Johnson Kid">RJ</div>
+            <div><h2>Ryan Johnson</h2><p class="muted">Grade 3 · Section B · Roll no. 18 · Adm. no. LS-2019-0412</p><p class="muted small">Class teacher: Mrs. Anita Rao · DOB 02 Jun 2018</p></div>
+            <div class="school"><div class="row" style="justify-content:flex-end"><div class="logo-mark" style="width:34px;height:34px"><img src="site/brand-mark.webp" alt="Vins Spark"></div><b class="brand-font" style="font-size:18px">Vins Spark School</b></div><div class="small muted">Progress report · Term 1 (Apr–Sep 2026)</div></div>
+          </div>
+          <div class="grid g-4 mb-2">
+            <div class="kpi-mini" style="background:var(--mint-50)"><span>Overall</span><b style="color:var(--mint)">91.3% · A1</b></div>
+            <div class="kpi-mini"><span>Class rank</span><b>4 / 32</b></div>
+            <div class="kpi-mini"><span>Attendance</span><b>92 / 98 days</b></div>
+            <div class="kpi-mini" style="background:var(--primary-50)"><span>Result</span><b style="color:var(--primary)">Excellent</b></div>
+          </div>
+          <h3 class="mb-2" style="font-size:15px">Part A · Scholastic areas</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Subject</th><th>Periodic test (20)</th><th>Notebook (5)</th><th>Enrichment (5)</th><th>Half-yearly (70)</th><th>Total (100)</th><th>Grade</th><th>Class avg.</th></tr></thead>
+            <tbody>
+              <tr><td><b>English</b></td><td>18</td><td>5</td><td>5</td><td>64</td><td><b>92</b></td><td><span class="grade-pill g-A1">A1</span></td><td class="muted">81</td></tr>
+              <tr><td><b>Hindi</b></td><td>16</td><td>4</td><td>5</td><td>58</td><td><b>83</b></td><td><span class="grade-pill g-A2">A2</span></td><td class="muted">78</td></tr>
+              <tr><td><b>Mathematics</b></td><td>20</td><td>5</td><td>5</td><td>67</td><td><b>97</b></td><td><span class="grade-pill g-A1">A1</span></td><td class="muted">76</td></tr>
+              <tr><td><b>EVS / Science</b></td><td>18</td><td>5</td><td>4</td><td>62</td><td><b>89</b></td><td><span class="grade-pill g-A2">A2</span></td><td class="muted">80</td></tr>
+              <tr><td><b>Social Studies</b></td><td>17</td><td>5</td><td>5</td><td>61</td><td><b>88</b></td><td><span class="grade-pill g-A2">A2</span></td><td class="muted">79</td></tr>
+              <tr><td><b>Computer & AI basics</b></td><td>19</td><td>5</td><td>5</td><td>70</td><td><b>99</b></td><td><span class="grade-pill g-A1">A1</span></td><td class="muted">84</td></tr>
+              <tr style="background:var(--bg)"><td><b>Grand total</b></td><td></td><td></td><td></td><td></td><td><b>548 / 600</b></td><td><span class="grade-pill g-A1">A1</span></td><td></td></tr>
+            </tbody>
+          </table></div>
+          <h3 class="mb-2 mt-3" style="font-size:15px">Ryan vs class average</h3>
+          <div id="chRyanVsClass"></div>
+          <div class="grid g-2 mt-3">
+            <div>
+              <h3 class="mb-2" style="font-size:15px">Part B · Co-scholastic areas</h3>
+              <div class="table-wrap"><table><tbody>
+                <tr><td>Art & craft</td><td><span class="grade-pill g-A">A</span></td></tr>
+                <tr><td>Music & dance</td><td><span class="grade-pill g-B">B</span></td></tr>
+                <tr><td>Physical education</td><td><span class="grade-pill g-A">A</span></td></tr>
+                <tr><td>Library & reading</td><td><span class="grade-pill g-A">A</span></td></tr>
+              </tbody></table></div>
+            </div>
+            <div>
+              <h3 class="mb-2" style="font-size:15px">Part C · Personal qualities</h3>
+              <div class="table-wrap"><table><tbody>
+                <tr><td>Discipline</td><td><span class="grade-pill g-A">A</span></td></tr>
+                <tr><td>Teamwork</td><td><span class="grade-pill g-A">A</span></td></tr>
+                <tr><td>Communication</td><td><span class="grade-pill g-B">B</span></td></tr>
+                <tr><td>Cleanliness & neatness</td><td><span class="grade-pill g-A">A</span></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div class="card mt-3" style="background:var(--bg);border:0">
+            <div class="row" style="align-items:flex-start"><div class="avatar av-1" data-avatar="Anita Rao" data-style="avataaars">AR</div><div><b>Class teacher's remarks</b><p class="muted">Ryan is a curious, hard-working student with an excellent grasp of numbers. He takes part enthusiastically in class discussions. Reading aloud in Hindi every day will help him even more. Keep it up, Ryan! 🌟</p></div></div>
+          </div>
+          <div class="small muted mt-2">Grading scale: A1 91–100 · A2 81–90 · B1 71–80 · B2 61–70 · C1 51–60 · C2 41–50</div>
+          <div class="sign-row"><div>Class teacher</div><div>Principal</div><div>Parent / Guardian</div></div>
+          <div class="row mt-3 no-print" style="justify-content:flex-end"><button class="btn btn-mint" data-toast="Report card acknowledged"><i data-lucide="check"></i> Acknowledge</button></div>
+        </div>
+
+        <div id="rc-emma" data-panel="rc" class="card rc" style="display:none">
+          <div class="rc-head">
+            <div class="avatar xl av-6" data-avatar="Emma Johnson">EJ</div>
+            <div><h2>Emma Johnson</h2><p class="muted">UKG · Sunflowers · Roll no. 07</p><p class="muted small">Class teacher: Ms. Maria Rivera</p></div>
+            <div class="school"><div class="row" style="justify-content:flex-end"><div class="logo-mark" style="width:34px;height:34px"><img src="site/brand-mark.webp" alt="Vins Spark"></div><b class="brand-font" style="font-size:18px">Vins Spark School</b></div><div class="small muted">Early years progress card · Term 1</div></div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Learning area</th><th>Skill</th><th>Progress</th><th>Level</th></tr></thead>
+            <tbody>
+              <tr><td><b>🗣️ Language</b></td><td>Recognizes letters A–Z, says their sounds</td><td>⭐⭐⭐⭐</td><td><span class="badge bg-mint plain">Proficient</span></td></tr>
+              <tr><td><b>✍️ Writing</b></td><td>Writes her name and simple 3-letter words</td><td>⭐⭐⭐</td><td><span class="badge bg-primary plain">Developing well</span></td></tr>
+              <tr><td><b>🔢 Numbers</b></td><td>Counts to 20, recognizes numbers 1–20</td><td>⭐⭐⭐⭐</td><td><span class="badge bg-mint plain">Proficient</span></td></tr>
+              <tr><td><b>🔷 Shapes & patterns</b></td><td>Names basic shapes, continues AB patterns</td><td>⭐⭐⭐⭐</td><td><span class="badge bg-mint plain">Proficient</span></td></tr>
+              <tr><td><b>🤝 Social skills</b></td><td>Shares, takes turns, uses kind words</td><td>⭐⭐⭐</td><td><span class="badge bg-primary plain">Developing well</span></td></tr>
+              <tr><td><b>🏃 Motor skills</b></td><td>Cuts with scissors, hops on one foot</td><td>⭐⭐⭐</td><td><span class="badge bg-primary plain">Developing well</span></td></tr>
+              <tr><td><b>🎨 Creativity</b></td><td>Draws and tells stories about her pictures</td><td>⭐⭐⭐⭐</td><td><span class="badge bg-mint plain">Proficient</span></td></tr>
+              <tr><td><b>🤖 AI practice (app)</b></td><td>Speaking clarity 82%, 46 new words</td><td>⭐⭐⭐</td><td><span class="badge bg-primary plain">Developing well</span></td></tr>
+            </tbody>
+          </table></div>
+          <div class="card mt-3" style="background:var(--bg);border:0"><div class="row" style="align-items:flex-start"><div class="avatar av-3" data-avatar="Maria Rivera" data-style="avataaars">MR</div><div><b>Teacher's note</b><p class="muted">Emma is a joyful, kind friend who loves art and stories. She is ready to start reading simple words. At home, please keep reading picture books together every night. 💛</p></div></div></div>
+          <div class="sign-row"><div>Class teacher</div><div>Principal</div><div>Parent / Guardian</div></div>
+        </div>
+      </section>
+
+      <!-- ===== AI PRACTICE (parent controls) ===== -->
+
+    </div>
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal-backdrop" id="absence">
+  <div class="modal">
+    <div class="modal-head"><h3>Leave request</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="field"><label>Child</label><select class="input" id="lvKid"></select></div>
+      <div class="grid g-2" style="gap:12px"><div class="field"><label>From</label><input type="date" class="input" id="lvFrom" value="2026-12-07"></div><div class="field"><label>To</label><input type="date" class="input" id="lvTo" value="2026-12-08"></div></div>
+      <div class="field"><label>Reason</label><select class="input" id="lvReason"><option>Sick</option><option>Doctor appointment</option><option>Family function</option><option>Travel</option><option>Other</option></select></div>
+      <div class="field"><label>Note for the teacher</label><textarea class="input" id="lvNote" placeholder="E.g. mild fever since last night…"></textarea></div>
+      <label class="row small"><input type="checkbox"> Attach medical certificate</label>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="lvSubmit"><i data-lucide="send"></i> Send request</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pay">
+  <div class="modal">
+    <div class="modal-head"><h3>Pay invoice #INV-1206</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="kpi-mini mb-2 row between"><span>Amount due</span><b style="font-size:24px">$850.00</b></div>
+      <div class="field"><label>Payment method</label>
+        <div class="list">
+          <label class="list-item" style="cursor:pointer"><input type="radio" name="pm" checked><div class="stat-ico bg-primary" style="width:36px;height:36px"><i data-lucide="credit-card"></i></div><div class="meta"><b>Visa •••• 4242</b><span>Expires 08/28</span></div></label>
+          <label class="list-item" style="cursor:pointer"><input type="radio" name="pm"><div class="stat-ico bg-mint" style="width:36px;height:36px"><i data-lucide="landmark"></i></div><div class="meta"><b>Bank account •••• 7781</b><span>ACH · No fee</span></div></label>
+          <label class="list-item" style="cursor:pointer"><input type="radio" name="pm"><div class="stat-ico bg-sun" style="width:36px;height:36px"><i data-lucide="plus"></i></div><div class="meta"><b>Add new method</b></div></label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-close data-toast="Payment of $850.00 successful">Pay $850.00</button></div>
+  </div>
+</div>
+
+<script src="site/app.js"></script>
+<script src="site/transport.js"></script>
+<script src="site/charts.js"></script>
+
+<script>
+  const R = (t, e, c) => ({ t, e, c });
+  // Ryan · Grade 3-B weekly timetable
+  renderTimetable(document.getElementById('ttRyan'), [
+    R('8:30','9:10',['English|Ms. Rivera','Maths|Mrs. Rao','English|Ms. Rivera','Maths|Mrs. Rao','English|Ms. Rivera']),
+    R('9:10','9:50',['Maths|Mrs. Rao','Hindi|Mr. Verma','Maths|Mrs. Rao','Science|Mr. Thomas','Maths|Mrs. Rao']),
+    R('9:50','10:30',['Science|Mr. Thomas','English|Ms. Rivera','Hindi|Mr. Verma','English|Ms. Rivera','Hindi|Mr. Verma']),
+    { t:'10:30', brk:'🔔 Short break · 10:30 – 10:50' },
+    R('10:50','11:30',['Hindi|Mr. Verma','Social St.|Mrs. Rao','Computer|Ms. Lee','Hindi|Mr. Verma','Social St.|Mrs. Rao']),
+    R('11:30','12:10',['Social St.|Mrs. Rao','Science|Mr. Thomas','Art|Ms. Gomez','PE|Coach Sam','Science|Mr. Thomas']),
+    { t:'12:10', brk:'🔔 Lunch break · 12:10 – 12:50' },
+    R('12:50','1:30',['PE|Coach Sam','AI Lab|Ms. Lee','Science|Mr. Thomas','Library|Mrs. Das','Music|Mr. Joseph']),
+    R('1:30','2:10',['Art|Ms. Gomez','Music|Mr. Joseph','PE|Coach Sam','Social St.|Mrs. Rao','Free period|Clubs'])
+  ], { today: 4, now: [4, 5] });
+  // Emma · UKG daily routine
+  renderTimetable(document.getElementById('ttEmma'), [
+    R('8:30','9:00',['Free play|Arrival','Free play|Arrival','Free play|Arrival','Free play|Arrival','Free play|Arrival']),
+    R('9:00','9:30',['English|Circle time','English|Phonics','English|Circle time','English|Phonics','English|Show & tell']),
+    R('9:30','10:00',['Maths|Numbers 1–20','Maths|Shapes','Maths|Patterns','Maths|Counting','Maths|Numbers 1–20']),
+    { t:'10:00', brk:'🔔 Short break · 10:00 – 10:20' },
+    R('10:20','11:00',['Art|Painting','EVS|My family','Music|Rhymes','EVS|Animals','Art|Finger painting']),
+    R('11:00','11:40',['PE|Outdoor play','PE|Outdoor play','AI Lab|Talk with Sprout','PE|Outdoor play','PE|Sandbox']),
+    R('11:40','12:30',['Library|Story time','Hindi|Rhymes','Library|Story time','Hindi|Rhymes','Library|Story time'])
+  ], { today: 4 });
+
+  // Child switcher: switches every tab group to that child
+  document.getElementById('kidSwitch').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#kidSwitch button').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    document.querySelectorAll('[data-kid-btn="' + b.dataset.kid + '"]').forEach(t => t.click());
+    toast('Showing ' + b.querySelector('b').textContent);
+  });
+</script>
+
+
+<script>
+(function () {
+  const KIDS = School.kids().map(k => ({ k: k.name.split(' ')[0].toLowerCase(), cls: k.cls, name: k.name.split(' ')[0] }));
+  const TYPE = { holiday: ['calendar-off', 'Holiday', 'n-holiday', 'bg-coral'], closure: ['school', 'School closed', 'n-urgent', 'bg-danger'],
+                 urgent: ['alert-triangle', 'Urgent', 'n-urgent', 'bg-danger'], event: ['calendar-heart', 'Event', 'n-event', 'bg-primary'],
+                 reminder: ['bell-ring', 'Reminder', 'n-reminder', 'bg-sun'] };
+  const E = s => escHTML(s);
+  const mine = a => a.aud === 'all' || KIDS.some(k => k.cls === a.aud);
+  const kidOf = cls => (KIDS.find(k => k.cls === cls) || {}).name || '';
+
+  function renderAlerts() {
+    const list = School.alerts().filter(a => mine(a) && a.banner && !School.acked(a.id));
+    document.getElementById('alertZone').innerHTML = list.map(a => {
+      const t = TYPE[a.type] || TYPE.reminder;
+      return '<div class="notice ' + t[2] + '"><div class="n-ico"><i data-lucide="' + t[0] + '"></i></div>' +
+        '<div class="n-body"><span class="n-tag">' + t[1] + (a.aud !== 'all' ? ' · ' + E(kidOf(a.aud)) : '') + '</span><h3>' + E(a.title) + '</h3>' +
+        '<span class="n-meta">' + E(a.by) + ' · ' + E(a.posted) + '</span></div>' +
+        '<button class="btn n-btn" data-ack="' + E(a.id) + '"><i data-lucide="check"></i> Got it</button></div>';
+    }).join('');
+  }
+
+  function renderExamPanel(kid) {
+    const ex = School.exams().filter(e => e.cls === kid.cls && School.days(e.date) >= 0);
+    const el = document.getElementById('ex-' + kid.k);
+    if (!ex.length) { el.innerHTML = '<div class="card empty">No upcoming exams</div>'; return; }
+    const n = ex[0], d = School.days(n.date);
+    let h = '<div class="exam-next"><div class="exam-count"><div><b>' + d + '</b><span>' + (d === 1 ? 'day' : 'days') + '</span></div></div>' +
+      '<div><span class="n-tag">Next · ' + E(kid.name) + '</span><h3>' + E(n.subject) + ' · ' + E(n.type) + '</h3>' +
+      '<div class="chips"><span>📅 ' + E(School.fmt(n.date)) + '</span><span>⏰ ' + E(n.time) + '</span><span>📘 ' + E(n.syllabus) + '</span>' + (n.marks ? '<span>📝 ' + E(n.marks) + ' marks</span>' : '') + '</div></div></div>';
+    h += '<div class="card"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Type</th><th>Syllabus</th><th>Time</th><th>Marks</th><th>Set by</th></tr></thead><tbody>' +
+      ex.map(e => '<tr><td><b>' + E(School.fmt(e.date)) + '</b><div class="small muted">' + E(School.when(e.date)) + '</div></td>' +
+        '<td><b>' + E(e.subject) + '</b></td><td><span class="badge plain ' + (School.ETYPE[e.type] || 'bg-primary') + '">' + E(e.type) + '</span></td>' +
+        '<td class="small">' + E(e.syllabus) + '</td><td>' + E(e.time) + '</td><td>' + (e.marks ? E(e.marks) : '—') + '</td>' +
+        '<td><span class="badge plain ' + (e.role === 'admin' ? 'bg-sun' : 'bg-primary') + '">' + E(e.by) + '</span>' + (e.fresh ? ' <span class="badge bg-coral plain">New</span>' : '') + '</td></tr>').join('') +
+      '</tbody></table></div></div>';
+    el.innerHTML = h;
+  }
+
+  function renderHomeExams() {
+    const ex = School.exams().filter(e => KIDS.some(k => k.cls === e.cls) && School.days(e.date) >= 0).slice(0, 4);
+    document.getElementById('homeExams').innerHTML = ex.map(e => {
+      const dt = new Date(e.date + 'T00:00:00');
+      return '<div class="list-item"><div class="date-chip"><b>' + dt.getDate() + '</b><span>' + dt.toLocaleDateString('en-GB', { month: 'short' }) + '</span></div>' +
+        '<div class="meta"><b>' + E(e.subject) + ' · ' + E(e.type) + '</b><span>' + E(kidOf(e.cls)) + ' · ' + E(School.when(e.date)) + '</span></div>' +
+        (e.fresh ? '<span class="badge bg-coral plain">New</span>' : '') + '</div>';
+    }).join('') || '<div class="empty small">No upcoming exams</div>';
+    const cnt = School.exams().filter(e => KIDS.some(k => k.cls === e.cls) && School.days(e.date) >= 0 && School.days(e.date) <= 14).length;
+    const c = document.getElementById('examCount'); c.textContent = cnt; c.style.display = cnt ? '' : 'none';
+  }
+
+  function renderBell() {
+    const al = School.alerts().filter(mine);
+    const fresh = School.exams().filter(e => e.fresh && KIDS.some(k => k.cls === e.cls));
+    const items = [
+      ...al.map(a => { const t = TYPE[a.type] || TYPE.reminder; return { unread: !School.acked(a.id), html: '<div class="ni ' + t[3] + '"><i data-lucide="' + t[0] + '"></i></div><div><b>' + E(a.title) + '</b><span>' + E(a.by) + ' · ' + E(a.posted) + '</span></div>' }; }),
+      ...School.subjects().filter(x => x.fresh && School.kids().some(k => k.cls === x.cls)).map(x => ({ unread: true, go: 'subjects', html: '<div class="ni bg-mint"><i data-lucide="book-open-check"></i></div><div><b>Syllabus updated: ' + E(x.name) + '</b><span>' + ((School.kids().find(k => k.cls === x.cls) || { name: '' }).name.split(' ')[0]) + ' · ' + School.prog(x).pct + '% completed · ' + E(x.updatedBy || x.teacher) + '</span></div>' })),
+      ...School.absences().filter(a => School.kids().some(k => k.name === a.student) && !a.seen).map(a => ({ unread: true, go: 'attendance', html: '<div class="ni bg-danger"><i data-lucide="user-x"></i></div><div><b>' + E(a.student.split(' ')[0]) + ' marked absent today</b><span>' + E(a.by) + ' · ' + E(a.time) + '</span></div>' })),
+      ...School.leaves().filter(l => School.kids().some(k => k.name === l.student) && l.status !== 'pending' && !l.parentSeen).map(l => ({ unread: true, go: 'attendance', html: '<div class="ni ' + (l.status === 'approved' ? 'bg-mint' : 'bg-danger') + '"><i data-lucide="calendar-check"></i></div><div><b>Leave ' + l.status + ': ' + E(l.student.split(' ')[0]) + '</b><span>' + E(School.leaveDates(l)) + ' · by ' + E(l.decidedBy) + '</span></div>' })),
+      ...School.notes().filter(n => School.kids().some(k => k.name === n.student) && !n.read).map(n => ({ unread: true, go: 'notes', html: '<div class="ni ' + (School.NCAT[n.cat] || School.NCAT.general)[2] + '"><i data-lucide="' + (School.NCAT[n.cat] || School.NCAT.general)[1] + '"></i></div><div><b>' + E(n.title) + '</b><span>' + E(n.student.split(' ')[0]) + ' · ' + E(n.by) + '</span></div>' })),
+      ...fresh.map(e => ({ unread: true, go: 'exams', html: '<div class="ni bg-sky"><i data-lucide="file-pen-line"></i></div><div><b>New exam: ' + E(e.subject) + ' · ' + E(e.type) + '</b><span>' + E(kidOf(e.cls)) + ' · ' + E(School.fmt(e.date)) + ' · by ' + E(e.by) + '</span></div>' }))
+    ];
+    const unread = items.filter(i => i.unread).length;
+    document.getElementById('bellDot').style.display = unread ? '' : 'none';
+    document.getElementById('notif').innerHTML = '<div class="notif-head"><b>Notifications' + (unread ? ' · ' + unread + ' new' : '') + '</b><button class="btn btn-sm btn-ghost" id="markAll">Mark all read</button></div>' +
+      '<div class="notif-list">' + (items.map(i => '<div class="notif-item' + (i.unread ? ' unread' : '') + '"' + (i.go ? ' data-go="' + i.go + '"' : '') + '>' + i.html + (i.unread ? '<span class="udot"></span>' : '') + '</div>').join('') || '<div class="empty small">All caught up</div>') + '</div>';
+  }
+
+  function renderAll() {
+    renderAlerts(); KIDS.forEach(renderExamPanel); renderHomeExams(); renderBell(); drawIcons();
+  }
+  window.onSchoolChange = renderAll;
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-ack]'); if (a) { School.ack(a.dataset.ack); toast('Marked as read'); return; }
+    if (e.target.closest('#bellBtn')) { document.getElementById('notif').classList.toggle('open'); return; }
+    if (e.target.closest('#markAll')) { School.markSeen(); return; }
+    if (e.target.closest('.notif-item')) { document.getElementById('notif').classList.remove('open'); return; }
+    if (!e.target.closest('#notif')) document.getElementById('notif').classList.remove('open');
+  });
+  renderAll();
+})();
+</script>
+
+
+<script>
+(function () {
+  const KIDS = School.kids().map(k => ({ k: k.name.split(' ')[0].toLowerCase(), student: k.name }));
+  const E = s => escHTML(s);
+  let filter = '';
+  const mineN = () => School.notes().filter(n => KIDS.some(k => k.student === n.student));
+  function card(n) {
+    const c = School.NCAT[n.cat] || School.NCAT.general;
+    return '<div class="card note-card' + (n.read ? '' : ' unread') + '">' +
+      '<div class="row" style="align-items:flex-start;gap:14px"><div class="stat-ico ' + c[2] + '"><i data-lucide="' + c[1] + '"></i></div>' +
+      '<div style="flex:1;min-width:0"><div class="row wrap" style="gap:8px"><span class="n-tag" style="color:var(--muted)">' + c[0] + '</span>' + (n.read ? '' : '<span class="badge bg-coral plain">New</span>') + '</div>' +
+      '<h3 style="font-size:17px;margin:2px 0 2px">' + E(n.title) + '</h3><span class="small muted">' + E(n.by) + ' · ' + E(n.posted) + '</span>' +
+      (n.text ? '<p style="margin-top:10px;color:var(--ink-2)">' + E(n.text) + '</p>' : '') +
+      (n.rating ? '<div class="note-stars mt-1">' + '★'.repeat(n.rating) + '<span>' + '★'.repeat(5 - n.rating) + '</span></div>' : '') +
+      (n.photo ? '<div class="ph ph-5 mt-2" style="height:150px;max-width:320px;border:1px solid var(--line)"><div class="ph-emoji">' + (n.cat === 'handwriting' ? '✍️' : '📄') + '</div><div class="cap" style="position:absolute;left:10px;bottom:8px;font-size:12px;font-weight:700;color:var(--ink-2)">Work sample</div></div>' : '') +
+      '<div class="row mt-2 wrap">' + (n.read ? '<span class="small" style="color:var(--mint);font-weight:700">✓ Seen</span>' : '<button class="btn btn-sm btn-primary" data-note-read="' + E(n.id) + '"><i data-lucide="thumbs-up"></i> Thanks, noted</button>') +
+      '</div></div></div></div>';
+  }
+  function render() {
+    KIDS.forEach(k => {
+      const list = mineN().filter(n => n.student === k.student && (!filter || n.cat === filter));
+      document.getElementById('nt-' + k.k).innerHTML = list.map(card).join('') || '<div class="card empty">No notes yet</div>';
+    });
+    const latest = mineN().slice(0, 3);
+    document.getElementById('homeNotes').innerHTML = latest.map(n => {
+      const c = School.NCAT[n.cat] || School.NCAT.general;
+      return '<div class="list-item" data-go="notes" style="cursor:pointer"><div class="stat-ico ' + c[2] + '" style="width:38px;height:38px"><i data-lucide="' + c[1] + '"></i></div>' +
+        '<div class="meta"><b>' + E(n.title) + '</b><span>' + E(n.student.split(' ')[0]) + ' · ' + E(n.by) + '</span></div>' + (n.read ? '' : '<span class="badge bg-coral plain">New</span>') + '</div>';
+    }).join('') || '<div class="empty small">No notes yet</div>';
+    const unread = mineN().filter(n => !n.read).length, cnt = document.getElementById('noteCount');
+    cnt.textContent = unread; cnt.style.display = unread ? '' : 'none';
+    drawIcons();
+  }
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  document.addEventListener('click', e => {
+    const r = e.target.closest('[data-note-read]'); if (r) { School.noteRead(r.dataset.noteRead); toast('Teacher has been told you saw it'); }
+    const f = e.target.closest('#ntFilter .chip'); if (f) { filter = f.dataset.c; render(); }
+  });
+  render();
+})();
+</script>
+
+<script>
+/* ===== After-login popup: all new notifications for 15 seconds ===== */
+(function () {
+  let show = false;
+  try { show = sessionStorage.getItem('ls_after_login') === '1'; sessionStorage.removeItem('ls_after_login'); } catch (e) { show = true; }
+  if (new URLSearchParams(location.search).get('welcome') === '1') show = true;
+  if (!show) return;
+
+  const E = escHTML, KID = Object.fromEntries(School.kids().map(k => [k.cls, k.name.split(' ')[0]])), STU = School.kids().map(k => k.name), SECS = 15;
+  const TYPE = { holiday: ['calendar-off', 'bg-coral', 'Holiday'], closure: ['school', 'bg-danger', 'School closed'], urgent: ['alert-triangle', 'bg-danger', 'Urgent'],
+                 event: ['calendar-heart', 'bg-primary', 'Event'], reminder: ['bell-ring', 'bg-sun', 'Reminder'] };
+  const items = [];
+  School.alerts().filter(a => (a.aud === 'all' || KID[a.aud]) && !School.acked(a.id)).forEach(a => {
+    const t = TYPE[a.type] || TYPE.reminder;
+    items.push({ pri: ['holiday', 'closure', 'urgent'].includes(a.type) ? 0 : 2, go: 'home', urgent: a.type !== 'event' && a.type !== 'reminder',
+      html: '<div class="ni ' + t[1] + '"><i data-lucide="' + t[0] + '"></i></div><div><b>' + E(a.title) + '</b><span>' + t[2] + (KID[a.aud] ? ' · ' + KID[a.aud] : '') + ' · ' + E(a.by) + '</span></div>' });
+  });
+  School.exams().filter(e => KID[e.cls] && School.days(e.date) >= 0 && (School.days(e.date) <= 7 || e.fresh)).forEach(e => {
+    items.push({ pri: 1, go: 'exams',
+      html: '<div class="ni bg-sky"><i data-lucide="file-pen-line"></i></div><div><b>' + E(e.subject) + ' · ' + E(e.type) + ' · ' + E(School.when(e.date)) + '</b><span>' + KID[e.cls] + ' · ' + E(School.fmt(e.date)) + ' · ' + E(e.syllabus) + '</span></div>' });
+  });
+  School.notes().filter(n => STU.includes(n.student) && !n.read).forEach(n => {
+    const c = School.NCAT[n.cat] || School.NCAT.general;
+    items.push({ pri: 3, go: 'notes',
+      html: '<div class="ni ' + c[2] + '"><i data-lucide="' + c[1] + '"></i></div><div><b>' + E(n.title) + '</b><span>' + E(n.student.split(' ')[0]) + ' · ' + c[0] + ' · ' + E(n.by) + '</span></div>' });
+  });
+  if (!items.length) return;
+  items.sort((a, b) => a.pri - b.pri);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop open';
+  wrap.id = 'welcomeModal';
+  wrap.innerHTML = '<div class="modal welcome">' +
+    '<div class="wl-head"><div class="stat-ico bg-primary"><i data-lucide="bell-ring"></i></div><div style="flex:1"><h3>Notifications</h3>' +
+    '<span class="badge bg-coral plain">' + items.length + ' new</span></div><button class="icon-btn" id="wlX"><i data-lucide="x"></i></button></div>' +
+    '<div class="wl-timer"><i id="wlBar"></i></div>' +
+    '<div class="wl-list">' + items.map(i => '<div class="notif-item' + (i.urgent ? ' urgent' : '') + '" data-go="' + i.go + '">' + i.html + '</div>').join('') + '</div>' +
+    '<div class="wl-foot"><span class="small" id="wlLeft">Closes in ' + SECS + 's</span><button class="btn btn-primary" id="wlOk">Got it</button></div></div>';
+  document.body.appendChild(wrap);
+  drawIcons();
+
+  let left = SECS, paused = false;
+  const bar = document.getElementById('wlBar'), txt = document.getElementById('wlLeft');
+  const close = () => { clearInterval(timer); wrap.remove(); };
+  const timer = setInterval(() => {
+    if (!document.body.contains(wrap)) return clearInterval(timer);
+    if (!wrap.classList.contains('open')) return close();           // closed by clicking outside
+    if (paused) return;
+    left = Math.max(0, left - 0.1);
+    bar.style.width = (left / SECS * 100) + '%';
+    txt.textContent = 'Closes in ' + Math.ceil(left) + 's';
+    if (left <= 0) close();
+  }, 100);
+  const modal = wrap.querySelector('.modal');
+  modal.addEventListener('mouseenter', () => { paused = true; txt.textContent = 'Paused'; });
+  modal.addEventListener('mouseleave', () => { paused = false; });
+  wrap.addEventListener('click', e => { if (e.target.closest('#wlX, #wlOk, .notif-item')) close(); });
+})();
+</script>
+<script>
+/* ===== Subjects & syllabus (parent) ===== */
+(function () {
+  const KIDS = [{ k: 'ryan', cls: 'g3' }, { k: 'emma', cls: 'ukg' }], E = escHTML;
+  function card(s) {
+    const p = School.prog(s), st = School.SUBJ_STYLE(s.name);
+    return '<div class="card subj" data-sid="' + E(s.id) + '">' +
+      '<div class="row"><div class="stat-ico ' + st[1] + '">' + st[0] + '</div><div style="flex:1;min-width:0"><h3 style="font-size:16px">' + E(s.name) + '</h3><span class="small muted">' + E(s.teacher) + '</span></div><b class="subj-pct">' + p.pct + '%</b></div>' +
+      '<div class="row between small mt-1"><span class="muted">' + p.done + ' / ' + p.total + ' chapters</span>' + (s.fresh ? '<span class="badge bg-coral plain">Updated</span>' : '<span class="muted">' + E(s.updated) + '</span>') + '</div>' +
+      (p.current ? '<div class="subj-now"><span class="n-tag" style="color:var(--primary)">Now</span><b>' + E(p.current) + '</b></div>' : '') +
+      '<details class="subj-ch"><summary>Chapters</summary><ol>' + s.chapters.map(c => '<li class="' + c.st + '"><span class="ch-dot">' + (c.st === 'done' ? '✓' : '') + '</span>' + E(c.t) + (c.st === 'progress' ? ' <span class="badge bg-sun plain">In progress</span>' : '') + '</li>').join('') + '</ol></details></div>';
+  }
+  function panel(k) {
+    const subs = School.subjects().filter(s => s.cls === k.cls);
+    let tot = 0, done = 0, prog = 0;
+    subs.forEach(s => { const p = School.prog(s); tot += p.total; done += p.done; if (p.current) prog++; });
+    const pct = tot ? Math.round(done / tot * 100) : 0;
+    return '<div class="card mb-2"><div class="card-head"><h3>Syllabus completed</h3><b>' + pct + '% overall</b></div>' +
+      '<div class="grid g-3 mb-2" style="gap:12px"><div class="kpi-mini"><b>' + subs.length + '</b><span>Subjects</span></div><div class="kpi-mini"><b>' + done + ' / ' + tot + '</b><span>Chapters done</span></div><div class="kpi-mini"><b>' + prog + '</b><span>In progress</span></div></div>' +
+      '<div class="sb-chart"></div></div>' +
+      '<div class="grid g-3">' + subs.map(card).join('') + '</div>';
+  }
+  function render() {
+    KIDS.forEach(k => {
+      const el = document.getElementById('sb-' + k.k);
+      const open = [...el.querySelectorAll('details[open]')].map(d => d.closest('.subj').dataset.sid);
+      el.innerHTML = panel(k);
+      const subs = School.subjects().filter(x => x.cls === k.cls);
+      Charts.columns(el.querySelector('.sb-chart'), { title: 'Syllabus completed by subject', labels: subs.map(x => x.name), values: subs.map(x => School.prog(x).pct), unit: '%',
+        notes: subs.map(x => { const q = School.prog(x); return q.done + ' / ' + q.total + ' chapters'; }) });
+      open.forEach(id => { const c = el.querySelector('.subj[data-sid="' + id + '"] details'); if (c) c.open = true; });
+    });
+    drawIcons();
+  }
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+<script>
+/* ===== Transport · live bus (parent) ===== */
+(function () {
+  const R = BUS_ROUTES.r4, MINE = R.stops.find(s => s.mine), E = escHTML, START = 0.30, $ = id => document.getElementById(id);
+  let map = null, warned = false, log = [];
+  function addLog(icon, cls, text, time) {
+    log.unshift({ icon, cls, text, time });
+    $('tpLog').innerHTML = log.slice(0, 6).map(l => '<div class="list-item"><div class="stat-ico ' + l.cls + '" style="width:34px;height:34px"><i data-lucide="' + l.icon + '"></i></div><div class="meta"><b>' + E(l.text) + '</b></div><span class="small muted">' + E(l.time) + '</span></div>').join('');
+    drawIcons();
+  }
+  const clockAt = p => new Date(2026, 11, 4, 14, 10 + Math.round(p * R.tripMin)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  function seed() {
+    log = []; warned = false;
+    addLog('school', 'bg-primary', 'Bus left school', clockAt(0));
+    R.stops.filter(s => s.p > 0 && s.p <= START).forEach(s => addLog('map-pin', 'bg-sky', 'Passed ' + s.n, clockAt(s.p)));
+  }
+  function onTick(id, info) {
+    const toMine = info.minsTo(MINE.p), arrived = info.t >= MINE.p;
+    $('tpSpeed').textContent = info.speed + ' km/h';
+    $('tpUpd').textContent = 'Updated now';
+    const eta = $('tpEta');
+    eta.className = 'eta-card' + (arrived ? ' done' : '');
+    eta.innerHTML = arrived
+      ? '<span class="n-tag" style="color:#fff;opacity:.85">Dropped</span><div class="big">Home stop ✓</div><div>Maple Avenue · ' + clockAt(MINE.p) + '</div>'
+      : '<span class="n-tag" style="color:#fff;opacity:.85">Arriving in</span><div class="big">' + (toMine <= 0 ? 'Now' : toMine + ' min') + '</div><div>Maple Avenue · ETA ' + clockAt(MINE.p) + '</div>' +
+        '<div class="progress"><i style="width:' + Math.round(info.t / MINE.p * 100) + '%"></i></div>';
+    $('tpStops').innerHTML = R.stops.map(s => {
+      const passed = s.p <= info.t + 1e-6, next = info.next && info.next.n === s.n;
+      return '<div class="st' + (passed ? ' passed' : '') + (next ? ' next' : '') + (s.mine ? ' mine' : '') + '"><span class="sd"></span><div><b>' + E(s.n) + (s.mine ? ' · Home stop' : '') + '</b><span>' + (passed ? 'Reached ' : 'ETA ') + clockAt(s.p) + (next ? ' · next' : '') + '</span></div></div>';
+    }).join('');
+    if (!warned && !arrived && toMine <= 5) { warned = true; addLog('bell-ring', 'bg-sun', 'Bus is 5 minutes from Maple Avenue', clockAt(info.t)); toast('🚌 Bus 4 is 5 minutes away'); }
+  }
+  function onStop(id, st) {
+    if (st.mine) { addLog('home', 'bg-mint', 'Ryan & Emma got off at Maple Avenue', clockAt(st.p)); toast('✅ Ryan & Emma dropped at Maple Avenue'); }
+    else if (st.p >= 1) addLog('flag', 'bg-primary', 'Trip completed', clockAt(st.p));
+    else addLog('map-pin', 'bg-sky', 'Reached ' + st.n, clockAt(st.p));
+  }
+  function init() {
+    if (map) return;
+    seed();
+    map = BusMap.mount($('busMap'), { routes: [Object.assign({}, R, { start: START, dur: 150 })], height: 420, onTick, onStop });
+  }
+  $('tpReplay').onclick = () => { if (!map) return; seed(); map.replay('r4', START); toast('Replaying trip'); };
+  const sec = $('transport');
+  new MutationObserver(() => { if (sec.classList.contains('active')) init(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('load', () => { if (sec.classList.contains('active')) init(); });
+})();
+</script>
+<script>
+/* ===== Charts ===== */
+Charts.columns(document.getElementById('chDomains'), { title: 'Learning areas', labels: ['Language', 'Maths', 'Social', 'Motor skills', 'Creative arts', 'Science'],
+  values: [88, 84, 72, 70, 90, 55], unit: '%', notes: ['Exceeding', 'Exceeding', 'Meeting', 'Meeting', 'Exceeding', 'Developing'] });
+Charts.line(document.getElementById('chTrend'), { title: 'Overall progress', name: 'Emma', labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  values: [58, 63, 66, 71, 74, 78, 81], unit: '%', min: 40, max: 100, ticks: [40, 60, 80, 100] });
+Charts.columns(document.getElementById('chRyanVsClass'), { title: 'Ryan vs class average', name: 'Ryan', compare: { name: 'Class average', values: [81, 78, 76, 80, 79, 84] },
+  labels: ['English', 'Hindi', 'Maths', 'Science', 'Social Studies', 'Computer & AI'], values: [92, 83, 97, 89, 88, 99], height: 250 });
+</script>
+<script>
+/* ===== Leave requests (parent) ===== */
+(function () {
+  const MINE = School.kids().map(k => k.name), $ = id => document.getElementById(id), E = escHTML;
+  let known = {};
+  School.leaves().forEach(l => known[l.id] = l.status);
+  function render() {
+    const list = School.leaves().filter(l => MINE.includes(l.student));
+    $('lvList').innerHTML = list.map(l => {
+      const d = School.leaveDays(l);
+      return '<div class="list-item"><div class="stat-ico ' + (l.status === 'approved' ? 'bg-mint' : l.status === 'rejected' ? 'bg-danger' : 'bg-sun') + '" style="width:40px;height:40px"><i data-lucide="calendar-x"></i></div>' +
+        '<div class="meta"><b>' + E(l.student.split(' ')[0]) + ' · ' + E(School.leaveDates(l)) + ' · ' + d + (d > 1 ? ' days' : ' day') + '</b><span>' + E(l.reason) +
+        (l.decidedBy ? ' · ' + l.status + ' by ' + E(l.decidedBy) : ' · sent ' + E(l.posted)) + (l.remark ? ' · "' + E(l.remark) + '"' : '') + (l.history && l.history.length ? ' · updated (was ' + E(l.history[l.history.length - 1].status) + ')' : '') + '</span></div>' +
+        School.leaveBadge(l) + (l.status === 'pending' ? '<button class="btn btn-sm btn-ghost" data-cancel-leave="' + E(l.id) + '">Cancel</button>' : '') + '</div>';
+    }).join('') || '<div class="empty small">No leave requests</div>';
+    // pop-up when the school decides
+    School.leaves().filter(l => MINE.includes(l.student)).forEach(l => {
+      if (known[l.id] && known[l.id] !== l.status && l.status !== 'pending') toast((l.status === 'approved' ? '✅ ' : '❌ ') + l.student.split(' ')[0] + "'s leave " + (known[l.id] === 'pending' ? '' : 'changed to ') + l.status + ' by ' + l.decidedBy);
+      known[l.id] = l.status;
+    });
+    drawIcons();
+  }
+  // The child picker lists this family's children (D1).
+  $('lvKid').innerHTML = School.kids().map(k => '<option value="' + E(k.name + '|' + k.cls) + '">' + E(k.name.split(' ')[0] + ' · ' + (School.CLS[k.cls] || k.cls)) + '</option>').join('');
+  $('lvSubmit').onclick = () => {
+    const [student, cls] = $('lvKid').value.split('|');
+    if (!$('lvFrom').value || !$('lvTo').value || $('lvTo').value < $('lvFrom').value) return toast('Check the dates');
+    School.addLeave({ student, cls, from: $('lvFrom').value, to: $('lvTo').value, reason: $('lvReason').value, note: $('lvNote').value.trim(), parent: School.me().name });
+    known = {}; School.leaves().forEach(l => known[l.id] = l.status);
+    $('absence').classList.remove('open'); $('lvNote').value = '';
+    toast('Leave request sent to the class teacher and school office');
+  };
+  document.addEventListener('click', e => { const c = e.target.closest('[data-cancel-leave]'); if (c) { School.cancelLeave(c.dataset.cancelLeave); toast('Leave request cancelled'); } });
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+<script>
+/* ===== Absence alerts (parent) ===== */
+(function () {
+  const MINE = School.kids().map(k => k.name), E = escHTML, CLS = School.CLS;
+  let shown = new Set(School.absences().map(a => a.id));
+  function render() {
+    const list = School.absences().filter(a => MINE.includes(a.student) && a.date === School.TODAY_ISO && !a.seen);
+    document.getElementById('absenceZone').innerHTML = list.map(a => {
+      const first = a.student.split(' ')[0], leave = School.onLeave(a.student, a.date);
+      return '<div class="notice ' + (leave ? 'n-event' : 'n-urgent') + '"><div class="n-ico"><i data-lucide="user-x"></i></div>' +
+        '<div class="n-body"><span class="n-tag">Absent today · ' + E(CLS[a.cls] || '') + '</span><h3>' + E(first) + ' is marked absent</h3>' +
+        '<span class="n-meta">' + E(a.by) + ' · ' + E(a.time) + (leave ? ' · on approved leave ✓' : '') + '</span></div>' +
+        '<div class="row wrap">' + (leave ? '' : '<button class="btn btn-ghost" data-modal="absence"><i data-lucide="calendar-x"></i> Request leave</button>') +
+        '<button class="btn n-btn" data-absence-ack="' + E(a.id) + '"><i data-lucide="check"></i> Got it</button></div></div>';
+    }).join('');
+    School.absences().filter(a => MINE.includes(a.student) && !shown.has(a.id)).forEach(a => {
+      shown.add(a.id);
+      toast('🔔 ' + a.student.split(' ')[0] + ' is marked absent today by ' + a.by);
+    });
+    drawIcons();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-absence-ack]'); if (b) School.seeAbsence(b.dataset.absenceAck); });
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+<script>
+/* ===== Student details (parent, from school records) ===== */
+(function () {
+  const E = escHTML;
+  const cell = (k, v) => '<div class="kpi-mini"><span>' + E(k) + '</span><b style="font-size:14px">' + (v ? E(v) : '—') + '</b></div>';
+  function panel(name) {
+    const s = School.studentByName(name); if (!s) return '<div class="empty small">No record</div>';
+    return '<div class="grid g-3" style="gap:10px">' +
+      cell('Admission no.', s.adm) + cell('Full name', School.fullName(s)) + cell('Class', School.CLS_NAME(s.cls) + ' · Sec ' + s.section + ' · Roll ' + s.roll) +
+      cell('Date of birth', School.fmtDate(s.dob)) + cell('Gender', s.gender) + cell('Aadhaar', School.maskAad(s.aadhaar)) +
+      cell('Father', s.father.name + ' · ' + s.father.phone) + cell("Father's Aadhaar", School.maskAad(s.father.aadhaar)) + cell('Admission date', School.fmtDate(s.joined)) +
+      cell('Mother', s.mother.name + (s.mother.phone ? ' · ' + s.mother.phone : '')) + cell("Mother's Aadhaar", School.maskAad(s.mother.aadhaar)) + cell('Transport', s.transport) +
+      '</div><div class="kpi-mini mt-1"><span>Address</span><b style="font-size:14px">' + E(School.addrText(s.address)) + '</b></div>';
+  }
+  function render() { document.getElementById('sd-emma').innerHTML = panel('Emma Johnson'); document.getElementById('sd-ryan').innerHTML = panel('Ryan Johnson'); }
+  const prev = window.onSchoolChange;
+  window.onSchoolChange = () => { if (prev) prev(); render(); };
+  render();
+})();
+</script>
+<script>
+/* ===== Home: student performance · one child at a time (meter list) ===== */
+(function () {
+  const AREAS = [['Academics', 'Average of all subjects', 'book-open'], ['Attendance', 'Days present this term', 'calendar-check'], ['Homework', 'Submitted on time', 'notebook-pen'],
+                 ['Participation', 'Class activity & answers', 'hand'], ['AI practice', 'Quiz & speaking accuracy', 'sparkles'], ['Co-curricular', 'Art, music & sports', 'palette']];
+  const KIDS = {
+    emma: { name: 'Emma Johnson', seed: 'Emma Johnson', cls: 'UKG · Sunflowers · Roll 7', values: [77, 95, 96, 88, 82, 90], avg: [72, 92, 90, 80, 74, 84], last: [71, 93, 94, 84, 76, 88] },
+    ryan: { name: 'Ryan Johnson', seed: 'Ryan Johnson Kid', cls: 'Grade 3-B · Roll 18', values: [91, 94, 92, 85, 78, 86], avg: [80, 91, 86, 82, 73, 83], last: [88, 93, 90, 83, 80, 84] }
+  };
+  const E = escHTML, mean = v => Math.round(v.reduce((a, b) => a + b, 0) / v.length);
+  function build(k) {
+    const d = KIDS[k], el = document.getElementById('pf-' + k);
+    const overall = mean(d.values), delta = overall - mean(d.last), classAvg = mean(d.avg);
+    const best = d.values.indexOf(Math.max(...d.values)), focus = d.values.indexOf(Math.min(...d.values));
+    el.innerHTML = '<div class="card perf">' +
+      '<div class="perf-hero">' +
+        '<div class="ph-id"><div class="avatar xl" data-avatar="' + E(d.seed) + '">' + E(d.name[0]) + '</div>' +
+          '<div><h3>' + E(d.name) + '</h3><span class="muted small">' + E(d.cls) + '</span></div></div>' +
+        '<div class="ph-score"><div class="perf-big">' + overall + '<small>%</small></div>' +
+          '<div><div class="perf-cap">Overall performance</div><div class="perf-delta ' + (delta >= 0 ? 'up' : 'down') + '">' + (delta >= 0 ? '▲ ' : '▼ ') + Math.abs(delta) + ' pts vs Term 1</div></div></div>' +
+        '<div class="perf-facts"><div><span>Class average</span><b>' + classAvg + '%</b></div>' +
+        '<div><span>Strongest</span><b>' + AREAS[best][0] + '</b></div><div><span>Needs focus</span><b>' + AREAS[focus][0] + '</b></div></div>' +
+      '</div>' +
+      '<div class="perf-list">' +
+        '<div class="perf-legend"><span><i class="lg-fill"></i>' + E(d.name.split(' ')[0]) + '</span><span><i class="lg-mark"></i>Class average</span></div>' +
+        '<div class="vchart"><div class="vgrid">' + [100, 75, 50, 25, 0].map(t => '<div style="bottom:' + t + '%"><span>' + t + '%</span></div>').join('') + '</div>' +
+        '<div class="vcols">' + AREAS.map((a, i) => {
+          const v = d.values[i], dv = v - d.last[i];
+          return '<div class="vcol" data-i="' + i + '">' +
+            '<div class="vtrack"><i data-h="' + v + '"></i><em style="bottom:' + d.avg[i] + '%"></em><span class="vval" data-h="' + v + '">' + v + '%</span></div>' +
+            '<div class="vlab"><span class="vico"><i data-lucide="' + a[2] + '"></i></span><b>' + a[0] + '</b>' +
+            '<span class="' + (dv >= 0 ? 'up' : 'down') + '">' + (dv >= 0 ? '▲ ' : '▼ ') + Math.abs(dv) + ' vs Term 1</span></div></div>';
+        }).join('') + '</div></div>' +
+      '</div></div>';
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelectorAll('.vtrack i').forEach(b => b.style.height = b.dataset.h + '%'); }));
+    el.querySelectorAll('.vcol').forEach(r => {
+      const i = +r.dataset.i;
+      r.addEventListener('mousemove', e => Charts.tip('<b>' + AREAS[i][0] + '</b><div><i style="background:#6e0dbf"></i>' + E(d.name.split(' ')[0]) + ': <b>' + d.values[i] + '%</b></div>' +
+        '<div><i style="background:#1d1f33"></i>Class average: <b>' + d.avg[i] + '%</b></div><div class="tip-note">Term 1: ' + d.last[i] + '%</div>', e));
+      r.addEventListener('mouseleave', Charts.hideTip);
+    });
+  }
+  build('emma'); build('ryan');
+  drawIcons(); if (window.applyAvatars) applyAvatars();
+})();
+</script>
+</body>
+</html>

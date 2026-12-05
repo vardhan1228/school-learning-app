@@ -26,8 +26,8 @@ const PURPLE = "#6d28d9";
 const SOFT = "#f3effe";
 const LINE = "#cbbdf3";
 const RED = "#dc2626";
-const HEAD = "'Baloo 2', system-ui, sans-serif";
-const BODY = "Nunito, system-ui, sans-serif";
+const HEAD = "Fredoka, system-ui, sans-serif";
+const BODY = "'Plus Jakarta Sans', system-ui, sans-serif";
 
 const load = (src: string) =>
   new Promise<HTMLImageElement | null>((done) => {

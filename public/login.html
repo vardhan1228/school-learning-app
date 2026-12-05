@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Vins Spark</title>
+<link rel="stylesheet" href="site/style.css">
+<script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+<style>
+  body { background: radial-gradient(1200px 700px at 80% 20%, #efe4ff 0%, transparent 60%), radial-gradient(900px 600px at 0% 100%, #e8f0ff 0%, transparent 60%), #f7f3ff; font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; }
+  .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 0.9fr); align-items: center; gap: 40px; padding: 32px 48px; max-width: 1400px; margin: 0 auto; }
+  .art { border-radius: 32px; overflow: hidden; box-shadow: 0 30px 70px rgba(110, 13, 191, .18); aspect-ratio: 950 / 901; background: url('site/login-hero.webp') center / cover no-repeat; }
+  .card-login { background: #fff; border: 3px solid #e4d2fb; border-radius: 36px; padding: 34px 34px 0; box-shadow: 0 24px 60px rgba(110, 13, 191, .16); position: relative; overflow: hidden; }
+  .brand-top { display: flex; justify-content: center; margin-bottom: 18px; }
+  .brand-top img { height: 56px; max-width: 100%; object-fit: contain; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .roles button { font-family: inherit; font-size: 20px; font-weight: 600; padding: 12px; border-radius: 99px; border: 2px solid #d9c2f7; background: #f6efff; color: #6e0dbf; cursor: pointer; transition: .15s; }
+  .roles button.active { background: linear-gradient(180deg, #8a2be2, #6e0dbf); color: #fff; border-color: transparent; box-shadow: 0 8px 18px rgba(110, 13, 191, .35); }
+  .welcome { text-align: center; font-size: 34px; font-weight: 700; color: #4b0a8c; margin: 4px 0 22px; }
+  .lfield { display: flex; align-items: center; gap: 14px; border: 2px solid #e2d3f7; border-radius: 99px; padding: 0 20px; height: 58px; margin-bottom: 14px; transition: .15s; background: #fff; }
+  .lfield:focus-within { border-color: #8a2be2; box-shadow: 0 0 0 5px #f1e7ff; }
+  .lfield svg, .lfield [data-lucide] { width: 24px; height: 24px; color: #6e0dbf; flex-shrink: 0; }
+  .lfield input { border: 0; outline: 0; flex: 1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 16px; color: var(--ink); background: transparent; min-width: 0; }
+  .lfield input::placeholder { color: #6b6f86; }
+  .btn-login { width: 100%; height: 60px; border: 0; border-radius: 99px; font-family: inherit; font-size: 24px; font-weight: 600; color: #fff; cursor: pointer;
+               background: linear-gradient(180deg, #8a2be2, #6e0dbf); box-shadow: 0 12px 24px rgba(110, 13, 191, .35); display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; transition: transform .15s; }
+  .btn-login:hover { transform: translateY(-2px); }
+  .btn-login svg { width: 26px; height: 26px; }
+  .links { text-align: center; margin: 18px 0 6px; }
+  .links a { color: #6e0dbf; font-weight: 600; text-decoration: underline; font-size: 16px; cursor: pointer; }
+  .admin-link { text-align: center; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; color: var(--muted); padding-bottom: 72px; position: relative; z-index: 1; }
+  .admin-link a { color: #fa6600; font-weight: 700; cursor: pointer; }
+  .demo { position: relative; z-index: 1; margin: 6px 0 0; padding: 12px 14px 80px; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .demo-box { border: 1.5px dashed #d9c2f7; background: #fbf8ff; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .demo-box .k { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fa6600; }
+  .demo-box .v { font-size: 13px; color: var(--ink); margin-top: 2px; line-height: 1.5; }
+  .demo-box .v code { font-family: ui-monospace, Consolas, monospace; background: #f1e7ff; color: #4b0a8c; padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+  .demo-box button { margin-left: auto; flex-shrink: 0; border: 0; border-radius: 99px; background: #6e0dbf; color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 14px; padding: 8px 14px; cursor: pointer; }
+  @media (max-width: 980px) { .roles button { font-size: 16px; padding: 10px 6px; } }
+  .wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70px; }
+  .err { display: none; color: var(--danger); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; text-align: center; margin: -4px 0 8px; }
+  @media (max-width: 980px) {
+    .auth { grid-template-columns: 1fr; padding: 16px; gap: 18px; }
+    .art { aspect-ratio: 16 / 10; border-radius: 22px; background-position: center 20%; }
+    .card-login { padding: 26px 20px 0; border-radius: 28px; }
+    .welcome { font-size: 28px; }
+    .roles button { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="auth">
+  <div class="art" role="img" aria-label="Vins Spark — Learn, Speak and Shine! For little learners, KG to Grade 4"></div>
+
+  <div class="card-login">
+    <div class="brand-top"><img src="site/brand-logo.webp" alt="Vins Spark · Havins Technologies"></div>
+    <div class="roles" id="roles">
+      <button class="active" data-role="parent">Parent</button>
+      <button data-role="teacher">Teacher</button>
+      <button data-role="admin">Admin</button>
+    </div>
+    <div class="welcome" id="welcome">Welcome Back!</div>
+
+    <form id="loginForm" autocomplete="on">
+      <div class="lfield"><span class="ic" id="ic1"><i data-lucide="user"></i></span><input id="f1" placeholder="Your child's username"></div>
+      <div class="lfield"><span class="ic" id="ic2"><i data-lucide="lock"></i></span><input id="f2" placeholder="Your mobile number" inputmode="numeric" maxlength="10"></div>
+      <div class="err" id="err"></div>
+      <button class="btn-login" type="submit">Login <i data-lucide="arrow-right"></i></button>
+    </form>
+
+    <div class="links"><a data-modal="forgot">Forgot your login details?</a></div>
+    <div class="demo" id="demo"></div>
+
+    <svg class="wave" viewBox="0 0 500 70" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 40 C 80 10, 160 70, 250 38 S 420 10, 500 36 L500 70 L0 70 Z" fill="#f1e7ff"/>
+      <path d="M0 52 C 100 30, 180 76, 280 50 S 430 34, 500 50 L500 70 L0 70 Z" fill="#e6d6fb"/>
+    </svg>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="forgot">
+  <div class="modal">
+    <div class="modal-head"><h3>Forgot login details</h3><button class="icon-btn" data-close><i data-lucide="x"></i></button></div>
+    <div class="modal-body">
+      <div class="field"><label>Registered mobile number</label><input class="input" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-close data-toast="Login details sent by SMS">Send by SMS</button></div>
+  </div>
+</div>
+
+<script src="site/app.js"></script>
+<script>
+  const ROLES = {
+    parent:  { page: 'parent.html',  f1: "Your child's username", i1: 'user', f2: 'Your mobile number', i2: 'lock', t2: 'text', mode: 'numeric', max: 10,
+               user: 'emma.johnson', pass: '9876501234', l1: 'Username', l2: 'Mobile' },
+    teacher: { page: 'teacher.html', f1: 'Teacher ID or email', i1: 'id-card', f2: 'Password', i2: 'lock', t2: 'password', mode: 'text', max: 40,
+               user: 'maria.rivera', pass: 'teacher@123', l1: 'Teacher ID', l2: 'Password' },
+    admin:   { page: 'admin.html',   f1: 'Admin email', i1: 'mail', f2: 'Password', i2: 'lock', t2: 'password', mode: 'text', max: 40,
+               user: 'admin@vinsspark.school', pass: 'admin@123', l1: 'Email', l2: 'Password' }
+  };
+  let role = 'parent';
+  window.addEventListener('DOMContentLoaded', () => setRole('parent'));
+  function setRole(r) {
+    role = r; const c = ROLES[r];
+    document.querySelectorAll('#roles button').forEach(b => b.classList.toggle('active', b.dataset.role === r));
+    const f1 = document.getElementById('f1'), f2 = document.getElementById('f2');
+    f1.placeholder = c.f1; f1.value = ''; f2.placeholder = c.f2; f2.value = ''; f2.type = c.t2; f2.inputMode = c.mode; f2.maxLength = c.max;
+    document.getElementById('ic1').innerHTML = '<i data-lucide="' + c.i1 + '"></i>';
+    document.getElementById('ic2').innerHTML = '<i data-lucide="' + c.i2 + '"></i>';
+    document.getElementById('welcome').textContent = r === 'admin' ? 'School Admin' : 'Welcome Back!';
+    document.getElementById('demo').innerHTML = '<div class="demo-box"><div><div class="k">Default login · ' + r + '</div>' +
+      '<div class="v">' + c.l1 + ': <code>' + c.user + '</code><br>' + c.l2 + ': <code>' + c.pass + '</code></div></div>' +
+      '<button type="button" id="useDemo">Use</button></div>';
+    document.getElementById('useDemo').onclick = () => { f1.value = c.user; f2.value = c.pass; document.getElementById('err').style.display = 'none'; };
+    document.getElementById('err').style.display = 'none';
+    if (window.lucide) lucide.createIcons();
+  }
+  document.getElementById('roles').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRole(b.dataset.role); });
+  document.getElementById('f2').addEventListener('input', e => { if (role === 'parent') e.target.value = e.target.value.replace(/\D/g, ''); });
+  // Real sign-in against D1 (worker/auth.ts): parents with their child's username and their
+  // mobile, teachers and admins with their login and password. The server sets the session cookie.
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v1 = document.getElementById('f1').value.trim(), v2 = document.getElementById('f2').value.trim(), err = document.getElementById('err');
+    const fail = m => { err.textContent = m; err.style.display = 'block'; };
+    if (!v1 || !v2) return fail('Please fill in both fields');
+    if (role === 'parent' && v2.length !== 10) return fail('Mobile number must be 10 digits');
+    const btn = e.target.querySelector('button[type="submit"]'); if (btn) btn.disabled = true;
+    try {
+      const r = await fetch(role === 'parent' ? '/api/auth/parent' : '/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(role === 'parent' ? { login: v1, phone: v2 } : { login: v1, password: v2 })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) return fail(data.error || 'Sign-in failed. Please try again.');
+      const u = data.user || {};
+      if (role === 'admin' && !u.isAdmin) {
+        await fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        return fail('This account is not a school admin. Use the Teacher tab.');
+      }
+      if (role === 'teacher' && u.role !== 'teacher') return fail('This account is not a teacher account.');
+      try { sessionStorage.setItem('ls_after_login', '1'); } catch (x) {}
+      const home = u.role === 'parent' ? 'parent.html' : u.role === 'student' ? '/kids' : (role === 'admin' ? 'admin.html' : 'teacher.html');
+      const next = new URLSearchParams(location.search).get('next');
+      const allowed = { parent: ['parent'], student: [], teacher: ['teacher'] }[u.role] || [];
+      // Back to where they were going: a portal page, or a page of the learning app ("/kids", "/studio"…).
+      location.href = next && /^\/[a-z0-9]/i.test(next) ? next
+        : next && (allowed.includes(next) || (u.isAdmin && next === 'admin')) ? next + '.html' : home;
+    } catch (x) {
+      fail('Could not reach the server. Check your connection.');
+    } finally { if (btn) btn.disabled = false; }
+  });
+</script>
+</body>
+</html>

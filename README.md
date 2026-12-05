@@ -17,6 +17,24 @@ It runs as one Cloudflare Worker:
   - Groq can't make pictures: the Picture Puzzle draws its scene in the browser. Storybook pages are painted by Gemini (below).
 - **Cost saving:** lines that come up again (lesson lines, storybook pages, the puzzle's opening and captions) are saved in D1 once they've all arrived, so they're only made once for every student; chat and game replies, which never repeat, aren't saved. Each student has daily limits.
 
+## School portal (the main UI)
+
+The school portal's pages are the app's front door: `public/index.html` (landing), `login.html` (Parent / Teacher / Admin sign-in), `parent.html`, `teacher.html` and `admin.html` (the design's old AI practice and AI Learning Hub pages were removed on 2026-12-05: Tara's lessons, AI Studio and games replace them), plain HTML/CSS/JS with their shared files in `public/site/` (`app.js`, `style.css`, `charts.js`, `transport.js`, logos). The React app above is at `/app` (its home), `/kids`, `/lessons`, `/studio`, `/maths`, `/plans`, `/attendance`, `/marks`, `/class/…`, `/student/…` and so on. Tara's pages are for learning only (the user asked, 2026-12-05): their menu is Learn / Lessons, AI Studio and Games, and the old management paths there (`/plans`, `/my-class`, `/attendance`, `/marks`, `/class/…`, `/exam/…`, `/student/…`) send teachers and parents back to the portal, where attendance, leave, marks and notes are. Each portal sidebar has a **Learning app · Tara** section with only what the portal's own menu doesn't already have (Learn with Tara, Today's lessons, AI Studio, games, Student view), and its top bar has a **School portal** button back. Both use the same sign-in (the session cookie), which is always made on `login.html`.
+
+- **Sign-in** (`login.html`): parents use their child's username and either parent's mobile (`users.parent_phone`, `parent_phone2`). Teachers and admins use their login and password. An admin is a teacher account with `users.is_admin = 1`. Each page checks the role (`GUARD` in `site/app.js`) and sends anyone else to their own page.
+- **Data** (`window.School` in `site/app.js`, `worker/school.ts`, migration 0018): the first `School.*` read loads `GET /api/school`. Every change is worked out by comparing with the last copy from the server and is sent to `POST /api/school/sync`, which checks each change against the user's role and returns what was really saved. Other tabs refresh at once (BroadcastChannel), and other users' changes arrive within about 20 s.
+  - Students are real student accounts (`users` + `student_profiles`, with the class from `classes.grade` and `classes.section`). A student the admin registers gets a username, and the class is made if it's new.
+  - Leave requests are `leave_requests` rows and absences are `attendance` rows, so the portal and the React teacher pages show the same records.
+  - Notices, exam dates, teachers' notes and subjects with syllabus progress are `school_items` rows. "Seen" is tracked per user.
+- **Who sees what:** a parent gets only their own children (the child they signed in as, plus brothers and sisters with the same parent mobile), notices for everyone or their classes, and their classes' exams. Teachers see the school without Aadhaar numbers. Only an admin changes student records.
+- **Still sample content:** the per-child charts, fees, transport, gallery, timetables, homework and report-card layouts in the portal pages are still the design's sample data for the Johnson family.
+
+**Local demo data:** `npm run db:seed:demo:local` (after `npm run db:migrate:local`) loads demo accounts. It is not a migration and must never go to the real database, because the passwords are public:
+- Admin: `admin@vinsspark.school` / `admin@123`
+- Teacher: `maria.rivera` / `teacher@123` (also `anita.rao`, `thomas`)
+- Parent: `emma.johnson` + `9876501234` or `9876543210`
+- Students: password `1234`
+
 ## Phone app
 
 `mobile/` is the Flutter app for Android and iOS (the user asked for it, 2026-12-04): the web app full screen in a web view, with a splash, a no-internet screen, the back button, the microphone for Tara, a photo picker, outside links opening outside, and the progress card saved through the share sheet. See mobile/README.md to build it.

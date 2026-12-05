@@ -25,9 +25,20 @@ export type User = {
   avatar: string;
   classId: string | null;
   className: string | null;
+  // A teacher account that also runs the school portal's admin pages (users.is_admin).
+  isAdmin: boolean;
 };
 
-type UserRow = { id: string; role: Role; name: string; login: string; avatar: string; class_id: string | null; class_name: string | null };
+type UserRow = {
+  id: string;
+  role: Role;
+  name: string;
+  login: string;
+  avatar: string;
+  class_id: string | null;
+  class_name: string | null;
+  is_admin: number | null;
+};
 
 const toUser = (r: UserRow): User => ({
   id: r.id,
@@ -37,6 +48,7 @@ const toUser = (r: UserRow): User => ({
   avatar: r.avatar,
   classId: r.class_id,
   className: r.class_name,
+  isAdmin: r.role === "teacher" && !!r.is_admin,
 });
 
 // An Indian mobile number as +91 and 10 digits, or "" if it isn't one. Takes spaces, dashes,
@@ -88,7 +100,7 @@ async function startSession(env: Env, userId: string, kind: "user" | "parent" = 
 const CLEAR_SESSION = `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 
 const USER_SELECT =
-  "SELECT u.id, u.role, u.name, u.login, u.avatar, u.class_id, c.name AS class_name FROM users u LEFT JOIN classes c ON c.id = u.class_id";
+  "SELECT u.id, u.role, u.name, u.login, u.avatar, u.class_id, u.is_admin, c.name AS class_name FROM users u LEFT JOIN classes c ON c.id = u.class_id";
 
 export async function userById(env: Env, id: string): Promise<User> {
   const row = await env.DB.prepare(`${USER_SELECT} WHERE u.id = ?1`).bind(id).first<UserRow>();
@@ -195,12 +207,18 @@ export async function parentLogin(request: Request, env: Env): Promise<Response>
   if (!(await allow(env.DB, `parent:${login}`, 20)) || !(await allow(env.DB, `loginip:${ip}`, 300)))
     throw new HttpError(429, "Too many tries today. Ask your child's teacher for help.");
 
-  const row = await env.DB.prepare("SELECT id, parent_phone FROM users WHERE login = ?1 AND role = 'student'")
+  const row = await env.DB.prepare("SELECT id, parent_phone, parent_phone2 FROM users WHERE login = ?1 AND role = 'student'")
     .bind(login)
-    .first<{ id: string; parent_phone: string }>();
-  const want = new TextEncoder().encode(row?.parent_phone || "none");
+    .first<{ id: string; parent_phone: string; parent_phone2: string }>();
+  // Either parent's number (the school portal keeps the mother's and the father's).
   const got = new TextEncoder().encode(phone);
-  if (!row || want.length !== got.length || !crypto.subtle.timingSafeEqual(want, got))
+  const same = (stored: string | undefined) => {
+    const want = new TextEncoder().encode(stored || "none");
+    return want.length === got.length && crypto.subtle.timingSafeEqual(want, got);
+  };
+  const first = same(row?.parent_phone);
+  const second = same(row?.parent_phone2);
+  if (!row || !(first || second))
     throw new HttpError(401, "That username or mobile number isn't right. Use the number you gave your child's teacher.");
 
   await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1 AND expires_at <= ?2").bind(row.id, nowIso()).run();

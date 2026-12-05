@@ -1,4 +1,9 @@
-// The Worker: /api/* is handled here, every other path is the React app in dist/.
+// The Worker: /api/* is handled here. The school portal (public/*.html: landing, login, parent,
+// teacher, admin, student, hub) is served as files; every other path is the React app (app.html).
+//
+//   GET  /api/school        the portal's shared data (notices, exam dates, notes, subjects, students,
+//                           leave, absences): only what this user may see (worker/school.ts)
+//   POST /api/school/sync   save the portal's changes, each checked against the user's role
 //
 //   POST /api/auth/signup (teachers only) | /api/auth/login | /api/auth/logout     GET /api/auth/me
 //   POST /api/auth/parent   a parent signs in with their child's username and their mobile
@@ -57,6 +62,7 @@ import {
 } from "./teacher";
 import { speak, transcribe, tutor, voiceLog } from "./voice";
 import { photoImage, studentPhoto } from "./photo";
+import { schoolData, schoolSync } from "./school";
 
 async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const path = url.pathname.replace(/^\/api\//, "").replace(/\/$/, "");
@@ -82,6 +88,11 @@ async function route(request: Request, env: Env, url: URL, ctx: ExecutionContext
     case "POST me/:id":
       if (id === "class") return joinClass(request, env, await requireUser(request, env, "student", { classless: true }));
       if (id === "avatar") return updateAvatar(request, env, await requireUser(request, env, undefined, { classless: true }));
+      break;
+    case "GET school":
+      return schoolData(env, await requireUser(request, env, undefined, { classless: true }));
+    case "POST school/:id":
+      if (id === "sync") return schoolSync(request, env, await requireUser(request, env, undefined, { classless: true }));
       break;
     case "GET course":
       return course(env, await requireUser(request, env));
@@ -197,7 +208,18 @@ export default {
         return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
       return res;
     }
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith("/api/")) {
+      // A portal page or a file in dist/ (served at its exact name: html_handling is "none"), the
+      // landing page at /, or one of the React app's own pages (app.html) for any other path.
+      if (url.pathname === "/") return env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
+      const res = await env.ASSETS.fetch(request);
+      if (res.status !== 404 || !["GET", "HEAD"].includes(request.method)) return res;
+      if (/\.[a-z0-9]+$/i.test(url.pathname)) return res;
+      // Old links without .html (/parent, /login…) go to the page.
+      const page = url.pathname.match(/^\/(index|login|parent|teacher|admin)\/?$/);
+      if (page) return Response.redirect(new URL(`/${page[1]}.html${url.search}`, url).href, 301);
+      return env.ASSETS.fetch(new Request(new URL("/app.html", url), request));
+    }
     try {
       return await route(request, env, url, ctx);
     } catch (e) {

@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // One Worker: /api/* runs worker/index.ts, everything else is the React app in dist/.
+  // One Worker: /api/* runs worker/index.ts. The school portal's pages (index, login, parent,
+  // teacher, admin, student, hub) are plain files in dist/; any other path (/kids, /studio, /maths,
+  // /app, …) is the React app, which the Worker answers with app.html.
   "name": "school-learning-app",
   "main": "worker/index.ts",
   "account_id": "e0668d76e3b5c6013773f28a7cd47d7c",
@@ -8,7 +10,10 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "none",
+    // Files are served at their exact names (parent.html), with no redirect to /parent: one round
+    // trip less on every link, which matters on slow connections and port forwarding.
+    "html_handling": "none",
     "run_worker_first": ["/api/*", "/assets/*"]
   },
   // All app data: accounts, sessions, classes, lesson plans, activities, progress, voice cache.

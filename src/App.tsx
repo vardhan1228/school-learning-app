@@ -3,14 +3,12 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 
 import { api, setNoClassHandler, setSignedOutHandler } from "./api";
 import { ActivityPage } from "./components/ActivityPage";
-import { AuthScreen } from "./components/AuthScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { JoinClass } from "./components/JoinClass";
 import { MathsGame } from "./components/maths/MathsGame";
 import { MathsHome } from "./components/maths/MathsHome";
 import { ListenGame } from "./components/maths/ListenGame";
 import { WordRain } from "./components/maths/WordRain";
-import { ParentHome } from "./components/ParentHome";
 import { Profile } from "./components/Profile";
 import { StudentHome } from "./components/StudentHome";
 import { DrawScreen } from "./components/studio/DrawScreen";
@@ -20,26 +18,27 @@ import { StoryBook } from "./components/studio/StoryBook";
 import { StudioHome } from "./components/studio/StudioHome";
 import { TalkScreen } from "./components/studio/TalkScreen";
 import { TypingScreen } from "./components/studio/TypingScreen";
-import { AttendancePage } from "./components/teacher/AttendancePage";
-import { ClassPage } from "./components/teacher/ClassPage";
-import { ExamPage } from "./components/teacher/ExamPage";
-import { LessonPlans } from "./components/teacher/LessonPlans";
-import { MarksPage } from "./components/teacher/MarksPage";
-import { OpenClass } from "./components/teacher/OpenClass";
-import { StudentPage } from "./components/teacher/StudentPage";
-import { TeacherHome } from "./components/teacher/TeacherHome";
-import { ErrorBox, Spinner, TopBar } from "./components/ui";
+import { ErrorBox, portalPage, Spinner, TopBar } from "./components/ui";
 import { LessonsStart } from "./components/LessonsStart";
 import { UnitPage } from "./components/UnitPage";
 import { LISTEN_GAMES, type ListenGameId } from "./listening";
 import { MATHS_GAMES, type MathsGame as MathsGameId } from "./maths";
 import { PHONICS_GAMES, type PhonicsGameId } from "./phonics";
 import { match, navigate, usePath } from "./router";
-import { AppContext, type AppState } from "./state";
+import { AppContext, useApp, type AppState } from "./state";
 import type { Course, GameKind, ProgressRow, StudioCounts, User } from "./types";
+
+// Signing in and out happens on the school portal's sign-in page (public/login.html).
+export function toSignIn(): void {
+  location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+}
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (user === null) toSignIn();
+  }, [user]);
 
   useEffect(() => {
     setSignedOutHandler(() => setUser(null));
@@ -59,15 +58,7 @@ export function App() {
 
   let screen: ReactNode;
   if (user === undefined) screen = <Spinner label="Getting ready…" />;
-  else if (!user)
-    screen = (
-      <AuthScreen
-        onSignedIn={(u) => {
-          navigate("/", { replace: true });
-          setUser(u);
-        }}
-      />
-    );
+  else if (!user) screen = <Spinner label="Opening the sign-in page…" />;
   else if (user.role === "student" && !user.classId)
     screen = (
       <JoinClass
@@ -80,15 +71,9 @@ export function App() {
       />
     );
   else screen = <SignedIn key={user.id} user={user} setUser={setUser} />;
-  // The classroom behind the sign-in page and every page children and parents see (it replaced
-  // the cartoon forest on 2026-12-04, when the user asked for no trees anywhere); teachers get a
-  // plain white page. Not drawn until we know who it is, so a teacher never sees it flash.
-  return (
-    <>
-      {user !== undefined && user?.role !== "teacher" && <div className="classroom-scene" aria-hidden />}
-      {screen}
-    </>
-  );
+  // Every page has the school portal's plain light background (the user asked for the main
+  // dashboard's colour on Tara's pages, 2026-12-05), so there's no classroom picture behind it.
+  return screen;
 }
 
 function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => void }) {
@@ -140,10 +125,7 @@ function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => 
           markToday();
         },
         signOut: () => {
-          void api.logout().finally(() => {
-            navigate("/", { replace: true });
-            setUser(null);
-          });
+          void api.logout().finally(() => location.assign("/login.html"));
         },
       },
     [user, setUser, course, progress, days, studio],
@@ -164,13 +146,20 @@ function SignedIn({ user, setUser }: { user: User; setUser: (u: User | null) => 
   );
 }
 
+// Tara's pages are for learning only (the user asked, 2026-12-05). Class management (attendance,
+// marks, leave, notes, lesson plans, the parent's report) is on the school portal, so its old
+// paths here go back there.
+const PORTAL_PATHS = [/^\/plans$/, /^\/my-class$/, /^\/attendance$/, /^\/marks$/, /^\/class\//, /^\/exam\//, /^\/student\//];
+
 function Screen({ path, role }: { path: string; role: User["role"] }) {
+  const { course, user } = useApp();
   let m: Record<string, string> | null;
-  // A parent's home is their overview; their child learns at /kids, on the parent's sign-in.
-  if (role === "parent") {
-    if (match("/", path)) return <ParentHome />;
-    if (match("/kids", path)) return <StudentHome />;
+  if (role !== "student" && PORTAL_PATHS.some((p) => p.test(path))) {
+    location.replace(portalPage(user));
+    return <Spinner label="Opening the school portal…" />;
   }
+  // A parent's home is their child's Learn page, on the parent's sign-in.
+  if (role === "parent" && (match("/", path) || match("/kids", path))) return <StudentHome />;
   if (match("/studio", path)) return <StudioHome />;
   if (match("/studio/talk", path)) return <TalkScreen />;
   if (match("/studio/typing", path)) return <TypingScreen />;
@@ -187,19 +176,9 @@ function Screen({ path, role }: { path: string; role: User["role"] }) {
   if (match("/lessons", path) && role !== "teacher") return <LessonsStart />;
   if ((m = match("/unit/:id", path))) return <UnitPage unitId={Number(m.id)} />;
   if ((m = match("/activity/:id", path))) return <ActivityPage activityId={Number(m.id)} />;
-  if (role === "teacher") {
-    if (match("/plans", path)) return <LessonPlans />;
-    if (match("/my-class", path)) return <OpenClass page="" />;
-    if (match("/attendance", path)) return <OpenClass page="/attendance" />;
-    if (match("/marks", path)) return <OpenClass page="/marks" />;
-    if ((m = match("/class/:id", path))) return <ClassPage classId={m.id} />;
-    if ((m = match("/class/:id/attendance", path))) return <AttendancePage classId={m.id} />;
-    if ((m = match("/class/:id/marks", path))) return <MarksPage classId={m.id} />;
-    if ((m = match("/exam/:id", path))) return <ExamPage examId={m.id} />;
-    if ((m = match("/student/:id", path))) return <StudentPage studentId={m.id} />;
-    return <TeacherHome />;
-  }
-  if (role === "parent") return <ParentHome />;
+  // A teacher's home here is the lessons as a student sees them (the first unit's path).
+  if (role === "teacher") return course.units[0] ? <UnitPage unitId={course.units[0].id} /> : <StudioHome />;
+  if (role === "parent") return <StudentHome />;
   if (match("/me", path)) return <Profile />;
   return <StudentHome />;
 }

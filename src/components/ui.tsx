@@ -400,14 +400,12 @@ export function Rings({ rings, size = 116 }: { rings: { value: number; color: st
 // section match. `side`: in the teacher's sidebar only, not the top bar or the phone tab bar.
 // `tab`: in the phone tab bar only, not the top bar.
 type NavItem = { to: string; also?: string[]; on?: RegExp; side?: true; tab?: true; label: string; short?: string; icon: IconName };
+// Tara's pages are for learning only (the user asked, 2026-12-05): class management (attendance,
+// marks, leave, notes, lesson plans) is on the school portal (public/teacher.html, parent.html).
 const TEACHER_NAV: NavItem[] = [
-  { to: "/", also: ["/class/", "/student/", "/exam/"], label: "Home", icon: "home" },
-  { to: "/my-class", on: /^\/class\/[^/]+$/, side: true, label: "My class", icon: "classes" },
-  { to: "/attendance", on: /^\/class\/[^/]+\/attendance$/, side: true, label: "Attendance", icon: "calendar" },
-  { to: "/marks", on: /^\/(class\/[^/]+\/marks$|exam\/)/, side: true, label: "Marks", icon: "chart" },
-  { to: "/plans", label: "Lesson plans", short: "Plans", icon: "book" },
-  { to: "/unit/1", also: ["/unit/", "/activity/"], label: "Student view", short: "Student", icon: "cap" },
+  { to: "/", also: ["/unit/", "/activity/"], label: "Lessons", icon: "cap" },
   { to: "/studio", also: ["/studio/"], label: "AI Studio", icon: "sparkles" },
+  { to: "/maths", also: ["/maths/", "/listen/"], label: "Games", icon: "maths" },
 ];
 // AI Studio and Games are off the top bar (the user asked on 2026-12-04; the Learn page's menu has
 // them), but stay in the phone tab bar.
@@ -417,12 +415,12 @@ const STUDENT_NAV: NavItem[] = [
   { to: "/maths", also: ["/maths/"], tab: true, label: "Games", icon: "maths" },
   { to: "/me", label: "My profile", short: "Me", icon: "user" },
 ];
-// A parent's menu: their overview, then everything their child can do from the same sign-in.
+// A parent's menu: what their child can do from the same sign-in. The report (attendance, leave,
+// marks) is on the school portal (public/parent.html).
 const PARENT_NAV: NavItem[] = [
-  { to: "/", label: "Overview", icon: "grid" },
-  { to: "/kids", also: ["/unit/", "/activity/"], label: "Learn", icon: "book" },
-  { to: "/studio", also: ["/studio/"], tab: true, label: "AI Studio", short: "Studio", icon: "sparkles" },
-  { to: "/maths", also: ["/maths/"], tab: true, label: "Games", icon: "maths" },
+  { to: "/kids", also: ["/unit/", "/activity/", "/lessons"], label: "Learn", icon: "book" },
+  { to: "/studio", also: ["/studio/"], label: "AI Studio", short: "Studio", icon: "sparkles" },
+  { to: "/maths", also: ["/maths/", "/listen/"], label: "Games", icon: "maths" },
 ];
 
 // The menu item for the page you're on.
@@ -485,6 +483,10 @@ function NavBar({ items: all, tabbar }: { items: NavItem[]; tabbar?: boolean }) 
   );
 }
 
+// The school portal's page for this account.
+export const portalPage = (user: { role: string; isAdmin?: boolean }) =>
+  user.role === "parent" ? "/parent.html" : user.isAdmin ? "/admin.html" : "/teacher.html";
+
 export function TopBar() {
   const { user, signOut } = useApp();
   const items = user.role === "teacher" ? TEACHER_NAV : user.role === "parent" ? PARENT_NAV : STUDENT_NAV;
@@ -527,6 +529,12 @@ export function TopBar() {
               {user.role === "parent" ? `${user.name.split(" ")[0]}'s parent` : user.role === "teacher" ? classInfo?.teacherName || "Class teacher" : user.name}
               {user.role === "teacher" && classInfo && <small>{classLabel(classInfo.name)}</small>}
             </span>
+            {/* Back to the school portal (public/*.html), where this account's other pages are. */}
+            {user.role !== "student" && (
+              <a className="btn btn-soft btn-sm" href={portalPage(user)}>
+                School portal
+              </a>
+            )}
             <button className="btn btn-ghost btn-sm" onClick={signOut}>
               Sign out
             </button>
@@ -548,7 +556,7 @@ function SideBar({ items }: { items: NavItem[] }) {
         <span className="sidebar-logo">
           <BrandLogo />
         </span>
-        <span className="sidebar-role">Teacher Dashboard</span>
+        <span className="sidebar-role">Learning with Tara</span>
       </Link>
       <nav aria-label="Main">
         {items.map((item) => {

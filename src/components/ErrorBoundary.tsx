@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; fullPage?: b
             <button className="btn btn-primary" onClick={() => this.setState({ failed: false })}>
               Try again
             </button>
-            <button className="btn btn-soft" onClick={() => location.assign("/")}>
+            <button className="btn btn-soft" onClick={() => location.assign("/app")}>
               Go home
             </button>
           </div>

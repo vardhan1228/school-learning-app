@@ -6,3 +6,8 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The portal's shared files: every page links them with ?v=<content hash> (vite.config.ts), so a
+# changed file gets a new address and the browser can keep each one for a year.
+/site/*
+  Cache-Control: public, max-age=31536000, immutable
