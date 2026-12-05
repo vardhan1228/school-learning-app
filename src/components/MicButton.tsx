@@ -202,7 +202,19 @@ export function MicButton({ onResult, maxSeconds = 10, quietMs = 2000, label = "
       >
         <span className="mic-ring" aria-hidden />
         <span className="mic-icon" aria-hidden>
-          {phase === "working" ? "⏳" : phase === "recording" ? "■" : "🎤"}
+          {phase === "working" ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mic-spin">
+              <path d="M21 12a9 9 0 1 1-6.2-8.6" />
+            </svg>
+          ) : phase === "recording" ? (
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3" />
+            </svg>
+          )}
         </span>
       </button>
       <p className="mic-label" aria-live="polite">

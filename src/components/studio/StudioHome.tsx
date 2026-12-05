@@ -45,9 +45,9 @@ export function StudioHome() {
             to: "/studio/phonics",
             pic: "words",
             tone: "teal",
-            name: "Phonics: ABC & 123",
+            name: "Phonics",
             about: "Hear every letter's sound and a word for it, count to 20, then play sound games.",
-            stat: "A says ah, B says buh!",
+            stat: "Letters and numbers",
           } as const,
         ]
       : []),
@@ -92,11 +92,11 @@ export function StudioHome() {
             tone: "green",
             name: "Listening & Maths Games",
             about: "Hear & Tap, Rhyme Time, Balloon Pop, Maths Race, Word Rain and more.",
-            stat: "✨ AI games",
+            stat: "6 games",
           } as const,
         ]),
   ];
-  const tools: Tile[] = list.map((t, i) => ({ ...t, size: i === 0 ? "big" : "wide", delay: 80 + i * 50 }));
+  const tools: Tile[] = list;
   const pictures = data?.drawings ?? [];
   const typing = data && data.typing.recent.length > 0 ? data.typing : null;
 
@@ -106,13 +106,19 @@ export function StudioHome() {
         pic="tara"
         tone="blue"
         title="AI Studio"
-        about="Play and learn with Tara: chat in English, type sentences, draw a picture for her to guess, or play word games."
+        about="Practise English with Tara: conversation, typing, drawing and word games."
       >
         {data && (
           <span className="studio-chips">
-            <span className="studio-chip">💬 {data.talks} chats</span>
-            <span className="studio-chip">🎨 {data.drawings.length} pictures</span>
-            <span className="studio-chip">🏆 {studio.games} games won</span>
+            <span className="studio-chip">
+              <b>{data.talks}</b> chats
+            </span>
+            <span className="studio-chip">
+              <b>{data.drawings.length}</b> pictures
+            </span>
+            <span className="studio-chip">
+              <b>{studio.games}</b> games won
+            </span>
           </span>
         )}
       </StudioHead>

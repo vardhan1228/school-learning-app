@@ -10859,3 +10859,474 @@ a.card:active {
   font-weight: 700;
   color: var(--ink);
 }
+
+/* ---- AI Studio, dashboard style (2026-12-05) ----------------------------------------------------
+   The user asked for Tara to look professional, like the school portal's dashboard
+   (public/site/style.css), without the clumsy 3D look: white cards with a 1px border and a soft
+   shadow, 16px corners, line icons in a tinted square, 10px buttons, no "toy key" bottoms, blobs
+   or bouncing. Last in the file so it wins over the older, playful rules above. */
+:root {
+  --pro-ink: #1d1f33;
+  --pro-ink-2: #4a4e69;
+  --pro-muted: #8a8fa8;
+  --pro-line: #e9eaf2;
+  --pro-shadow-sm: 0 1px 2px rgb(29 31 51 / 0.05);
+  --pro-shadow: 0 4px 20px rgb(29 31 51 / 0.06);
+  --pro-shadow-lg: 0 12px 32px rgb(29 31 51 / 0.1);
+}
+
+/* Cards and buttons everywhere in Tara */
+.card,
+.studio-panel {
+  border: 1px solid var(--pro-line);
+  border-radius: 16px;
+  box-shadow: var(--pro-shadow-sm);
+}
+.btn {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-width: 1px;
+  border-radius: 10px;
+  font-family: var(--text-font);
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.btn-primary {
+  background: var(--primary);
+  box-shadow: 0 4px 12px rgb(110 13 191 / 0.22);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: none;
+  background: var(--primary-strong);
+}
+.btn-ghost {
+  border-color: var(--pro-line);
+  color: var(--pro-ink-2);
+}
+
+/* Page header */
+.studio-head {
+  margin-bottom: 20px;
+  padding: 20px 24px;
+  border: 1px solid var(--pro-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--pro-shadow-sm);
+  color: var(--pro-ink);
+  animation: none;
+}
+.studio-back {
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--pro-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--pro-ink-2);
+  font: 600 0.8rem var(--text-font);
+}
+.studio-back:hover {
+  background: var(--bg);
+  color: var(--pro-ink);
+}
+.studio-head-row {
+  gap: 12px 16px;
+  margin-top: 0;
+}
+.studio-back + .studio-head-row {
+  margin-top: 14px;
+}
+.studio-head-pic,
+.studio-head-pic.tara {
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: visible;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tile, var(--primary)) 12%, #fff);
+  color: color-mix(in srgb, var(--tile-side, var(--primary)) 85%, #000);
+  box-shadow: none;
+}
+.studio-head-pic svg {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+.studio-head h1 {
+  font: 700 1.5rem/1.2 var(--heading);
+  letter-spacing: -0.01em;
+  color: var(--pro-ink);
+}
+.studio-head-text p {
+  margin-top: 4px;
+  color: var(--pro-muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.studio-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--pro-line);
+  border-radius: 10px;
+  color: var(--pro-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.studio-chip b {
+  margin-right: 2px;
+  color: var(--pro-ink);
+  font-weight: 800;
+}
+
+/* Tool, game and level tiles: one even grid of white cards */
+.studio-tiles.tools,
+.studio-tiles.games,
+.studio-tiles.levels {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-auto-rows: auto;
+  gap: 16px;
+}
+.studio-tile,
+.studio-tile.big,
+.studio-tile.wide,
+.studio-tile.full {
+  grid-column: auto;
+  grid-row: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--pro-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--pro-shadow-sm);
+  animation: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.studio-tile.full {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+}
+.studio-tile::before {
+  display: none;
+}
+.studio-tile:hover {
+  border-color: color-mix(in srgb, var(--tile) 40%, var(--pro-line));
+  box-shadow: var(--pro-shadow-lg);
+  transform: translateY(-2px);
+}
+.studio-tile:active {
+  transform: none;
+  box-shadow: var(--pro-shadow-sm);
+}
+.studio-tile .studio-tile-pic,
+.studio-tile.big .studio-tile-pic,
+.studio-tile.wide .studio-tile-pic,
+.studio-tile.full .studio-tile-pic,
+.studio-tiles.levels .studio-tile .studio-tile-pic {
+  display: grid;
+  place-items: center;
+  order: 0;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tile) 12%, #fff);
+  color: color-mix(in srgb, var(--tile-side) 85%, #000);
+}
+.studio-tile-pic svg {
+  width: 22px;
+  height: 22px;
+}
+.studio-tile-text {
+  flex: 1;
+  gap: 4px;
+}
+.studio-tile strong,
+.studio-tile.big strong {
+  font: 700 1rem/1.3 var(--heading);
+  color: var(--pro-ink);
+}
+.studio-tile-text > span,
+.studio-tile.big .studio-tile-text > span:not(.studio-tile-stat) {
+  color: var(--pro-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.studio-tile-text > .studio-tile-stat {
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tile) 10%, #fff);
+  color: color-mix(in srgb, var(--tile-side) 80%, #000);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.studio-tile-go {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--pro-muted);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.studio-tile-go svg {
+  width: 16px;
+  height: 16px;
+}
+.studio-tile:hover .studio-tile-go {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.studio-tile.full .studio-tile-go {
+  position: static;
+  margin-left: auto;
+}
+
+/* Panels, ideas and steps */
+.studio-panel h2 {
+  font: 700 1rem var(--heading);
+  color: var(--pro-ink);
+}
+.studio-panel .gallery-item {
+  border: 1px solid var(--pro-line);
+  border-radius: 12px;
+}
+.studio-idea {
+  padding: 10px 12px;
+  border: 1px solid var(--pro-line);
+  border-radius: 10px;
+  color: var(--pro-ink-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.studio-idea:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--pro-line));
+  background: var(--primary-soft);
+  color: var(--pro-ink);
+}
+.studio-idea span {
+  font-size: 1rem;
+}
+.studio-steps li {
+  width: 28px;
+  height: 28px;
+  border-width: 1px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Phonics: neat letter cards */
+.phonics-tabs button {
+  border: 1px solid var(--pro-line);
+  border-radius: 10px;
+  font: 600 0.92rem var(--text-font);
+}
+.phonics-grid {
+  gap: 12px;
+}
+.phonics-card {
+  border: 1px solid var(--pro-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--pro-shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.phonics-card:hover {
+  border-color: color-mix(in srgb, var(--tile) 45%, var(--pro-line));
+  box-shadow: var(--pro-shadow);
+}
+.phonics-card:active {
+  transform: none;
+  box-shadow: var(--pro-shadow-sm);
+}
+.phonics-card.saying {
+  border-color: var(--tile);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tile) 22%, transparent);
+}
+.phonics-big {
+  font: 700 2.1rem/1 var(--heading);
+}
+.phonics-pic {
+  font-size: 1.7rem;
+}
+.phonics-word {
+  color: var(--pro-ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Chat */
+.bubble {
+  border-width: 1px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+/* Microphone: a flat purple button with a line icon */
+.mic-btn {
+  width: 76px;
+  height: 76px;
+  background: var(--primary);
+  box-shadow: 0 8px 20px rgb(110 13 191 / 0.28);
+}
+.mic-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.mic-btn.recording {
+  background: var(--bad);
+  box-shadow: 0 8px 20px rgb(229 72 77 / 0.3);
+}
+.mic-ring {
+  inset: -7px;
+  border: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.mic-icon {
+  display: grid;
+  place-items: center;
+}
+.mic-icon svg {
+  width: 30px;
+  height: 30px;
+}
+.mic-spin {
+  animation: mic-spin 0.9s linear infinite;
+}
+@keyframes mic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mic-label {
+  color: var(--pro-ink-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Text fields */
+input,
+select,
+textarea {
+  border-width: 1px;
+  border-color: var(--pro-line);
+  border-radius: 10px;
+  font-weight: 500;
+}
+input,
+select {
+  min-height: 44px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+/* Phonics letters in one calm colour */
+.phonics-big {
+  color: var(--pro-ink);
+}
+.phonics-big small {
+  color: var(--pro-muted);
+}
+.phonics-word b {
+  color: var(--primary);
+}
+.phonics-tabs button.on {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+/* The games page's section titles and topic picker, and the typing page's mode switch */
+.section-title {
+  margin: 28px 0 12px;
+  font: 700 1.05rem var(--heading);
+  color: var(--pro-ink);
+}
+.topic-btn.card {
+  border-radius: 12px;
+}
+.topic-btn.card.on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.more-games {
+  display: inline-block;
+  margin-top: 20px;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.studio-head .mode-toggle button {
+  border-width: 1px;
+  border-radius: 10px;
+  font: 600 0.88rem var(--text-font);
+  box-shadow: none;
+}
+
+/* Phone tab bar: white, thin border, purple for the page you're on */
+@media (max-width: 720px) {
+  .tabbar {
+    padding: 6px;
+    border: 1px solid var(--pro-line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--pro-shadow-lg);
+    animation: none;
+  }
+  .tabbar a {
+    border-radius: 12px;
+    color: var(--pro-muted);
+    font-family: var(--text-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .tabbar .icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+  }
+  .tabbar a[aria-current="page"] {
+    color: var(--primary);
+  }
+  .tabbar .nav-pill {
+    background: var(--primary-soft);
+    box-shadow: none;
+  }
+}
+
+/* Chat messages */
+.chat-bubble {
+  border: 1px solid var(--pro-line);
+  border-radius: 14px;
+  box-shadow: none;
+  font-weight: 500;
+}
+.chat-bubble:not(.me) {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--pro-line));
+  background: var(--primary-soft);
+}
+.bubble-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+}

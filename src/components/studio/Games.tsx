@@ -91,7 +91,9 @@ export function GamesHome() {
       >
         {data && data.played > 0 && (
           <span className="studio-chips">
-            <span className="studio-chip">🎮 {data.played} played</span>
+            <span className="studio-chip">
+              <b>{data.played}</b> played
+            </span>
             <span className="studio-chip">🏆 {data.won} won</span>
           </span>
         )}
@@ -119,7 +121,7 @@ export function GamesHome() {
           tone="green"
           name="Listening, Maths & Typing Games"
           about="Hear & Tap, Rhyme Time, Follow Tara, Balloon Pop, Maths Race, Word Rain and more."
-          stat="✨ AI games"
+          stat="6 games"
           size="full"
           delay={300}
         />

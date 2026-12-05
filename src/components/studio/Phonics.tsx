@@ -41,23 +41,23 @@ export function PhonicsHome() {
         back={{ to: "/studio", label: "AI Studio" }}
         pic="words"
         tone="teal"
-        title="Phonics: ABC & 123"
+        title="Phonics"
         about="Tap a card and Tara says it. Then play a game!"
       />
 
       <div className="phonics-tabs" role="tablist" aria-label="Letters or numbers">
         <button type="button" role="tab" aria-selected={tab === "letters"} className={tab === "letters" ? "on" : ""} onClick={() => setTab("letters")}>
-          🔤 Letters
+          Letters
         </button>
         <button type="button" role="tab" aria-selected={tab === "numbers"} className={tab === "numbers" ? "on" : ""} onClick={() => setTab("numbers")}>
-          🔢 Numbers
+          Numbers
         </button>
       </div>
 
       <section className="phonics-play-row">
         {PHONICS_GAMES.filter((g) => g.id === tab).map((g) => (
           <Link key={g.id} to={`/studio/phonics/${g.id}`} className="btn btn-primary btn-lg">
-            🎮 Play {g.name}
+            Play {g.name}
           </Link>
         ))}
       </section>
@@ -197,7 +197,7 @@ export function PhonicsGame({ game }: { game: PhonicsGameId }) {
         pic={game === "letters" ? "words" : "maths"}
         tone="teal"
         title={info.name}
-        about="✨ AI game · Listen to Tara, then tap the right card."
+        about="Listen to Tara, then tap the right card."
       />
       <div className="studio-stage">
         {phase === "ready" && (

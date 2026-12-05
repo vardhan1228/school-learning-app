@@ -10,6 +10,18 @@ import { Link } from "../../router";
 import { useApp } from "../../state";
 import type { MathsBest, MathsRecord } from "../../types";
 import { Page, timeAgo } from "../ui";
+import { type Glyph, StudioHead, StudioTile } from "../studio/StudioHead";
+
+// Each game's line icon and colour on its tile (dashboard style, 2026-12-05).
+const LOOK: Record<string, { pic: Glyph; tone: string }> = {
+  hear: { pic: "listen", tone: "blue" },
+  rhyme: { pic: "music", tone: "pink" },
+  follow: { pic: "target", tone: "orange" },
+  balloon: { pic: "balloon", tone: "red" },
+  clock: { pic: "timer", tone: "purple" },
+  race: { pic: "car", tone: "green" },
+  rain: { pic: "rain", tone: "teal" },
+};
 
 // "9 of 10 right", "14 sums in 60 s", "Won in 48 s" or "17 of 20 words": one round, in a few words.
 export function mathsResult(r: Pick<MathsRecord, "game" | "correct" | "total" | "seconds" | "won">): string {
@@ -27,7 +39,6 @@ function bestLine(game: string, b: MathsBest | undefined): string {
   return `Best: ${b.bestCorrect} of ${ROUND}`;
 }
 
-const AiTag = () => <span className="ai-tag">✨ AI game</span>;
 
 // The rounds played, newest first: on this page and in the teacher's and parent's view.
 export function MathsLog({ rounds }: { rounds: MathsRecord[] }) {
@@ -65,29 +76,12 @@ export function MathsHome() {
   const best = (game: string, t = topic) => data?.best.find((b) => b.grade === grade && b.topic === t && b.game === game);
   return (
     <Page>
-      <section className="studio-hero card">
-        <span className="tutor-face big" aria-hidden>
-          🔢
-        </span>
-        <div>
-          <p className="eyebrow">AI Games</p>
-          <h1>Listening, Maths & Typing Games</h1>
-          <p className="muted">Tara says every word and sum aloud. Pick a game!</p>
-        </div>
-      </section>
+      <StudioHead back={{ to: "/studio", label: "AI Studio" }} pic="maths" tone="green" title="Listening, Maths & Typing Games" about="Tara says every word and sum aloud. Pick a game." />
 
       <h2 className="section-title">Listening games</h2>
-      <section className="maths-game-grid">
+      <section className="studio-tiles games">
         {LISTEN_GAMES.map((g) => (
-          <Link key={g.id} to={`/listen/${g.id}`} className={`card maths-game-card listen-card-${g.id}`}>
-            <span className="maths-game-emoji" aria-hidden>
-              {g.emoji}
-            </span>
-            <AiTag />
-            <h3>{g.name}</h3>
-            <p className="muted small">{g.about}</p>
-            <span className="tool-stat">{data ? bestLine(g.id, best(g.id, LISTEN_TOPIC)) : " "}</span>
-          </Link>
+          <StudioTile key={g.id} to={`/listen/${g.id}`} {...LOOK[g.id]} name={g.name} about={g.about} stat={data ? bestLine(g.id, best(g.id, LISTEN_TOPIC)) : undefined} />
         ))}
       </section>
 
@@ -105,39 +99,25 @@ export function MathsHome() {
       </div>
 
       <h2 className="section-title">Maths games</h2>
-      <section className="maths-game-grid">
+      <section className="studio-tiles games">
         {MATHS_GAMES.map((g) => (
-          <Link key={g.id} to={`/maths/${g.id}?topic=${topic}`} className={`card maths-game-card maths-${g.id}`}>
-            <span className="maths-game-emoji" aria-hidden>
-              {g.emoji}
-            </span>
-            <AiTag />
-            <h3>{g.name}</h3>
-            <p className="muted small">{g.about}</p>
-            <span className="tool-stat">{data ? bestLine(g.id, best(g.id)) : " "}</span>
-          </Link>
+          <StudioTile key={g.id} to={`/maths/${g.id}?topic=${topic}`} {...LOOK[g.id]} name={g.name} about={g.about} stat={data ? bestLine(g.id, best(g.id)) : undefined} />
         ))}
       </section>
 
       <h2 className="section-title">Typing game</h2>
-      <Link to={`/maths/${TYPING_GAME.id}`} className="card maths-game-card maths-rain typing-game-card">
-        <span className="maths-game-emoji" aria-hidden>
-          {TYPING_GAME.emoji}
-        </span>
-        <span className="typing-game-text">
-          <AiTag />
-          <h3>{TYPING_GAME.name}</h3>
-          <p className="muted small">{TYPING_GAME.about}</p>
-          <span className="tool-stat">{data ? bestLine(TYPING_GAME.id, best(TYPING_GAME.id, "words")) : " "}</span>
-        </span>
-        <span className="typing-game-drops" aria-hidden>
-          <span>{grade === "LKG" ? "B" : "cat"}</span>
-          <span>{grade === "LKG" ? "M" : "sun"}</span>
-        </span>
-      </Link>
+      <section className="studio-tiles games">
+        <StudioTile
+          to={`/maths/${TYPING_GAME.id}`}
+          {...LOOK.rain}
+          name={TYPING_GAME.name}
+          about={TYPING_GAME.about}
+          stat={data ? bestLine(TYPING_GAME.id, best(TYPING_GAME.id, "words")) : undefined}
+        />
+      </section>
 
       <Link to="/studio/games" className="more-games">
-        🎲 More AI games with Tara: Picture Puzzle, Storybook and more →
+        More AI games with Tara: Picture Puzzle, Storybook and more →
       </Link>
 
       {data && data.recent.length > 0 && (

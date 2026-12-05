@@ -311,7 +311,7 @@ export function DrawScreen() {
               </>
             ) : (
               <button className="btn btn-primary btn-lg" onClick={() => void show()} disabled={!strokes.length || busy}>
-                {busy ? "Tara is looking…" : "Show Tara 👀"}
+                {busy ? "Tara is looking…" : "Show Tara"}
               </button>
             )}
           </div>

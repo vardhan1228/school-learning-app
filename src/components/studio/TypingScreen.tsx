@@ -115,10 +115,10 @@ export function TypingScreen() {
         >
           <div className="mode-toggle" role="group" aria-label="How to see the sentence">
             <button type="button" className={listen ? "chip" : "chip lit"} aria-pressed={!listen} onClick={() => setListen(false)}>
-              👀 Look and type
+              Look and type
             </button>
             <button type="button" className={listen ? "chip lit" : "chip"} aria-pressed={listen} onClick={() => setListen(true)}>
-              👂 Listen and type
+              Listen and type
             </button>
           </div>
         </StudioHead>
